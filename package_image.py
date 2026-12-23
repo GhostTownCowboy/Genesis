@@ -37,11 +37,11 @@ def package():
         assert image[offset:offset+len(segment)]==segment
     dest=Path("dist")
     dest.mkdir(exist_ok=True)
-    name="Genesis-v0.3.0-factory.bin"
+    name="Genesis-v0.3.1-factory.bin"
     (dest/name).write_bytes(image)
     digest=sha256((dest/name).read_bytes()).hexdigest()
     (dest/"SHA256SUMS.txt").write_text(f"{digest}  {name}\n")
-    entry=dict(name="Genesis",board="ESP32-2432S028 dual USB",version="0.3.0",
+    entry=dict(name="Genesis",board="ESP32-2432S028 dual USB",version="0.3.1",
                chip="ESP32",file=name,sha256=digest,notes="Merged 4 MB board factory build. ST7789 Normal. Back up saves before flashing.")
     (dest/"catalog.json").write_text(json.dumps([entry],indent=2)+"\n")
     print(name,len(image),digest)

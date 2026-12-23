@@ -147,7 +147,7 @@ void loadWorld(){
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.3.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.3.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String citizenName(const Person &p){
  const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
@@ -242,7 +242,7 @@ void render(){
     }
    }
    if(screen==3){
-    label(10,31,"Genesis 0.3.0",mint);
+    label(10,31,"Genesis 0.3.1",mint);
     menuButton(181,26,131,offered?"Update!":"Updates");
     label(10,61,"World "+String(w.seed,HEX));
     label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
@@ -371,6 +371,6 @@ void loop(){
  if(!calibrated&&!skip)return;
  if(inPortal)return;
  now=millis();if(rate&&now-lastTick>=1000u/rate){lastTick=now;w.step();}
- if(rate&&canWrite&&millis()-lastSave>=(mounted?60000UL:900000UL))checkpoint();
+ if(rate&&canWrite&&millis()-lastSave>=(mounted?300000UL:900000UL))checkpoint();
  if(dirty||millis()-lastFrame>=100){lastFrame=now;render();}
 }
