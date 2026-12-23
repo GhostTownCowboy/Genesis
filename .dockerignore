@@ -6,3 +6,6 @@
 !observatory/recover.py
 !docs/install.html
 !observatory/factory.py
+!docs/screenshots.html
+!docs/screenshots/
+!docs/screenshots/*.png

@@ -87,6 +87,7 @@ def home_page():
                    +escape(url,quote=True)+'">View CYD on Amazon ↗</a>'
                    '<small>Paid link · As an Amazon Associate I earn from qualifying purchases.</small></div>')
     except ValueError:pass
+    text=text.replace("<!--GALLERY-->",'<a href="/screenshots">Screenshots</a>')
     return text.replace("<!--INSTALL-->",'<a class="shop" href="/install">Install Genesis</a>').replace("<!--CYD_OFFER-->",offer).encode("utf-8")
 
 class Handler(BaseHTTPRequestHandler):
@@ -100,11 +101,20 @@ class Handler(BaseHTTPRequestHandler):
         if self.path=='/install':
             self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline'; connect-src 'self' blob: https://unpkg.com; worker-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
         else:self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
-        self.send_header('Cache-Control' ,'no-store')
+        self.send_header('Cache-Control','public, max-age=86400' if mime=='image/png' else 'no-store')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
+        route=self.path.partition('?')[0]
+        if route in ('/screenshots','/screenshots/','/screenshots.html') or re.fullmatch(r'/screenshots/[0-9]{2}(?:-[A-Za-z-]+)?[.]png',route):
+            pages=Path(__file__).resolve().parent
+            if not (pages/'screenshots.html').exists():pages=pages.parent/'docs'
+            if route.endswith('.png'):
+                asset=pages/'screenshots'/route.split('/')[-1]
+                if not asset.is_file():return self.reply(404)
+                return self.reply(200,asset.read_bytes(),'image/png')
+            return self.reply(200,(pages/'screenshots.html').read_bytes(),'text/html; charset=utf-8')
         if self.path in ('/','/index.html'):
             return self.reply(200,home_page(),'text/html; charset=utf-8')
         if self.path=='/install':

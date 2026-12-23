@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inside Oakhollow · Genesis screenshots</title>
+<meta name="description" content="Watch a village grow on a tiny ESP32 display. Explore screenshots from the Genesis v0.5.1 test world.">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--mint:#94edd0;--gold:#ffce88;--paper:#f6f3e2;--muted:#aac6cc;--line:#294751}
+body{background:#081b21;color:var(--paper);font:16px/1.55 system-ui,sans-serif;margin:0 auto;padding:0 5% 4em;max-width:1260px}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+button,a{touch-action:manipulation}
+button{border:none;color:inherit;background:none;cursor:pointer;font:inherit;padding:0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+header,nav,.bar,footer,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding:21px 0;font-size:14px;font-weight:600}
+.brand{letter-spacing:3px;font:bold 15px monospace}
+.install{background:var(--gold);padding:10px 15px;border-radius:7px;color:#13252a}
+.intro{margin:48px 0 34px}
+small,.num{font:600 12px/1.5 monospace;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)}
+h1{font:normal clamp(39px,6vw,76px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:10px 0 16px}
+p{color:var(--muted);max-width:690px;margin:0}
+.bar{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:24px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button,.toolbar button,.toolbar a{font-size:14px;font-weight:600;padding:11px 15px;border-radius:8px;background:#102f38;color:var(--muted)}
+.filters button[aria-pressed=true]{color:#08262c;background:var(--mint)}
+.filters button:hover,.toolbar button:hover,.toolbar a:hover{box-shadow:inset 0 0 0 1px var(--mint)}
+#count{color:var(--muted);font:14px monospace}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px 22px}
+.tile{text-align:left;align-self:start;min-width:0}
+img{display:block;width:100%;height:auto}
+.tile img{border-radius:10px;border:1px solid var(--line)}
+.tile:hover img{border-color:var(--mint)}
+.tile strong{display:block;color:var(--paper);font:normal 23px Georgia,serif;margin:14px 0 6px}
+.tile:hover strong{color:var(--mint)}
+.num{margin-right:10px;vertical-align:middle}
+.desc{display:block;color:var(--muted);font-size:14px}
+footer{border-top:1px solid var(--line);margin-top:42px;padding-top:22px;font-size:14px}
+dialog{padding:14px;background:#0d252d;border:1px solid #395962;border-radius:14px;color:inherit;width:min(92vw,940px);max-height:96vh;max-height:96dvh}
+dialog::backdrop{background:#010b10ed}
+body:has(dialog[open]){overflow:hidden}
+#full{max-height:64vh;max-height:64dvh;object-fit:contain;touch-action:pan-y pinch-zoom}
+.toolbar{gap:6px;margin:0 0 10px}
+.toolbar a{color:var(--mint);margin-left:auto}
+#position{font:13px monospace;color:var(--muted)}
+h2{margin:12px 0 2px;font:24px Georgia}
+#caption{font-size:14px}
+@media(max-width:880px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){#grid{grid-template-columns:1fr}.intro{margin:28px 0 22px}.filters button,.toolbar button,.toolbar a{padding:11px 10px;font-size:13px}.bar{gap:10px}header,nav{gap:10px}dialog{width:98vw;padding:8px}.brand{letter-spacing:1px}#position{font-size:11px}}
+</style>
+</head>
+<body>
+<header><a href="/" class="brand">✦ GENESIS</a><nav><a href="/">Observatory</a><a href="/install" class="install">Install Genesis</a></nav></header>
+<main>
+<div class="intro">
+<small>CYD screenshots &nbsp; / &nbsp; v0.5.1</small>
+<h1>Inside Oakhollow</h1>
+<p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from a simulated world running the Genesis display code.</p>
+</div>
+<div class="bar"><div class="filters" role="group" aria-label="Choose a collection"></div><span id="count" aria-live="polite"></span></div>
+<div id="grid"></div>
+<noscript>Enable JavaScript to browse all screenshots. <a href="/screenshots/02-Oakhollow.png">Open the village map</a></noscript>
+</main>
+<footer><p>The CYD draws each screen at 320 × 240 pixels. Select an image to enlarge or save it.</p><a href="/">Back to the Observatory →</a></footer>
+<dialog aria-labelledby="title" aria-describedby="caption">
+<div class="toolbar"><button id="prev" aria-label="Previous image">←</button><span id="position"></span><button id="next" aria-label="Next image">→</button><a id="save" download>Save PNG</a><button id="close">Close</button></div>
+<img id="full" alt="">
+<div aria-live="polite"><h2 id="title"></h2><p id="caption"></p></div>
+</dialog>
+<script>
+const photos=[
+ ['02-Oakhollow','Village','Seven huts by the sea','By year seven, 26 people call Oakhollow home. Look for the white sail on the left.'],
+ ['01-Founder','Village','The first spring','Twelve settlers, three huts and enough berries to get started.'],
+ ['12-Night','Village','After sunset','The campfire burns on as the village settles in for the night.'],
+ ['03-Harbor','Village','Seven days from shore','The crew could bring back fish, timber or a single boot.'],
+ ['09-Citizen','People','Meet Elden','One of the founding citizens returns home after a day of gathering.'],
+ ['15-Family','People','Family ties','Rora is 14. Tap Parent on the CYD to find Fenva, one of the original settlers.'],
+ ['16-Visitors','People','First contact','In this staged encounter, sailors from Foxreach brought a story and taught Oakhollow crop rotation.'],
+ ['13-Tax-Dragon','Stories','The tax dragon','Daon sets out on a hunt. The village expects him back in six days.'],
+ ['05-Insurance','Stories','The claims adjusters','Dragon damage? The guild has a clause for that.'],
+ ['14-Claim','Stories','Claim denied','The guild collected 18 food. Then came the blizzard.'],
+ ['06-Warranty','Stories','An important message','Someone has been trying to reach you about your hut.'],
+ ['07-Discoveries','Stories','The weekend','A breakthrough in the field of taking naps.'],
+ ['11-Tales','Stories','The ship’s log','Oakhollow records departures and the timber salvaged from wrecks.'],
+ ['04-Journal','Journal','World journal','Jump straight to the harbor, the guild or the latest expedition.'],
+ ['08-Traits','Journal','The Stalwart','Eleven traits shape life here, from the growing season to the odds of an expedition.'],
+ ['10-Trends','Journal','Counting the harvest','Track residents, food and wood over time.']
+];
+const cards=['It started with 12 people','Seven huts and a sail','They took to the sea','They invented insurance','Then came the blizzard','Send in the tax dragon'].map((title,i)=>['0'+(i+1),'Slides',title,'Oakhollow’s story · '+(i+1)+' of 6']);
+const $=id=>document.getElementById(id),dialog=document.querySelector('dialog');
+const src=row=>'/screenshots/'+row[0]+'.png';
+let list=[],index=0;
+function show(i){
+ index=(i+list.length)%list.length;
+ const row=list[index];
+ $('full').src=src(row);$('full').alt=row[2];
+ $('title').textContent=row[2];$('caption').textContent=row[3];
+ $('position').textContent=(index+1)+' / '+list.length;
+ $('save').href=src(row);$('save').download='Genesis-'+row[0]+'.png';
+ if(!dialog.open)dialog.showModal();
+ history.replaceState(null,'','#'+row[0]);
+}
+function draw(choice){
+ for(const b of document.querySelectorAll('.filters button'))b.setAttribute('aria-pressed',b.textContent===choice);
+ list=choice==='Screenshots'?photos:choice==='Slides'?cards:photos.filter(row=>row[1]===choice);
+ $('count').textContent=list.length+(choice==='Slides'?' portrait slides':' screenshots');
+ $('grid').textContent='';
+ list.forEach((row,i)=>{
+  const tile=document.createElement('button'),image=new Image(),heading=document.createElement('strong'),num=document.createElement('span'),desc=document.createElement('span');
+  tile.className='tile';tile.onclick=()=>show(i);
+  if(i>2)image.loading='lazy';
+  image.alt='';image.width=choice==='Slides'?1080:1280;image.height=choice==='Slides'?1350:960;image.src=src(row);
+  num.className='num';num.textContent=String(i+1).padStart(2,'0');
+  heading.append(num,row[2]);desc.className='desc';desc.textContent=row[3];
+  tile.append(image,heading,desc);$('grid').append(tile);
+ });
+}
+for(const label of ['Screenshots','Village','People','Stories','Journal','Slides']){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>draw(label);document.querySelector('.filters').append(b);
+}
+$('close').onclick=()=>dialog.close();
+$('prev').onclick=()=>show(index-1);$('next').onclick=()=>show(index+1);
+dialog.onclose=()=>history.replaceState(null,'',location.pathname+location.search);
+dialog.onkeydown=e=>{if(e.key==='ArrowLeft')show(index-1);if(e.key==='ArrowRight')show(index+1)};
+let start;
+$('full').ontouchstart=e=>start=e.touches.length===1?e.touches[0]:null;
+$('full').ontouchend=e=>{
+ if(!start||e.touches.length)return;
+ const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY;
+ if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)show(index+(dx<0?1:-1));
+ start=null;
+};
+function openShared(){
+ const id=location.hash.slice(1);
+ if(!id){if(dialog.open)dialog.close();return}
+ draw(cards.some(row=>row[0]===id)?'Slides':'Screenshots');
+ const i=list.findIndex(row=>row[0]===id);
+ if(i>=0)show(i);
+}
+draw('Screenshots');
+openShared();
+window.addEventListener('hashchange',openShared);
+</script>
+</body></html>
