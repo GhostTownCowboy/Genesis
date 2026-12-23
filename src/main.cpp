@@ -134,6 +134,9 @@ void loadWorld(){
   if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
   if(readSlot(i)&&scratch.serial>live.serial){live=scratch;active=i;}
  }
+ if(havePrefs&&prefs.isKey("trial")&&(active<0||!mounted||prefs.getUInt("trialSeed",0)!=w.seed)){
+  canWrite=false;saveOK=false;device="TRIAL LOCK";return;
+ }
  if(active<0&&mounted&&!existing&&importOld()){
   checkpoint();
  }else if(active<0){
@@ -144,7 +147,7 @@ void loadWorld(){
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.2.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.3.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String citizenName(const Person &p){
  const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
@@ -239,14 +242,15 @@ void render(){
     }
    }
    if(screen==3){
-    label(10,31,"Genesis 0.2.1",mint);
+    label(10,31,"Genesis 0.3.0",mint);
+    menuButton(181,26,131,offered?"Update!":"Updates");
     label(10,61,"World "+String(w.seed,HEX));
     label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
     label(10,112,"Free heap "+String(ESP.getFreeHeap()/1024)+" KiB");
     label(10,138,"Min heap  "+String(ESP.getMinFreeHeap()/1024)+" KiB");
     label(10,163,"Max alloc "+String(ESP.getMaxAllocHeap()/1024)+" KiB");
     menuButton(8,177,147,"Trends");menuButton(164,177,148,"Network");
-    if(!archiveOK)label(223,31,"Log error",0xfba6,1);
+    if(!archiveOK)label(215,142,"Log error",0xfba6,1);
    }
   }
   if(screen==4){
@@ -273,12 +277,13 @@ void render(){
    }
    label(10,191,n?"30-day history + now | Each row scaled":"First sample after 30 days",grey,1);
   }
+  if(screen==8)updatePanel();
   if(screen==5)networkPanel();
   if(screen==6||screen==7)confirmPanel();
   const char* tabs[]={"Map","People","Log","System"};
   for(int i=0;i<5;i++){
    st.fillRect(i*64,220,63,20,i==screen?mint:blue);
-   String t=i==4?(rate?String(rate)+"x":String("Pause")):String(tabs[i]);
+   String t=i==4?(rate?String(rate)+"x":String("Pause")):String(i==3&&offered?"Update":tabs[i]);
    label(i*64+32-3*t.length(),226,t,i==screen?bg:white,1);
   }
   dirty=false;
@@ -300,6 +305,8 @@ void tap(Point q){
    if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
   }
  }else if(screen==1)nextPerson();
+ else if(screen==3&&q.x>=181&&q.y>=26&&q.y<=62)screen=8;
+ else if(screen==8){if(q.y>=162&&q.y<=198){if(q.x<160){st.fillScreen(bg);label(12,90,"Checking...",mint);checkRelease();}else if(offered)installRelease();else screen=3;}}
  else if(screen==3&&q.y>=172)screen=q.x<160?4:5;
  else if(screen==4)screen=3;
  else if(screen==5){
@@ -319,7 +326,9 @@ void setup(){
  lcd=&st;st.setTextWrap(false);st.fillScreen(bg);digitalWrite(BL,HIGH);
  label(88,89,"G E N E S I S",mint);label(98,122,"Opening world...",grey,1);
  havePrefs=prefs.begin("genesis01",false);
+ checkTrial(false);
  loadWorld();
+ checkTrial(true);
  startNetwork();
  calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
  if(!digitalRead(0))calibrated=false;
@@ -329,6 +338,7 @@ void setup(){
 void loop(){
  if(inPortal){portalLoop();return;}
  serviceNetwork();archiveLog();
+ if(updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
  delay(8);uint32_t now=millis();
  static bool skip=false;static uint32_t touched=0;
  if(!digitalRead(0)){if(!downAt)downAt=now;return;}

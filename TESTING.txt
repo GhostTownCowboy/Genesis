@@ -1,0 +1,16 @@
+Genesis v0.3.0 release candidate
+
+Verified in the development workspace
+- Native C++ world, legacy save migration and setup field checks.
+- Eight 10-year fresh starts finished with 28 to 38 residents.
+- Eight 100-year simulations started with 4,363 wood. All finished with 50 residents and 4,207 wood. No device data was used.
+- Seven Python tests covering reports, credentials, trend data, key rotation, signing and packaging. The packaging test uses synthetic image bytes.
+- Node dashboard logic using a DOM test double for filtering, profile history and graveyard.
+
+Requires validation
+- Run the included GitHub workflow for the actual target build and flash-size check. The local toolchain download was incomplete.
+- Verify the dashboard layout in desktop and mobile browsers. Check Docker persistence after container recreation.
+- Use a spare SD copy first. Check world ID, SD OK, census, save and power cycle. Stop on unexpected resets.
+- Confirm Wi-Fi and NTP. Check Upload OK. Test BLE separately and then with reporting.
+- Publish the baseline signed files. Check Up to date. Use a spare board and test version bump for a full install and interrupted download. Keep power connected during flash writes.
+- Verify the same SD ID after OTA, Wi-Fi retained and an unchanged entry on the dashboard. Test the trial guard on a spare before relying on it. Never test an intentional failure against your only world.

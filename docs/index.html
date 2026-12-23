@@ -1,28 +1,62 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Genesis Observatory</title>
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>Genesis · Observatory</title>
 <style>
-body{margin:6vh auto;background:#09171b;color:#e3eee5;max-width:1100px;padding:22px;font:16px system-ui}
-h1{font:normal clamp(38px,6vw,72px) Georgia;letter-spacing:-2px;margin:0}form{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-p,small{color:#98b6b4}a,strong{color:#8ee3ba}select,a{padding:10px 16px;border:1px solid #34504e;border-radius:7px;background:#133031;color:#aff8ce;text-decoration:none}
-div{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;margin:24px 0}td,th{text-align:right;border-bottom:1px solid #264444;padding:16px 11px;font-variant-numeric:tabular-nums}th{font-size:13px;color:#9ab5ad}td:nth-child(2),th:nth-child(2){text-align:left}td:nth-child(2){color:#88e1bf}tr:hover td{background:#123036}
+*{box-sizing:border-box}body{margin:auto;padding:0 5% 4em;max-width:1240px;background:#081b21;color:#f2f2df;font:16px/1.5 system-ui}header,nav,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:24px 0;border-bottom:1px solid #254048;color:#94edd0;letter-spacing:3px;font:bold 14px monospace}small,#sync{color:#a1bec0;letter-spacing:0;font:13px system-ui}section{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#17394a,#24575d);margin:26px 0;border-radius:14px;padding:32px}#vista{position:absolute;right:0;bottom:0;width:60%;height:100%;z-index:-1;image-rendering:pixelated}h1,h2{margin:0;font:normal clamp(36px,6vw,70px) Georgia;letter-spacing:-1px}h2{font-size:32px}#counts{margin-top:16px;color:#baf8de;max-width:50%}button,input,select{font:inherit;background:#113039;color:inherit;border:1px solid #34565d;border-radius:8px;padding:10px 14px;max-width:100%}button,select{cursor:pointer}button:hover,button.active{color:#092024;background:#97e5bd}input{flex:1;min-width:180px}nav{margin:22px 0}#board{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:15px 10px;border-bottom:1px solid #23434b}th{font:12px monospace;color:#92b6bb;text-transform:uppercase}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}td button{padding:0;border:none;background:none;text-align:left;color:#baf8de;font-weight:bold}td button:hover{background:none;color:#ffcf86}td small{display:block}.Online{color:#91e7b2}.Extinct{color:#fdad86}.Offline{color:#9ab6bd}dialog{background:#102c34;color:inherit;border:1px solid #476871;border-radius:12px;width:min(550px,94%);padding:24px}dialog::backdrop{background:#020e14c9}#chart{width:100%;height:130px;background:#081b21;border-radius:8px}#stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}#stats b{display:block;font-size:20px}footer{margin-top:32px;color:#8ba9ad;font-size:13px}#records{font-size:14px;color:#efcc94}#empty{padding:25px;text-align:center} @media(max-width:650px){section{padding:20px 20px 100px}#counts{max-width:100%}#vista{height:110px;width:100%}input{flex-basis:100%}nav{gap:6px}button,select{padding:8px;font-size:14px}td,th{padding:10px 7px}}
 </style>
-<h1>Genesis Observatory</h1><p id="report">Loading worlds…</p>
-<form>Rank by <select id="rank"><option value="tick">Simulated age</option><option value="population">Population</option><option value="peak">Peak population</option><option value="met">Encounters</option><option value="births">Births</option></select><a download="stats.json" href="stats.json">Export snapshot</a></form>
-<div><table><thead><tr><th>#<th>World<th>Year / Day<th>People<th>Peak<th>Births<th>Food<th>Wood<th>Huts<th>Met<th>Last report</thead><tbody id="rows"></tbody></table></div>
-<small>Last reported values. An absent signal means offline. Only a reported population of zero means extinction.</small>
+<header>✦ GENESIS <span id=sync>Connecting…</span></header>
+<section><canvas id=vista width=240 height=84 aria-hidden=true></canvas><h1>Observatory</h1><div id=counts>Listening for civilizations…</div></section>
+<div id=records></div>
+<nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
+<div id=board><table><thead><tr><th>#</th><th>World / Keeper</th><th>Status</th><th>Age</th><th>People</th><th>Peak</th><th>Food</th><th>Wood</th><th>Met</th></tr></thead><tbody id=rows></tbody></table></div><div id=empty></div>
+<dialog id=profile><div class=line><h2 id=name></h2><button id=close>Close</button></div><small id=by></small><div id=stats></div>
+<strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=skills></p><div id=contacts></div><p><small id=seen></small></p></dialog>
+<footer>Device-reported totals · Online within 35 minutes · 360 days per year · Select a world to see its history. Display names are unverified.</footer>
 <script>
-let data
-function draw(){
- if(!data)return
- rows.replaceChildren()
- const worlds=data.worlds
- if(!worlds.length){report.textContent='Waiting for the first civilization report.';return}
- report.textContent=worlds.length+' worlds · '+worlds.reduce((n,w)=>n+w.population,0)+' residents · Snapshot '+new Date(data.exported*1000).toLocaleString()
- worlds.sort((a,b)=>b[rank.value]-a[rank.value]).forEach((w,i)=>{
- const r=rows.insertRow(),d=Math.floor(w.tick/10)
- for(const val of [i+1,w.name+' · '+w.id, (1+Math.floor(d/360))+' / '+(1+d%360),w.population,w.peak,w.births,w.food,w.wood,w.huts,w.met,(!w.population?'Extinct':Date.now()/1000-w.seen<2100?'Recent':'Offline')+' · '+new Date(w.seen*1000).toLocaleString()])r.insertCell().textContent=val
- })
+const $=id=>document.getElementById(id),ctx=$('vista').getContext('2d');
+function block(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+for(let i=0;i<50;i++)block(i*47%239,i*i*7%37,1,1,'#88b7b7')
+for(let y=-11;y<=11;y++){let d=Math.floor(Math.sqrt(121-y*y));block(181-d,24+y,2*d+1,1,'#ffce88')}
+for(let x=0;x<240;x++){
+ let y=Math.round(48+7*Math.sin(x/9)+6*Math.cos(x/16)+(240-x)*.08)
+ block(x,y,1,84,'#235054');block(x,Math.round(61+5*Math.sin(x/20)+(240-x)*.09),1,84,'#10343c')
 }
-async function refresh(){try{const res=await fetch('stats.json',{cache:'no-store'});if(!res.ok)throw Error();data=await res.json();draw()}catch{report.textContent='Stats unavailable. Showing any previously loaded data.'}}
-rank.onchange=draw;refresh();setInterval(refresh,60000)
-</script>
+for(let i=0;i<23;i++){let x=i*39%240,y=69+i%9;for(let j=0;j<10;j++)block(x-(j>>1),y+j-10,1+(j>>1)*2,2,'#0b272e')}
+for(let x of [128,143,164,199]){let y=63+x%11;block(x,y,10,7,'#87564a');for(let j=0;j<7;j++)block(x+5-j,y-6+j,j*2+1,1,'#ec965e');block(x+2,y+2,2,2,'#ffdb8c');block(x+7,y+3,2,4,'#112936')}
+let worlds=[],now=0,selected;
+const age=t=>'Y'+(1+Math.floor(t/3600))+' D'+(1+Math.floor(t/10)%360);
+const statusOf=w=>!w.population?'Extinct':now-w.seen<=2100?'Online':'Offline';
+function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
+function draw(){
+ let list=[...worlds].sort((a,b)=>b[$('sort').value]-a[$('sort').value]||a.id.localeCompare(b.id));
+ let q=$('query').value.trim().toLowerCase(),filter=$('filter').value;
+ $('rows').replaceChildren();
+ list.forEach((w,i)=>{
+ let status=statusOf(w);
+ if((filter!='All worlds'&&filter!=status)||![w.id,w.name,w.keeper||'Anonymous'].some(s=>s.toLowerCase().includes(q)))return;
+ let tr=add($('rows'),'tr','');add(tr,'td',i+1);let who=add(tr,'td','');
+ add(who,'button',w.name).onclick=()=>openWorld(w);add(who,'small',(w.keeper||'Anonymous')+' · '+w.id);
+ add(tr,'td',status).className=status;for(let v of [age(w.tick),w.population,w.peak,w.food,w.wood,w.met])add(tr,'td',v)
+ });
+ $('empty').textContent=$('rows').children.length?'':worlds.length?'No matching worlds.':'No reports yet. Enable reporting in Genesis phone setup.';
+ $('counts').textContent=worlds.length+' worlds  ·  '+worlds.filter(w=>statusOf(w)=='Online').length+' online  ·  '+worlds.reduce((a,w)=>a+w.population,0)+' citizens';
+ $('records').textContent=worlds.length?[['Oldest','tick'],['Largest peak','peak'],['Most encounters','met']].map(([label,k])=>{let w=worlds.reduce((a,b)=>a[k]>=b[k]?a:b);return label+' · '+w.name+' ('+(k=='tick'?age(w[k]):w[k])+')'}).join('     /     '):'';
+}
+async function openWorld(w){
+ selected=w.id;$('name').textContent=w.name;$('by').textContent=(w.keeper||'Anonymous')+' · '+w.id+' · '+age(w.tick);
+ $('stats').replaceChildren();for(let [k,v] of Object.entries({People:w.population,Births:w.births,Deaths:12+w.births-w.population,Huts:w.huts,Food:w.food,Wood:w.wood}))add(add($('stats'),'div',k),'b',v)
+ $('skills').textContent='Techniques · '+([w.ideas&1?'Harvest':'',w.ideas&2?'Timber':''].filter(Boolean).join(', ')||'None yet');
+ $('contacts').textContent='Encounters · '+w.met+' ';
+ for(let id of w.peers||[]){let other=worlds.find(x=>x.id==id);if(other)add($('contacts'),'button',other.name).onclick=()=>openWorld(other);else add($('contacts'),'small',id+' ')}
+ $('seen').textContent='Last report '+new Date(1000*w.seen).toLocaleString();
+ let c=$('chart').getContext('2d');c.clearRect(0,0,480,130);$('range').textContent='Loading…';if(!$('profile').open)$('profile').showModal();
+ try{let data=await (await fetch('api/history/'+w.id)).json();if(selected!=w.id)return;
+ if(data.length<2){$('range').textContent='Waiting for a second 15-minute sample.';return}
+ c.strokeStyle='#88e4bf';c.lineWidth=3;c.beginPath();data.forEach(([t,p],i)=>c.lineTo(8+i*464/(data.length-1),120-p*2.2));c.stroke();
+ $('range').textContent=age(data[0][0])+' → '+age(data.at(-1)[0])+' · '+data.length+' reports · scale 0–50'
+ }catch{if(selected==w.id)$('range').textContent='History unavailable'}
+}
+$('close').onclick=()=>$('profile').close();for(let id of ['sort','filter','query'])$(id).oninput=draw;
+async function refresh(){try{let r=await fetch('stats.json');if(!r.ok)throw Error();let data=await r.json();now=data.exported;worlds=data.worlds;draw();$('sync').textContent='Updated '+new Date(now*1000).toLocaleTimeString()}catch{$('sync').textContent='Connection lost · retrying';$('counts').textContent='Reports unavailable'}}
+refresh();setInterval(refresh,60000);
+</script></html>

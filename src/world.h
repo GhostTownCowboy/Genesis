@@ -103,7 +103,8 @@ struct World {
    }
    if(p.load==Tree){
     if(work.wood<65535)work.wood++;
-    wood+=2+(work.wood>=12)+(int)(!!(ideas&2));
+    uint32_t total=wood+2+(work.wood>=12)+(int)(!!(ideas&2));
+    wood=total>65535?65535:total;
     if(work.wood>=40)ideas|=2;
    }
    if(p.load)p.load=0;
@@ -118,9 +119,9 @@ struct World {
    if(p.pos==home){p.job=Rest;return;}
    p.job=Carry;int next=route(p.pos,Camp);if(next>=0)p.pos=next;return;
   }
-  if(food>=pop*10&&wood>40){p.job=Explore;if(roll(trait(p)==1?2:4)==0)p.pos=neighbor(p.pos,roll(4));return;}
+  if(food>=pop*10&&wood>=pop*8){p.job=Explore;if(roll(trait(p)==1?2:4)==0)p.pos=neighbor(p.pos,roll(4));return;}
   if(p.job!=Forage&&p.job!=Chop){
-   bool gather=food<pop*3||(food<pop*10&&roll(100)<unsigned((p.skill?70:35)+(trait(p)==2?20:trait(p)==3?-20:0)));
+   bool gather=wood>=pop*8||food<pop*3||(food<pop*10&&roll(100)<unsigned((p.skill?70:35)+(trait(p)==2?20:trait(p)==3?-20:0)));
    p.job=gather?Forage:Chop;
   }
   uint8_t wanted=p.job==Forage?Berry:Tree;
@@ -146,7 +147,7 @@ struct World {
   if(tick%10==0){
    for(int j=0;j<(day()%360>=270?1:4);j++){
     int i=roll(N);
-    if(map[i]==Grass&&abs(i%W-20)+abs(i/W-11)>4)
+    if((map[i]==Grass||(map[i]==Tree&&wood>=pop*8))&&abs(i%W-20)+abs(i/W-11)>4)
      map[i]=roll(3)==0?Tree:Berry;
    }
    if(day()%90==0&&roll(100)<47&&pop<limit&&food>pop*3&&huts*4>=pop){

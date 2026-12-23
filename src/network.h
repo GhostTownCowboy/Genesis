@@ -9,6 +9,7 @@ struct RadioSettings {
  char ssid[33],pass[64],host[97],token[65];
  uint32_t world;uint8_t ble;
 } cfg={};
+String keeper;
 String reportStatus="Disabled";
 QueueHandle_t inbox=nullptr;
 uint32_t nextScan=0,nextPost=0;
@@ -37,6 +38,7 @@ void advertise(){
 void startNetwork(){
  if(!havePrefs||!canWrite||!saveOK||prefs.getBytesLength("net")!=sizeof cfg)return;
  if(prefs.getBytes("net",&cfg,sizeof cfg)!=sizeof cfg||cfg.world!=w.seed){cfg=RadioSettings{};return;}
+ keeper=prefs.getString("keeper","");
  if(cfg.ssid[0]){
   WiFi.persistent(false);WiFi.mode(WIFI_STA);WiFi.setAutoReconnect(true);
   WiFi.begin(cfg.ssid,cfg.pass);configTime(0,0,"pool.ntp.org","time.cloudflare.com");
@@ -52,11 +54,12 @@ void startNetwork(){
  }
 }
 #include "fields.h"
-#include "portal.h"
 void menuButton(int x,int y,int width,String title){
  st.fillRoundRect(x,y,width,36,6,blue);
  label(x+(width-int(title.length())*12)/2,y+10,title,mint);
 }
+#include "portal.h"
+#include "ota.h"
 void networkPanel(){
  label(10,31,"Network",mint);
  label(10,57,!cfg.ssid[0]?"Wi-Fi off":WiFi.status()==WL_CONNECTED?"Wi-Fi online":"Wi-Fi waiting");
@@ -79,7 +82,7 @@ void changeRadio(){
  RadioSettings c=cfg;c.world=w.seed;
  if(screen==6)c.ble=!cfg.ble;
  else{c=RadioSettings{};c.world=w.seed;c.ble=cfg.ble;}
- if(prefs.putBytes("net",&c,sizeof c)==sizeof c){ESP.restart();return;}
+ if(prefs.putBytes("net",&c,sizeof c)==sizeof c){if(screen==7){prefs.remove("keeper");prefs.remove("lastHost");}ESP.restart();return;}
  screen=5;reportStatus="Write failed";
 }
 bool decodePart(const String &arg,char *to,size_t cap){
@@ -132,14 +135,21 @@ void serviceNetwork(){
  if(time(nullptr)<1700000000){reportStatus="Need clock";return;}
  nextPost=now+60000;
  if(ESP.getFreeHeap()<62000||ESP.getMaxAllocHeap()<22000){reportStatus="Low heap";return;}
- char payload[280];
+ char payload[600];
  snprintf(payload,sizeof payload,"{\"id\":\"%08X\",\"tick\":%u,\"population\":%d,\"food\":%u,\"wood\":%u,\"huts\":%u,\"births\":%u,\"met\":%u,\"peak\":%u,\"ideas\":%u}",w.seed,w.tick,w.count(),w.food,w.wood,w.huts,w.births(),w.met,w.peak,w.ideas);
+ String report(payload);report.remove(report.length()-1);
+ report+=",\"keeper\":\""+keeper+"\",\"peers\":[";
+ for(int i=0;i<w.met;i++){
+  char id[12];snprintf(id,sizeof id,"\"%08X\"",w.peers[i]);
+  if(i)report+=",";report+=id;
+ }
+ report+="]}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(6);
  HTTPClient http;http.setTimeout(5000);http.setConnectTimeout(4500);
  if(!http.begin(tls,String("https://")+cfg.host+"/api/report")){reportStatus="URL error";return;}
  http.addHeader("Content-Type","application/json");
  http.addHeader("Authorization",String("Bearer ")+cfg.token);
- int result=http.POST(String(payload));http.end();
+ int result=http.POST(report);http.end();
  reportStatus=String(result);
  if(result==200){reportStatus="OK";nextPost=millis()+900000;}
 }

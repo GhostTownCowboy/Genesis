@@ -4,8 +4,13 @@ services:
     ports:
       - "${GENESIS_PORT:-8097}:8000"
     restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
-      GENESIS_KEYS: "${GENESIS_KEYS:?Set GENESIS_KEYS in .env}"
+      GENESIS_KEYS: "${GENESIS_KEYS:-}"
+      OPEN_REGISTRATION: "${OPEN_REGISTRATION:-false}"
+      WORLD_LIMIT: "${WORLD_LIMIT:-500}"
     volumes:
       - worlds:/data
 volumes:

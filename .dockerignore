@@ -3,3 +3,4 @@
 !observatory/server.py
 !docs/
 !docs/index.html
+!observatory/recover.py

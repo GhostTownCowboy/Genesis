@@ -7,3 +7,8 @@ __pycache__/
 *.sqlite*
 *.SAV
 *.CSV
+*.pem
+*.key
+src/release.h
+ota/
+!dual.csv

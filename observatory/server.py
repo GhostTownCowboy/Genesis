@@ -1,14 +1,26 @@
 import os,sqlite3,re,json,time,hmac,hashlib
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
-keys=os.environ['GENESIS_KEYS'].split(',')
+keys=list(filter(None,os.getenv('GENESIS_KEYS','').split(',')))
+maximum=int(os.getenv('WORLD_LIMIT','500'))
+def accepting():
+    return os.getenv('OPEN_REGISTRATION','false').lower()=='true'
 assert all(re.fullmatch('[a-f0-9]{64}',k) for k in keys)
 db=os.getenv('GENESIS_DB','/data/worlds.sqlite')
 names='Alderbay Rillhaven Westmere Oakhollow Foxreach Greywater Highfern Dawnmarsh'.split()
 limits=dict(tick=4294967295,population=50,wood=65535,food=65535,huts=50,births=4294967295,met=24,peak=50,ideas=3)
 with sqlite3.connect(db) as conn:
     conn.execute('CREATE TABLE IF NOT EXISTS worlds(id TEXT PRIMARY KEY,owner TEXT,tick INTEGER,body TEXT)')
+    conn.execute("CREATE TABLE IF NOT EXISTS trend(id TEXT,bucket INTEGER,pop INTEGER,tick INTEGER,PRIMARY KEY(id,bucket))")
 def store(key,data):
+    if not isinstance(data,dict):return 400
+    keeper=data.pop('keeper','')
+    peers=data.pop('peers',None)
+    if not isinstance(keeper,str) or not re.fullmatch('[A-Za-z0-9_ ]{0,24}',keeper):return 400
+    if peers is not None:
+        if not isinstance(peers,list) or len(peers)!=data.get('met') or len(peers)>24:return 400
+        if any(not isinstance(i,str) or not re.fullmatch('[A-F0-9]{8}',i) for i in peers):return 400
+        if len(set(peers))!=len(peers) or data.get('id') in peers:return 400
     if not isinstance(data,dict) or set(data)!=set(limits)|{'id'}:return 400
     uid=data['id']
     if not isinstance(uid,str) or not re.fullmatch('[A-F0-9]{8}',uid):return 400
@@ -16,24 +28,46 @@ def store(key,data):
         if type(data[k])!=int or not 0<=data[k]<=m:return 400
     if data['population']>min(data['peak'],12+data['births']):return 400
     public=dict(data,name=names[int(uid,16)%8],seen=int(time.time()))
+    if keeper.strip():public['keeper']=keeper.strip()
+    if peers is not None:public['peers']=peers
     owner=hashlib.sha256(key.encode()).hexdigest()
     with sqlite3.connect(db) as con:
+        con.execute("BEGIN IMMEDIATE")
+        row=con.execute("SELECT owner,tick FROM worlds WHERE id=?",(uid,)).fetchone()
+        if row:
+            if not hmac.compare_digest(row[0],owner) or row[1]>data['tick']:return 409
+        else:
+            if key not in keys and not accepting():return 403
+            if con.execute("SELECT count(*) FROM worlds").fetchone()[0]>=maximum:return 503
+        bucket=public['seen']//900
+        con.execute("INSERT OR REPLACE INTO trend VALUES(?,?,?,?)",(uid,bucket,data['population'],data['tick']))
+        con.execute("DELETE FROM trend WHERE id=? AND bucket<?",(uid,bucket-2879))
         cur=con.execute('''INSERT INTO worlds VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE
           SET tick=excluded.tick,body=excluded.body WHERE worlds.owner=excluded.owner AND excluded.tick>=worlds.tick''',
           (uid,owner,data['tick'],json.dumps(public)))
         return 200 if cur.rowcount else 409
 class Handler(BaseHTTPRequestHandler):
+    def setup(self):
+        super().setup()
+        self.connection.settimeout(10)
     def reply(self,status,body=b'',mime='application/json'):
         self.send_response(status)
         self.send_header('Content-Type',mime)
-        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header('Cache-Control' ,'no-store')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
         self.wfile.write(body)
     def do_GET(self):
         if self.path in ('/','/index.html'):
-            return self.reply(200,Path('index.html').read_bytes(),'text/html; charset=utf-8')
-        if self.path!='/stats.json':return self.reply(404)
+            return self.reply(200,(Path(__file__).with_name("index.html") if Path(__file__).with_name("index.html").exists() else Path(__file__).resolve().parents[1]/"docs/index.html").read_bytes(),'text/html; charset=utf-8')
+        match=re.fullmatch('/api/history/([A-F0-9]{8})',self.path)
+        if match:
+            with sqlite3.connect(db) as con:
+                rows=con.execute("SELECT tick,pop FROM trend WHERE id=? ORDER BY bucket",(match[1],)).fetchall()
+            return self.reply(200,json.dumps(rows).encode())
+        if self.path!='/stats.json' :return self.reply(404)
         with sqlite3.connect(db) as con:
             data=[json.loads(r[0]) for r in con.execute('SELECT body FROM worlds ORDER BY tick DESC')]
         self.reply(200,json.dumps(dict(worlds=data,exported=int(time.time()))).encode())
@@ -41,11 +75,28 @@ class Handler(BaseHTTPRequestHandler):
         if self.path!='/api/report':return self.reply(404)
         auth=self.headers.get('Authorization','').encode()
         key=next((k for k in keys if hmac.compare_digest(auth,('Bearer '+k).encode())),None)
-        if not key:return self.reply(401)
+        if not key:
+            if not re.fullmatch(b'Bearer [0-9a-f]{64}',auth):return self.reply(401)
+            key=auth[7:].decode()
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=512:return self.reply(413)
+            if not 0<size<=768:return self.reply(413)
             code=store(key,json.loads(self.rfile.read(size)))
         except (ValueError,TypeError,RecursionError):code=400
         self.reply(code)
-if __name__=='__main__':ThreadingHTTPServer(('',8000),Handler).serve_forever()
+import threading
+class LimitedServer(ThreadingHTTPServer):
+    slots=threading.BoundedSemaphore(24)
+    def process_request(self,request,address):
+        if not self.slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:super().process_request(request,address)
+        except Exception:
+            self.slots.release()
+            raise
+    def process_request_thread(self,request,address):
+        try:super().process_request_thread(request,address)
+        finally:self.slots.release()
+if __name__=='__main__':
+    LimitedServer(('',8000),Handler).serve_forever()

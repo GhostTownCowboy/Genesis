@@ -22,11 +22,14 @@ button{background:#7fe2be;color:#072026;font-weight:bold}summary{color:#7fe2be;c
 <small>Leave blank only for an open network.</small>
 <p><label><input type="checkbox" name="ble" @checked> Enable nearby civilization encounters</label></p>
 <small>Broadcasts world ID, year, population and techniques over Bluetooth.</small>
-<details><summary>Optional Observatory</summary>
-Leave both blank to keep existing reporting settings.
-<label>HTTPS hostname<input name="host" maxlength="96" autocapitalize="none" spellcheck="false" placeholder="observatory.example.com"></label>
-<label>Device key<input type="password" name="token" pattern="[a-f0-9]{64}" autocomplete="new-password"></label>
-<label><input type="checkbox" name="clear"> Disable reporting and remove key</label></details>
+<details><summary>Public Observatory · optional</summary>
+<p>Share your world ID, stats, encounters and display name publicly. Anyone can search this name. Leave it empty for anonymous reporting.</p>
+<label><input type="checkbox" name="share" @share> Publish this civilization</label>
+<label>Display name<input name="keeper" maxlength="24" pattern="[A-Za-z0-9_ ]{0,24}" value="@keeper" placeholder="GhostTownCowboy"></label>
+<label>HTTPS hostname<input name="host" maxlength="96" value="@host" autocapitalize="none" spellcheck="false"></label>
+<small>Disabling pauses reports. Keep your key to resume later. Changing hosts replaces your key. Existing public records remain.</small>
+<label>Optional existing device key<input type="password" name="token" pattern="[a-f0-9]{64}" autocomplete="new-password"></label>
+</details>
 <button>Save and restart</button></form>
 </html>)WEB";
 
@@ -40,15 +43,31 @@ void portalSave(){
  if(portal.arg("nonce")!=portalNonce){portalReply(403,"Reconnect and reload setup.");return;}
  RadioSettings c=cfg;c.world=w.seed;c.ble=portal.hasArg("ble");
  String name=portal.arg("ssid"),pw=portal.arg("pass"),host=portal.arg("host"),key=portal.arg("token");
+ String nick=portal.arg("keeper");nick.trim();
+ if(nick.length()>24){portalReply(400,"Name too long");return;}
+ for(unsigned i=0;i<nick.length();i++){
+  char ch=nick[i];if(!isalnum((unsigned char)ch)&&ch!='_'&&ch!=' '){portalReply(400,"Letters, digits, spaces and underscores only.");return;}
+ }
+ if(!portal.hasArg("share")){host="";key="";}
+ else if(!host.length()){portalReply(400,"Enter an Observatory hostname.");return;}
+ else if(!key.length()){
+  if((host==cfg.host||(!cfg.host[0]&&host==prefs.getString("lastHost","")))&&strlen(cfg.token)==64)key=cfg.token;
+  else{char hex[9];for(int i=0;i<8;i++){snprintf(hex,sizeof hex,"%08x",esp_random());key+=hex;}}
+ }
  if(!validNetworkFields(name.c_str(),name.length(),pw.c_str(),pw.length(),host.c_str(),host.length(),key.c_str(),key.length())){
   portalReply(400,"Check network name (1-32 bytes), password (8-63 bytes or blank), and optional hostname/key pair. Go back to retry.");return;
  }
  memset(c.ssid,0,sizeof c.ssid);memset(c.pass,0,sizeof c.pass);
  name.toCharArray(c.ssid,sizeof c.ssid);pw.toCharArray(c.pass,sizeof c.pass);
- if(portal.hasArg("clear")||host.length()){
+ if(host.length()){
   memset(c.host,0,sizeof c.host);memset(c.token,0,sizeof c.token);
-  if(!portal.hasArg("clear")){host.toCharArray(c.host,sizeof c.host);key.toCharArray(c.token,sizeof c.token);}
+  {host.toCharArray(c.host,sizeof c.host);key.toCharArray(c.token,sizeof c.token);}
  }
+ c.ble=portal.hasArg("ble");
+ if(!host.length())memset(c.host,0,sizeof c.host);
+ if(!host.length()&&cfg.host[0]&&prefs.putString("lastHost",cfg.host)!=strlen(cfg.host)){portalReply(500,"Write failed");return;}
+ if(nick.length()){if(prefs.putString("keeper",nick)!=nick.length()){portalReply(500,"Write failed");return;}}
+ else prefs.remove("keeper");
  if(prefs.putBytes("net",&c,sizeof c)!=sizeof c){portalReply(500,"Storage error. Settings could not be saved.");return;}
  portalReply(200,"<meta name=viewport content='width=device-width,initial-scale=1'><h2>Settings saved</h2>Genesis is restarting. Rejoin your usual network and check System &gt; Network on the board.");
  delay(900);ESP.restart();
@@ -67,7 +86,7 @@ void openPortal(){
  char ap[20];snprintf(ap,sizeof ap,"Genesis-%04X",unsigned(w.seed&65535));
  if(!WiFi.softAP(ap,secret,1,false,1)){label(10,80,"AP failed");delay(1800);ESP.restart();return;}
  portal.on("/",HTTP_GET,[](){
-  String html(formPage);html.replace("@nonce",portalNonce);html.replace("@checked",cfg.ble?"checked":"");portalReply(200,html);
+  String html(formPage);html.replace("@share",cfg.host[0]?"checked":"");html.replace("@host",cfg.host[0]?String(cfg.host):prefs.getString("lastHost","observatory.idchq.com"));html.replace("@keeper",keeper);html.replace("@nonce",portalNonce);html.replace("@checked",cfg.ble?"checked":"");portalReply(200,html);
  });
  portal.on("/save",HTTP_POST,portalSave);
  portal.begin();inPortal=true;portalStart=millis();

@@ -1,0 +1,33 @@
+import unittest,os,sys,subprocess,tempfile,http.client,time,json,socket
+from pathlib import Path
+
+class EndToEnd(unittest.TestCase):
+ def test_public(self):
+    with tempfile.TemporaryDirectory() as tmp:
+        env=dict(os.environ,GENESIS_DB=tmp+'/db',OPEN_REGISTRATION='true',GENESIS_KEYS='')
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1',0))
+            port=sock.getsockname()[1]
+        code=f'from observatory.server import LimitedServer,Handler;LimitedServer(("127.0.0.1",{port}),Handler).serve_forever()'
+        server=subprocess.Popen([sys.executable,'-c',code],env=env)
+        try:
+            def call(path,body=None,key='a'*64):
+                c=http.client.HTTPConnection('127.0.0.1',port,timeout=3)
+                c.request('POST' if body else 'GET',path,json.dumps(body) if body else None,{'Authorization':'Bearer '+key})
+                r=c.getresponse()
+                out=r.read();c.close()
+                return r.status,out
+            for i in range(50):
+                try:
+                    self.assertIn(b'Observatory',call('/')[1]);break
+                except ConnectionRefusedError:time.sleep(.05)
+            world=dict(id='00000003',tick=38130,population=31,peak=31,met=24,peers=['%08X'%i for i in range(10,34)],huts=8,births=19,food=315,wood=4363,ideas=3,keeper='GhostTownCowboy')
+            self.assertEqual(call('/api/report',world)[0],200)
+            self.assertEqual(json.loads(call('/api/history/00000003')[1]),[[38130,31]])
+            data=call('/stats.json')[1]
+            self.assertNotIn(b'a'*64,data)
+            self.assertIn(b'GhostTownCowboy',data)
+            key=subprocess.check_output([sys.executable,'observatory/recover.py','00000003'],input=b'00000003\n',env=env).decode().split()[-1]
+            self.assertEqual(call('/api/report',world)[0],409)
+            self.assertEqual(call('/api/report',world,key)[0],200)
+        finally:server.terminate();server.wait()
