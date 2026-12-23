@@ -82,8 +82,31 @@ struct HTTPClient{
  void end(){}
 };
 #include "../src/device_setup.h"
+static void verifyEditor(panel::Field f, const char *prompt){
+ using namespace panel;
+ beginEdit(f);
+ auto check=[&](const char *firstKey){
+  shown.clear();draw();
+  auto has=[](const char *s){return std::find(shown.begin(),shown.end(),s)!=shown.end();};
+  assert(has(prompt)&&has("Cancel")&&has("Done")&&has("Space")&&has("Del"));
+  assert(has(f==Password?"Show":"Clear"));
+  assert(has(firstKey));
+  for(int row=0;row<4;row++)for(int col=0;col<10;col++){
+   char key[]={pad::key(col,row,upper,marks),0};
+   assert(has(key));
+  }
+ };
+ check("q");
+ tapHere({80,216});check("Q");
+ tapHere({25,216});check("!");
+ tapHere({280,15});assert(screen!=Keys);
+}
 int main(){
  using namespace panel;
+ verifyEditor(Keeper,"Keeper");
+ verifyEditor(Host,"Hostname");
+ verifyEditor(Name,"Wi-Fi name");
+ verifyEditor(Password,"Password");
  strcpy(cfg.ssid,"Saved");
  go(Welcome);draw();tapHere({130,125});draw();
  assert(screen==Networks&&count==18);
@@ -92,7 +115,7 @@ int main(){
  tapHere({120,146});draw();assert(screen==Keys);
  for(int i=0;i<8;i++)tapHere({16+i*32,70});
  assert(edit=="12345678");
- shown.clear();draw();assert(std::find(shown.begin(),shown.end(),"12345678_")==shown.end());
+ shown.clear();draw();assert(std::find(shown.begin(),shown.end(),"********_")!=shown.end());assert(std::find(shown.begin(),shown.end(),"12345678_")==shown.end());
  tapHere({201,16});assert(visible);
  tapHere({287,224});draw();assert(!visible&&password=="12345678");
  tapHere({221,212});draw();assert(screen==Joining);

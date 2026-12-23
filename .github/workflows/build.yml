@@ -29,7 +29,7 @@ jobs:
       - run: python package_image.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Genesis-v0.3.3-FlashDock
+          name: Genesis-v0.3.4-FlashDock
           path: dist/
           if-no-files-found: error
       - run: python release.py sign
@@ -38,5 +38,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: hashFiles('ota/genesis.meta') != ''
         with:
-          name: Genesis-v0.3.3-OTA
+          name: Genesis-v0.3.4-OTA
           path: ota/

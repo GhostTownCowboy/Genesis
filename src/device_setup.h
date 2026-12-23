@@ -184,6 +184,7 @@ void keyTap(int x,int y){
 void draw(){
  st.fillScreen(bg);
  switch(screen){
+ case Keys: drawKeys();break;
  case Welcome:
   title("Welcome to Genesis");
   label(10,57,"Connect for updates and online features.",white,1);
