@@ -17,6 +17,7 @@ void label(int x,int y,String s,uint16_t c=white,int size=2){
 }
 int stage=0;
 #include "world.h"
+#include "family_archive.h"
 using namespace sim;
 // Independent software SPI for the XPT2046 keeps the two hardware buses free.
 uint8_t transfer8(uint8_t v){
@@ -65,7 +66,7 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN04B.SAV":"/GEN04A.SAV"):(slot?"v4B":"v4A");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN05B.SAV":"/GEN05A.SAV"):(slot?"v5B":"v5A");}
 uint32_t archived=0;
 bool archiveOK=true;
 void archiveLog(){
@@ -84,13 +85,24 @@ void archiveLog(){
  }
  archiveOK=file.sync()&&archived==w.events;file.close();
 }
+bool registryOK=true;
+uint32_t recorded=0;
+void saveRegistry(){
+ if(!mounted||!saveOK||!canWrite||recorded==w.registry.total)return;
+ FsFile f;
+ String name="/F"+String(w.seed,HEX)+".CSV";
+ registryOK=f.open(name.c_str(),O_RDWR|O_CREAT)&&flushRegistry(f,w);
+ f.close();
+ if(registryOK)recorded=w.registry.total;
+}
 bool oldPresent=false;
-bool importPrevious(bool v3){
+static uint8_t migrationBuffer[v4Bytes];
+bool importPrevious(int version){
 
- static uint8_t raw[v3Bytes];
- const size_t bytes=v3?v3Bytes:previousBytes;
+ auto raw=migrationBuffer;
+ const size_t bytes=version==4?v4Bytes:version==3?v3Bytes:previousBytes;
  for(int i=0;i<2;i++){
-  const char* path=v3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
+  const char* path=version==4?(mounted?(i?"/GEN04B.SAV":"/GEN04A.SAV"):(i?"v4B":"v4A")):version==3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
   bool ok=false;
   if(mounted){
    if(!disk.exists(path))continue;
@@ -101,19 +113,19 @@ bool importPrevious(bool v3){
    oldPresent=true;
    ok=prefs.getBytesLength(path)==bytes&&prefs.getBytes(path,raw,bytes)==bytes;
   }
-  if(ok&&(v3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
+  if(ok&&(version==4?fromV4(raw,bytes,scratch):version==3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
  }
  return live.serial!=0;
 }
 bool importOld(){
- static uint8_t raw[legacyBytes];
+ auto raw=migrationBuffer;
  if(disk.exists("/GEN02A.SAV")||disk.exists("/GEN02B.SAV"))return false;
  for(auto path:{"/GEN01A.SAV","/GEN01B.SAV"}){
   FsFile f;
   if(!f.open(path,O_RDONLY))continue;
-  bool good=f.fileSize()==sizeof raw&&f.read(raw,sizeof raw)==sizeof raw;
+  bool good=f.fileSize()==legacyBytes&&f.read(raw,legacyBytes)==legacyBytes;
   f.close();
-  if(good&&upgrade(raw,sizeof raw,scratch)&&scratch.serial>live.serial)live=scratch;
+  if(good&&upgrade(raw,legacyBytes,scratch)&&scratch.serial>live.serial)live=scratch;
  }
  return live.serial!=0;
 }
@@ -141,7 +153,7 @@ void checkpoint(){
   }
  }else ok=prefs.putBytes(key,&live,sizeof live)==sizeof live;
  saveOK=ok&&readSlot(slot)&&!memcmp(&scratch,&live,sizeof live);
- if(saveOK)active=slot;else live.serial--;
+ if(saveOK){active=slot;saveRegistry();}else live.serial--;
  Serial.printf("Save %s %u: %s\n",key,live.serial,saveOK?"verified":"failed");
  dirty=true;
 }
@@ -157,8 +169,9 @@ void loadWorld(){
  }
  bool migrated=false;
  if(active<0&&!existing){
-  migrated=importPrevious(true);
-  if(!migrated&&!oldPresent)migrated=importPrevious(false);
+  migrated=importPrevious(4);
+  if(!migrated&&!oldPresent)migrated=importPrevious(3);
+  if(!migrated&&!oldPresent)migrated=importPrevious(2);
   if(!migrated&&!oldPresent&&mounted)migrated=importOld();
   existing=oldPresent;
  }
@@ -172,12 +185,12 @@ void loadWorld(){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&mounted&&havePrefs;
-  live.magic=0x474e0400;w.start(esp_random());checkpoint();
- }else {saveOK=true;archived=w.events;}
+  live.magic=0x474e0500;w.start(esp_random());checkpoint();
+ }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.5.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.6.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -194,7 +207,9 @@ void landscape(){
  bool night=w.tick%10>=8;
  for(int i=0;i<N;i++){
   int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
-  uint32_t code=1+4096*(i==boat)+kind+16*(k+1)+1024*night+2048*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0);
+  int phase=k>=0?w.stageOf(w.people[k]):0;
+  bool grave=w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1;
+  uint32_t code=1+8192*phase+32768*grave+4096*(i==boat)+kind+16*(k+1)+1024*night+2048*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0);
   if(cacheTile[i]==code)continue;
   cacheTile[i]=code;
   uint32_t h=(i*2654435761u)^w.seed;
@@ -224,9 +239,16 @@ void landscape(){
   }else if(kind==Camp){
    tile.fillCircle(4,4,3,0x6204);tile.fillTriangle(2,5,4,frame,6,5,0xfa20);tile.fillRect(3,4,2,2,0xffc0);
   }
+  if(grave){
+   tile.fillRect(0,0,8,8,night?0x1127:0x42e7);
+   tile.fillRect(1,6,6,1,grey);tile.fillRect(2,2,4,4,0xc618);
+   tile.fillRect(3,1,2,4,0xc618);tile.drawPixel(6,5,0xff92);
+  }
   if(k>=0){
-   tile.fillRect(2,1,4,6,0x1083);tile.fillRect(3,1,2,2,0xff16);
-   tile.fillRect(2,3,4,3,w.people[k].skill?0xfba6:0x87ff);
+   int y=phase==0?3:phase==1?2:1;
+   tile.fillRect(2,y,4,7-y,0x1083);tile.fillRect(3,y,2,2,0xff16);
+   tile.fillRect(2,y+2,4,5-y,phase==1?0x3edf:w.people[k].skill?0xfba6:0x87ff);
+   if(phase==3){tile.fillRect(2,0,4,2,white);tile.drawFastVLine(6,4,4,0x9204);}
    tile.drawPixel(2+frame*3,7,0x0841);
   }
   st.drawRGBBitmap((i%W)*8,24+(i/W)*8,tile.getBuffer(),8,8);
@@ -267,25 +289,30 @@ void render(){
     }
     if(selected>=0){
      auto &p=w.people[selected];
-     label(10,32,citizenName(p),mint);
+     String first=citizenName(p);first=first.substring(0,first.indexOf(' '));
+     label(10,32,first+" "+w.surname(w.lineage[selected].house),mint);
      label(212,36,"Age "+String(p.ageDays/360),white,1);
      const char* traits[]={"Hardy","Curious","Thrifty","Crafty"};
      auto &skill=w.xp[selected];
-     String job=p.id==w.age.leader?"Away":jobs[p.job];
+     String job=p.id==w.age.leader?"Away":p.ageDays>=25200&&w.custom(World::Retirement)&&p.job==Rest?"Retired":jobs[p.job];
      label(10,56,job+"  /  "+traits[w.trait(p)]+"  /  "+(skill.food==skill.wood?"Generalist":skill.food>skill.wood?"Forager":"Logger"),grey,1);
      int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
      for(int i=0;i<3;i++){
       int y=76+18*i;label(10,y,keys[i],white,1);st.fillRect(70,y,200,8,blue);
       st.fillRect(70,y,values[i]*2,8,i==2?0xfba6:mint);label(280,y,String(values[i]),white,1);
      }
-     label(10,135,"Food XP "+String(skill.food)+"   Wood XP "+String(skill.wood),grey,1);
-     label(10,153,p.parent?"Parent: "+personById(p.parent):String("Founding citizen"),white,1);
+     const char* stages[]={"Child","Teen","Adult","Elder"};
+     label(10,135,String(stages[w.stageOf(p)])+" #"+String(p.id)+"  Gen "+(w.lineage[selected].generation?String(w.lineage[selected].generation):String("?"))+"  Children "+String(w.children(p.id)),grey,1);
+     label(232,149,"Tap: Tree",mint,1);
+     label(10,149,p.parent?"Parent: "+personById(p.parent):String("Founding citizen"),white,1);
+     label(10,162,"Food XP "+String(skill.food)+"   Wood XP "+String(skill.wood),grey,1);
      menuButton(6,177,94,"Prev");
      menuButton(107,177,106,w.living(p.parent)?"Parent":"Oldest");
      menuButton(220,177,94,"Next");
     }else label(12,44,"No survivors");
    }
    if(screen==2)chronicle();
+   if(screen==19)drawTree();
    if(screen==3){
     label(10,32,"System",mint);
     label(220,36,"v" GEN_VERSION,grey,1);
@@ -294,7 +321,7 @@ void render(){
     label(10,80,saveText(),saveOK?mint:0xfba6,1);
     label(115,80,WiFi.status()==WL_CONNECTED?"Wi-Fi online":wifiOff||!cfg.ssid[0]?"Wi-Fi off":"Wi-Fi joining",white,1);
     label(246,80,cfg.ble?"BLE on":"BLE off",white,1);
-    label(10,100,archiveOK?"Upload  "+reportStatus:String("SD log error"),archiveOK?grey:0xfba6,1);
+    label(10,100,!registryOK?String("Family archive error"):archiveOK?"Upload  "+reportStatus:String("SD log error"),archiveOK&&registryOK?grey:0xfba6,1);
     menuButton(6,126,151,"Network");menuButton(163,126,151,offered?"Update!":"Updates");
     menuButton(6,173,151,"Trends");menuButton(163,173,151,"Diagnostics");
    }
@@ -355,6 +382,7 @@ void tap(Point q){
   if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
   else{screen=q.x/64;if(screen==2){bookPage=indexPage;storyChoice=-1;}}
  }else if(screen==0){
+  if(w.registry.total&&q.y>=152&&q.y<174&&q.x>=145&&q.x<183){screen=2;bookPage=12;stoneOffset=0;dirty=true;return;}
   if(q.y>=24&&q.y<200&&w.map[((q.y-24)/8)*W+q.x/8]==Sea){screen=2;bookPage=9;storyChoice=-1;dirty=true;return;}
   int best=17*17;
   for(int i=0;i<limit;i++){
@@ -363,12 +391,24 @@ void tap(Point q){
    if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
   }
  }else if(screen==1){
-  if(q.y>=175&&q.x>=104&&q.x<216&&selected>=0){
+  if(q.y>=127&&q.y<175&&selected>=0&&w.people[selected].health){
+   treeFocus=w.people[selected].id;screen=19;
+  }else if(q.y>=175&&q.x>=104&&q.x<216&&selected>=0){
    auto parent=w.living(w.people[selected].parent);
    if(parent)selected=int(parent-w.people);
    else for(int i=0;i<limit;i++)if(w.people[i].health&&
      (!w.people[selected].health||w.people[i].ageDays>w.people[selected].ageDays))selected=i;
   }else nextPerson(q.y>=175&&q.x<104?-1:1);
+ }
+ else if(screen==19){
+  if(q.y>=175){
+   if(q.x>=104&&q.x<216){
+    int i=w.slotOf(treeFocus);if(i>=0)selected=i;screen=1;
+   }else{
+    uint32_t id=q.x<104?recordedParent(treeFocus):firstChild(treeFocus);
+    if(id)treeFocus=id;
+   }
+  }
  }
  else if(screen==2)turnBook(q);
  else if(screen==3){

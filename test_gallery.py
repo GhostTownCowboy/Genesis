@@ -29,7 +29,7 @@ class Gallery(unittest.TestCase):
                     self.assertEqual(page,fetch('/screenshots/?utm_source=instagram'))
                     self.assertIn(b'Inside Oakhollow',page)
                     assets=list(Path('docs/screenshots').glob('*.png'))
-                    self.assertEqual(len(assets),22)
+                    self.assertEqual(len(assets),28)
                     for img in assets:
                         self.assertEqual(fetch('/screenshots/'+img.name,200,'image/png'),img.read_bytes())
                     for path in ['/screenshots/99.png','/screenshots/../server.py','/screenshots/index.html','/screenshots/%2e%2e%2fserver.py']:

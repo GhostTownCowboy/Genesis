@@ -19,6 +19,7 @@ const char* const punchlines[]={
 const char* const monsters[]={"Bog troll","Cave goblins","Tax dragon","Angry geese","Old ruins"};
 const char* const visitorTales[]={"Waiting for a visiting story.","They named a turnip mayor.","They chased a monster out of town.","They rebuilt after disaster.","Their guild excludes dragons.","A legend walks among them.","They sell extended hut warranties.","Their sailors charted the coast."};
 int visitorIndex=0;
+#include "lineage_ui.h"
 String eventLine(const Note &e){
  const char* base[]={"Settlement founded","Shelter built","Born","Died","Food running low","Food restored","Met world","Learned from"};
  if(e.kind<8){
@@ -36,6 +37,11 @@ String eventLine(const Note &e){
   const char* news[]={"Flood soaked the grain","Drought spoiled the crops","Village fever","Act of God. Claim denied.","Premiums due","A call about your hut warranty"};
   return news[e.kind-Flood];
  }
+ if(e.kind==CustomFound)return "Custom: "+String(customs[e.id%6]);
+ if(e.kind==Farewell)return "Farewell, "+personById(e.id);
+ if(e.kind==Mentored)return "Elder taught "+personById(e.id);
+ if(e.kind==Crisis)return "Midlife crisis: "+personById(e.id);
+ if(e.kind==Payout)return "Life insurance paid 6 food";
  if(e.kind>=Launch){
   const char* news[]={"Set sail for the open sea","Catch of the day: +24 food","Salvaged a wreck: +20 wood","Caught a boot. Wrong size."};
   return news[e.kind-Launch];
@@ -44,20 +50,22 @@ String eventLine(const Note &e){
  String name=personById(e.id);
  return name.substring(0,name.indexOf(' '))+(e.kind<Victory0?" hunts ":e.kind<Retreat0?" beat ":" fled ")+monsters[(e.kind-Depart0)%4];
 }
-constexpr int indexPage=10;
-constexpr int topics[]={0,4,1,2,3,7,8,9};
+constexpr int indexPage=14;
+constexpr int topics[]={0,10,11,12,4,13,1,2,3,7,8,9};
 void drawBook(){
- if(bookPage==indexPage){
-  const char* items[]={"Recent","Tales","Traits","Discoveries","Expeditions","The guild","Visitors","Harbor"};
+ if(bookPage>=indexPage){
+  const char* items[]={"Recent","Families","Census","Memorials","Tales","Customs","Traits","Discoveries","Expeditions","The guild","Visitors","Harbor"};
   label(9,31,"World journal",mint);
-  label(210,35,String(w.inventions())+"/13 ideas",grey,1);
-  for(int i=0;i<8;i++)menuButton(6+157*(i%2),53+41*(i/2),151,items[i]);
+  label(250,35,bookPage==indexPage?"1 / 2":"2 / 2",grey,1);
+  for(int i=0;i<6;i++)menuButton(6+157*(i%2),53+41*(i/2),151,items[i+6*(bookPage-indexPage)]);
+  menuButton(6,177,308,bookPage==indexPage?"More topics":"Back to families");
   return;
  }
- const char* titles[]={"Chronicle","World traits","Discoveries","Expeditions","Tales I","Tales II","Tales III","The guild","Visitors","Harbor"};
+ const char* titles[]={"Chronicle","World traits","Discoveries","Expeditions","Tales I","Tales II","Tales III","The guild","Visitors","Harbor","Families","Census","Memorials","Customs"};
  label(9,31,titles[bookPage],mint);
- label(271,35,String(bookPage+1)+" / 10",grey,1);
- if(bookPage==1){
+ label(271,35,String(bookPage+1)+" / 14",grey,1);
+ if(bookPage>=10)drawLineage();
+ else if(bookPage==1){
   const char* traits[]={"Soil quality","Forest yield","Ingenuity","Curiosity","Resilience","Courage","Luck","Work ethic","Fertility","Climate","Aggression"};
   label(10,56,epithet(w.seed),white);
   for(int i=0;i<11;i++){
@@ -126,14 +134,23 @@ void chronicle(){
  }
 }
 void turnBook(Point p){
- if(bookPage==indexPage){
-  if(p.y>=53&&p.y<215&&(p.y-53)%41<36){
-   bookPage=topics[2*((p.y-53)/41)+(p.x>=160)];storyChoice=-1;
+ if(bookPage>=indexPage){
+  if(p.y>=177){bookPage=bookPage==indexPage?indexPage+1:indexPage;return;}
+  if(p.y>=53&&p.y<176&&(p.y-53)%41<36){
+   bookPage=topics[6*(bookPage-indexPage)+2*((p.y-53)/41)+(p.x>=160)];
+   storyChoice=customChoice=-1;stoneOffset=selectedHouse=0;
   }
   return;
  }
  if(p.y>=175){
-  bookPage=p.x<104?(bookPage+9)%10:p.x<216?indexPage:(bookPage+1)%10;storyChoice=-1;
+  bookPage=p.x<104?(bookPage+13)%14:p.x<216?indexPage:(bookPage+1)%14;
+  storyChoice=customChoice=-1;stoneOffset=selectedHouse=0;
+ }else if(bookPage==10&&p.y>=48)selectedHouse=(selectedHouse+11+(p.x<160?11:1))%12+1;
+ else if(bookPage==12&&w.registry.total&&p.y>=48){
+  unsigned n=w.registry.total<World::stones?w.registry.total:unsigned(World::stones);
+  stoneOffset=(stoneOffset+(p.x<160?n-1:1))%n;
+ }else if(bookPage==13&&p.y>=50&&p.y<128){
+  customChoice=2*((p.y-50)/26)+(p.x>=160);
  }else if(bookPage==8&&w.met)visitorIndex=(visitorIndex+1)%w.met;
  else if(bookPage==7&&p.y>=50&&p.y<90)storyChoice=8+2*((p.y-50)/20)+(p.x>=160);
  else if(bookPage==2&&p.y>=50&&p.y<130)storyChoice=2*((p.y-50)/20)+(p.x>=160);

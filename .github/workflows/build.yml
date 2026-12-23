@@ -16,6 +16,8 @@ jobs:
       - run: python -m unittest
       - run: node checks/dashboard.js
       - run: node checks/installer.js
+      - run: g++ -std=c++11 -O3 checks/generations.cpp -o /tmp/generations && /tmp/generations
+      - run: g++ -std=c++11 checks/register.cpp -o /tmp/register && /tmp/register
       - run: g++ -std=c++11 -O2 checks/contact.cpp -o /tmp/contact && /tmp/contact
       - run: g++ -std=c++11 checks/book.cpp -o /tmp/book && /tmp/book
       - run: g++ -std=c++11 -O2 checks/age.cpp -o /tmp/age && /tmp/age
@@ -33,7 +35,7 @@ jobs:
       - run: python package_image.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Genesis-v0.5.1-FlashDock
+          name: Genesis-v0.6.0-FlashDock
           path: dist/
           if-no-files-found: error
       - run: python release.py sign
@@ -42,16 +44,16 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: hashFiles('ota/genesis.meta') != ''
         with:
-          name: Genesis-v0.5.1-OTA
+          name: Genesis-v0.6.0-OTA
           path: ota/
       - name: Collect public release files
         if: hashFiles('ota/genesis.meta') != ''
         run: |
           mkdir publish
-          cp ota/genesis.meta ota/genesis-ota.bin dist/catalog.json dist/Genesis-v0.5.1-factory.bin publish/
+          cp ota/genesis.meta ota/genesis-ota.bin dist/catalog.json dist/Genesis-v0.6.0-factory.bin publish/
       - uses: actions/upload-artifact@v6
         if: hashFiles('ota/genesis.meta') != ''
         with:
-          name: Genesis-v0.5.1-Publish
+          name: Genesis-v0.6.0-Publish
           path: publish/
           if-no-files-found: error

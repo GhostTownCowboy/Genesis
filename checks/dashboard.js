@@ -23,6 +23,11 @@ setImmediate(async()=>{
  await ids.rows.children[0].children[1].children[0].onclick()
  assert(ids.culture.children.at(-1).textContent.includes("boot"))
  assert(ids.contacts.children.at(-1).children.at(-1).textContent.includes("Sailing"))
+ w.kin=[3,1,4,1,3,4,75,71,3,78,3,10,63,1];w.age[6]=40;w.age[7]=1;
+ await ids.rows.children[0].children[1].children[0].onclick()
+ assert(ids.culture.children.some(e=>e.textContent.includes('Oakhand')))
+ assert(ids.culture.children.some(e=>e.textContent.includes('In memory of')))
+ assert(ids.culture.children.at(-1).textContent.includes('Retirement'))
  ids.query.value='';ids.filter.value='Extinct';ids.filter.oninput()
  assert.equal(ids.rows.children.length,1)
  assert.equal(ids.rows.children[0].children[1].children[0].textContent,'Foxreach')

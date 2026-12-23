@@ -20,7 +20,7 @@ aside h2{font-size:27px}aside p{color:#b4cbcb;font-size:14px;margin:6px 0 13px}.
 <nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
 <div id=board><table><thead><tr><th>#</th><th>World / Keeper</th><th>Status</th><th>Age</th><th>People</th><th>Peak</th><th>Food</th><th>Wood</th><th>Met</th></tr></thead><tbody id=rows></tbody></table></div><div id=empty></div>
 <dialog id=profile><div class=line><h2 id=name></h2><button id=close>Close</button></div><small id=by></small><div id=stats></div><div id=culture></div>
-<strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=skills></p><div id=contacts></div><p><small id=seen></small></p></dialog>
+<strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=vitals></p><p id=skills></p><div id=contacts></div><p><small id=seen></small></p></dialog>
 <aside><div><h2>Start a civilization</h2><p>Genesis runs on the ESP32-2432S028 dual-USB board with an ST7789 display.</p>
 <div class=links><!--INSTALL--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis#readme">Setup guide ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases">All releases ↗</a></div></div><!--CYD_OFFER--></aside>
 <footer>Device-reported totals · Online within 35 minutes · 360 days per year · Select a world to see its history. Display names are unverified.</footer>
@@ -74,7 +74,10 @@ function person(w,id){
  const h=(Math.imul(id,2654435761)+parseInt(w.id,16))>>>0;
  return 'El Ta Or Syl Ro Ca Fen Li Me Da I Sa'.split(' ')[h%12]+'ra den len ryn wen na las ric va mir on vi'.split(' ')[(h>>>12)%12]+' #'+id
 }
+const families=['Unknown','Oakhand','Reed','Pike','Brook','Moss','Hill','Flint','Vale','Ash','Thorne','Swift','Wren'];
+const customs=['Nepotism','Retirement','Inheritance','Funerals','Midlife crisis','Life insurance'];
 function tale(w,k,id){
+ if(k>=40)return ['New custom · '+customs[id],'The village said farewell to '+person(w,id),'An elder mentored '+person(w,id),person(w,id)+' went on a midlife expedition.','Life insurance paid six food.'][k-40];
  if(k>=26)return [
  'Floodwater ruined the grain.','Drought spoiled the crops.','Fever swept through town.',
  'Claim denied. Apparently that was an act of God.', 'The guild collected '+id+' food in premiums.',
@@ -100,10 +103,23 @@ function showCulture(w){
  add(root,'p','Discoveries · '+(inventions.filter((_,i)=>mask&(1<<i)).join(', ')||'None yet'));
  add(root,'p','Disasters · '+storms+'   /   Expeditions · '+trips+'   /   Victories · '+wins);
  if(w.voyages!==undefined)add(root,'p','Voyages · '+w.voyages);
- const badges=[w.met&&'First Contact',deeds>=3&&'Living Legend',mask===8191&&'Encyclopedia',w.voyages&&'Seafarers',mask&2048?'Warranty Department':''].filter(Boolean);
+ const badges=[w.met&&'First Contact',deeds>=3&&'Legend',mask===8191&&'Encyclopedia',w.voyages&&'Seafarers',mask&2048?'Warranty Department':''].filter(Boolean);
  if(badges.length)add(root,'p','✦ '+badges.join('  ·  ')).className='founder';
  if(hero)add(root,'p',(deeds>=3?'Legend · ':'Hero · ')+person(w,hero)+' ('+deeds+' wins)');
- if(k)add(root,'blockquote',age(d*10)+' · '+tale(w,k,id))
+ if(w.kin){
+  const [gen,h,n,line,depth,old,years,mean,record,life,legend,year,mask,dead]=w.kin;
+  add(root,'strong','Generations · '+gen+' recorded');
+  if(h)add(root,'p','Largest family · '+families[h]+' ('+n+' living)');
+  if(line)add(root,'p','Deepest living line · '+families[line]+' · Generation '+depth);
+  if(old)add(root,'p','Eldest · '+person(w,old)+' · Age '+years);
+  if(dead){
+   add(root,'p','Longest recorded life · '+person(w,record)+' · '+life+' years');
+   add(root,'small','Mean age at death · '+mean+' years across '+dead+' deaths since family records began');
+  }
+  if(legend)add(root,'blockquote','In memory of '+person(w,legend)+' · Legend · Died in year '+(year+1));
+  add(root,'p','Customs · '+(customs.filter((_,i)=>mask&(1<<i)).join(', ')||'None yet'));
+ }
+ if(k)add(root,'blockquote' ,age(d*10)+' · '+tale(w,k,id))
 }
 async function openWorld(w){
  showCulture(w);
@@ -119,9 +135,14 @@ async function openWorld(w){
   if(code)add(line,'small',stories[code>>4]+(code%16?' Taught us '+inventions[code%16-1]+'.':''));
  });
  $('seen').textContent='Last report '+new Date(1000*w.seen).toLocaleString();
- let c=$('chart').getContext('2d');c.clearRect(0,0,480,130);$('range').textContent='Loading…';if(!$('profile').open)$('profile').showModal();
- try{let data=await (await fetch('api/history/'+w.id)).json();if(selected!=w.id)return;
+ $('vitals').textContent='';let c=$('chart').getContext('2d');c.clearRect(0,0,480,130);$('range').textContent='Loading…';if(!$('profile').open)$('profile').showModal();
+ try{let data=await (await fetch('api/history/'+w.id+'?v=2')).json();if(selected!=w.id)return;
  if(data.length<2){$('range').textContent='Waiting for a second 15-minute sample.';return}
+ const v=data.filter(row=>Number.isInteger(row[2]));
+ if(v.length>1){
+  const a=v[0],b=v.at(-1);
+  $('vitals').textContent=age(a[0])+' → '+age(b[0])+' · '+(b[2]-a[2])+' births · '+(b[3]-a[3])+' deaths';
+ }
  c.strokeStyle='#88e4bf';c.lineWidth=3;c.beginPath();data.forEach(([t,p],i)=>c.lineTo(8+i*464/(data.length-1),120-p*2.2));c.stroke();
  $('range').textContent=age(data[0][0])+' → '+age(data.at(-1)[0])+' · '+data.length+' reports · scale 0–50'
  }catch{if(selected==w.id)$('range').textContent='History unavailable'}

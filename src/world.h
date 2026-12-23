@@ -10,7 +10,7 @@ enum Tile:uint8_t {Sea,Grass,Tree,Berry,Rock,Hut,Camp};
 enum Job:uint8_t {Seek,Forage,Chop,Carry,Rest,Explore};
 enum Event:uint8_t {Found,Build,Birth,Death,Lean,Recovery,Contact,Learn,Discovery,QuakeEvent,ForestFire,Blizzard,
  Depart0,Depart1,Depart2,Depart3,Victory0,Victory1,Victory2,Victory3,
- Retreat0,Retreat1,Retreat2,Retreat3,Hero,Legend,Flood,Drought,Fever,Denied,Premium,WarrantyCall,Visitor,Ruins,Relic,Lost,Launch,CatchFish,Salvage,BootFish};
+ Retreat0,Retreat1,Retreat2,Retreat3,Hero,Legend,Flood,Drought,Fever,Denied,Premium,WarrantyCall,Visitor,Ruins,Relic,Lost,Launch,CatchFish,Salvage,BootFish,CustomFound,Farewell,Mentored,Crisis,Payout};
 struct Person {
  uint32_t id,parent;
  uint16_t pos,ageDays;
@@ -71,7 +71,8 @@ struct World {
    return;
   }
  }
- int trait(const Person &p)const{return ((seed^(p.id*2654435761u))>>11)%4;}
+ #include "generations.inc"
+ int trait(const Person &p)const{return lineage[&p-people].nature;}
  void meet(uint32_t other,uint8_t gifts){
   if(other==seed)return;
   bool known=false;
@@ -93,7 +94,7 @@ struct World {
  void add(int years,uint32_t parent=0){
   for(auto &p:people)if(!p.health){
    xp[&p-people]={};p={};p.id=++nextId;p.parent=parent;p.ageDays=years*360;p.health=100;p.energy=90;
-   p.pos=home;p.skill=roll(2);if(parent)log(Birth,p.id);return;
+   p.pos=home;p.skill=roll(2);assignLine(p,true);if(parent)log(Birth,p.id);return;
   }
  }
  void start(uint32_t s){
@@ -140,8 +141,8 @@ struct World {
    p.hunger+=p.hunger<98?3:0;
    if(p.hunger>=98)p.health=p.health>4?p.health-4:0;
    else if(p.hunger<50&&p.health<100)p.health++;
-   if(p.ageDays>360*65&&roll(5000)==0)p.health=0;
-   if(!p.health){log(Death,p.id);return;}
+   if(p.health&&p.ageDays>360*65&&roll(p.ageDays>360*100?700:5000)==0){p.health=0;remember(p,1);return;}
+   if(!p.health){remember(p,2);return;}
   }
   if(p.id==age.leader)return;
   if(p.pos==home){
@@ -167,6 +168,10 @@ struct World {
    if(p.load)p.load=0;
    if(p.hunger>=24&&food){food--;p.hunger-=24;}
   }
+  if(!p.load&&p.hunger<24&&p.ageDays>=25200&&custom(Retirement)&&food>pop*2){
+   p.job=Rest;if(p.energy<100)p.energy++;return;
+  }
+  if(!p.load&&p.hunger<24&&stageOf(p)==1&&tick%5==0)return;
   if(!p.energy||(p.job==Rest&&p.energy<80)){
    p.job=Rest;p.energy+=(huts*4>=pop?16:10)+(known(6)?1:0)+(temperament(7)>2?1:temperament(7)<-2?-1:0);return;
   }
@@ -209,13 +214,29 @@ struct World {
      map[i]=roll(3)==0?Tree:Berry;
    }
    if(day()%90==0&&roll(100)<unsigned(47+temperament(8))&&pop<limit&&food>pop*3&&huts*4>=pop){
-    for(int j=0;j<limit;j++){
-     Person &p=people[(j+day()/90)%limit];
-     if(p.health&&p.id!=age.leader&&p.ageDays>=18*360&&p.ageDays<46*360){add(0,p.id);break;}
+    // Pick a family, then a parent. A big household cannot monopolize
+    // births simply because it occupies the first slots in the array.
+    uint8_t candidates[13]={},houses[13]={};
+    unsigned n=0;
+    for(int i=0;i<limit;i++){
+     const Person &p=people[i];
+     if(p.health&&p.id!=age.leader&&p.ageDays>=18*360&&p.ageDays<46*360){
+      auto h=lineage[i].house;
+      if(!candidates[h]++)houses[n++]=h;
+     }
+    }
+    if(n){
+     uint8_t chosen=houses[roll(n)];unsigned pick=roll(candidates[chosen]);
+     for(int i=0;i<limit;i++){
+      const Person &p=people[i];
+      if(lineage[i].house==chosen&&p.health&&p.id!=age.leader&&p.ageDays>=18*360&&p.ageDays<46*360&&pick--==0){
+       add(0,p.id);break;
+      }
+     }
     }
    }
   }
-  if(tick%10==0&&count()){seasonEvents();ocean();}
+  if(tick%10==0&&count()){seasonEvents();ocean();traditions();}
   if(uint32_t(count())>peak)peak=count();
   if(tick%300==0)series[samples++%24]={food,wood,uint8_t(count())};
   if(low!=(food<pop))log(low?Recovery:Lean);
@@ -228,16 +249,32 @@ inline uint32_t checksum(const Snapshot &s){
  return v;
 }
 inline bool valid(const Snapshot &s){
- if(s.magic!=0x474e0400||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ if(s.magic!=0x474e0500||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ if(s.world.registry.customs>63)return false;
+ for(auto &l:s.world.lineage)if(l.house>12||l.nature>3)return false;
+ for(auto &m:s.world.registry.recent)if(m.house>12||m.honor>2||m.nature>3)return false;
  if(s.world.met>24)return false;
  for(unsigned i=0;i<s.world.met;i++)if(s.world.story[i]>7||s.world.gift[i]>13)return false;
- for(auto &e:s.world.journal)if(e.kind>BootFish)return false;
- for(auto &e:s.world.age.records)if(e.kind>BootFish)return false;
+ for(auto &e:s.world.journal)if(e.kind>Payout)return false;
+ for(auto &e:s.world.age.records)if(e.kind>Payout)return false;
  if(s.world.age.quarry>4||s.world.age.discoveries>8191)return false;
  for(auto &p:s.world.people)if(p.health&&(p.pos>=N||p.job>Explore))return false;
  return true;
 }
 
+constexpr size_t v4Bytes=2900;
+static_assert(offsetof(World,lineage)==v4Bytes-12,"v4 world prefix changed");
+inline bool fromV4(const void* raw,size_t length,Snapshot& out){
+ if(length!=v4Bytes)return false;
+ auto b=(const uint8_t*)raw;
+ uint32_t hash=2166136261u,expected,magic;
+ memcpy(&magic,b,4);memcpy(&expected,b+length-4,4);
+ for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
+ if(magic!=0x474e0400||hash!=expected)return false;
+ memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
+ out.magic=0x474e0500;out.world.buildLines();out.check=checksum(out);
+ return valid(out);
+}
 constexpr size_t v3Bytes=2844;
 static_assert(offsetof(World,story)==v3Bytes-12,"v3 world prefix changed");
 inline bool fromV3(const void* raw,size_t length,Snapshot& out){
@@ -248,7 +285,7 @@ inline bool fromV3(const void* raw,size_t length,Snapshot& out){
  for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
  if(magic!=0x474e0300||hash!=expected)return false;
  memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0400;out.check=checksum(out);
+ out.magic=0x474e0500;out.world.buildLines();out.check=checksum(out);
  return valid(out);
 }
 constexpr size_t previousBytes=2516;
@@ -261,7 +298,7 @@ inline bool fromV2(const void* raw,size_t length,Snapshot& out){
  for(size_t i=0;i<length-4;i++)hash=(hash^bytes[i])*16777619u;
  if(magic!=0x474e0200||hash!=expected)return false;
  memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0400;out.check=checksum(out);
+ out.magic=0x474e0500;out.world.buildLines();out.check=checksum(out);
  return valid(out);
 }
 constexpr size_t legacyBytes=2064;
@@ -274,7 +311,7 @@ inline bool upgrade(const void* raw,size_t length,Snapshot& out){
  for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
  if(magic!=0x474e0100||hash!=expected)return false;
  memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0400;out.world.peak=out.world.count();
- out.check=checksum(out);return valid(out);
+ out.magic=0x474e0500;out.world.peak=out.world.count();
+ out.world.buildLines();out.check=checksum(out);return valid(out);
 }
 }

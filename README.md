@@ -1,4 +1,4 @@
-# Genesis v0.5.1 · First Contact
+# Genesis v0.6.0 · Generations
 
 An autonomous settlement on an ESP32-2432S028 dual-USB board with an ST7789 screen, 4 MiB flash and a FAT32 microSD card. The simulation works offline. Public reporting is optional.
 
@@ -6,16 +6,35 @@ An autonomous settlement on an ESP32-2432S028 dual-USB board with an ST7789 scre
 
 For a blank board, open [Install Genesis](https://observatory.idchq.com/install) in desktop Chrome or Edge over HTTPS. Confirm the exact board and back up any data first. The factory image overwrites internal flash including settings. Use the device updater for a running Genesis world.
 
-## What changed
+## Generations
+
+- Open **People** and tap the **Tree** area to see four levels of ancestry. Up follows the recorded parent. Child follows the first living child in slot order. People returns to the selected living citizen. The simulation keeps the original single-parent model. Unknown roots are not assigned to an invented founder.
+- **Log → Families** opens the largest recorded house. Tap left or right for the twelve founder lines. Each line shows living membership, generation depth and combined living skill XP. Only families with eligible adults compete for a birth, then one eligible adult is selected inside the chosen family.
+- **Log → Census** shows living age groups, longest living line, deepest recorded generation, oldest survivor and completed lifespans since migration. Mean age at death is an observed average. The all-time record here covers completed lives only.
+- **Log → Memorials** opens the last 50 recorded deaths, newest first. Tap either half to browse. The three stones south of camp appear after the first recorded death and open this same view. Older entries move beyond the on-device window. The tree follows links available in the living population and this recent register.
+- **Log → Customs** shows six unlocks. Nepotism biases the family trade, inheritance grants up to four starting XP per craft, funerals add farewells, midlife crises send some adults on quests, and life insurance returns six food when space permits. Retirement allows rest from age 70 when supplies are healthy. Elders can teach teenagers even before retirement.
+- **Log → More topics** contains the previous discovery, trait, harbor and encounter pages. Age groups are 0–9, 10–17, 18–59 and 60+. Children have shorter sprites, teens wear blue and elders carry canes.
+
+### Storage and sharing
+
+The new GEN05A.SAV and GEN05B.SAV snapshots alternate on the original five-minute running schedule. A verified checkpoint also flushes new deaths to F<seed>.CSV on SD. Its fixed-width rows contain the entry number, citizen and parent IDs, zero-based world day of death, lifetime in days, surname, generation, food and timber XP, distinction, cause, nature and seed. Trim the trailing spaces when importing. Copy this file with the saves. Do not edit it in place. Data from before migration cannot reconstruct every deceased person. The older G<seed>.CSV event log continues separately.
+
+An incomplete final record can be retried from a valid snapshot. Diverging archives or more than 50 unflushed deaths can require manual recovery. On a Family archive error preserve the card before proceeding. Flash-only play has no CSV. Keep an SD backup for upgrades. The population cap remains 50.
+
+The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes six virtual-display captures from v0.6.0.
+
+## Earlier discoveries
+
+
 
 - **Tap the ocean** to see Harbor. Sailing is discovery 13. Every 30 days a settlement with Sailing, four residents and at least 24 wood has a 40% chance to spend six wood on a 12-day voyage. Watch for the moving white sail. Fish bring 24 food, wrecks yield 20 wood and an old boot does absolutely nothing.
-- **Log → The guild** shows the four inventions after Insurance. Each year the guild takes two food per hut when that leaves more than four per citizen. One claim in four is denied on average. Claims adjusters and deductibles reduce damage, fine print helps against fire, and extended warranties let victorious expeditions uncover missing ideas.
-- **Log → Visitors** retains a first story and the first eligible invention each visitor taught you. Tap the page to switch visitors. Enable BLE on two distinct worlds. The devices alternate old technique packets with compact story codes and discovery lists. Old boards still get basic skills. The stories use built-in phrases. No free text, credentials or keeper names travel by BLE. Publishing includes peer IDs, story codes and shared discoveries.
+- **Log → More topics → The guild** shows the four inventions after Insurance. Each year the guild takes two food per hut when that leaves more than four per citizen. One claim in four is denied on average. Claims adjusters and deductibles reduce damage, fine print helps against fire, and extended warranties let victorious expeditions uncover missing ideas.
+- **Log → More topics → Visitors** retains a first story and the first eligible invention each visitor taught you. Tap the page to switch visitors. Enable BLE on two distinct worlds. The devices alternate old technique packets with compact story codes and discovery lists. Old boards still get basic skills. The stories use built-in phrases. No free text, credentials or keeper names travel by BLE. Publishing includes peer IDs, story codes and shared discoveries.
 - **New traits** adjust birth odds, the length of the growing season and expedition frequency by small amounts. Existing titles stay the same. Ruins can yield discoveries. Floods and drought reduce food, and fever affects health.
 
 ## Existing installations
 
-Use the same repository, signing key and Docker Compose project as before. Copy the project contents including .github into the checkout, commit and push. Wait for both artifacts. Update the Observatory before publishing this firmware. The older service rejects the extended report with HTTP 400. The updated service also understands older devices.
+Use the same repository, signing key and Docker Compose project as before. Copy the project contents including .github into the checkout, commit and push. Wait for the signed Publish artifact. Update the Observatory before publishing this firmware. The older service rejects the extended report with HTTP 400. The updated service also understands older devices.
 
 On the Ubuntu host, from your existing checkout:
 
@@ -40,11 +59,11 @@ CYD_AMAZON_URL=
 
 Use the actual Amazon US product URL or SiteStripe short URL for the matching dual USB ST7789 model. Keep the entire link, including any Associates tag, on one line. Use single quotes around the URL if needed. The page shows the paid-link disclosure next to the button. Empty or invalid URLs hide the button. HTTPS on www.amazon.com, amazon.com, link.amazon, amzn.to or a.co is accepted. The operator is responsible for choosing the correct product and registering their site with Associates. Run docker compose up -d after editing .env. The links are part of the hosted dashboard. The optional offer is absent on static Pages exports.
 
-### Updating the CYD from v0.3.5, v0.4.0 or v0.5.0
+### Updating the CYD from v0.3.5 through v0.5.1
 
 1. Hold BOOT for about two seconds. Confirm SD OK. Record the world ID, date and population. Power off and make a complete copy of the card. Reinsert it with power off.
 2. Publish the signed OTA pair as described below after upgrading the server. Keep power connected through System → Updates → Check → Install.
-3. Existing v0.5.0 worlds continue using GEN04. For earlier versions the newest valid GEN03 snapshot (GEN02 if no GEN03 exists) is copied into GEN04 and verified. The older files remain untouched. Legacy GEN01 imports are supported when no newer files exist. The new files alternate between GEN04A.SAV and GEN04B.SAV. An invalid existing pair blocks automatic replacement. If you see RAM LOCK or a failed save, stop and preserve the card.
+3. The newest valid GEN04 slot is imported to a separate GEN05 save and read back for verification. If GEN04 is absent the loader checks GEN03, GEN02 and then GEN01. An existing invalid generation blocks fallback. Older files stay on the card. Stop and preserve the card if you see RAM LOCK, TRIAL LOCK or a failed save.
 4. Verify the original ID, census, SD OK and Network → Upload OK. Checkpoint again and power-cycle. Older firmware can only use its older save generation. Going backward loses progress since conversion and the server may reject the older tick. Never delete the newer saves on the only copy of a world.
 
 ## Open Log to explore
@@ -70,14 +89,14 @@ cat signing.pem
 
 Copy the entire PEM including both boundary lines into the Genesis repo under Settings → Secrets and variables → Actions → New repository secret. Name it **GENESIS_SIGNING_KEY**. Keep write access and workflow changes restricted to trusted maintainers. Clear the terminal and clipboard afterward. Every signed build embeds the corresponding public key. Changing or losing the private key requires another USB installation for existing devices unless a key transition is arranged first.
 
-Commit summary — Genesis v0.5.1 Add sailing, BLE stories, the Insurance Guild and public USB installation
+Commit summary — Genesis v0.6.0 Add family lines, memorials and generation reports
 
-Push and open the successful Actions run. Verify BOTH Genesis-v0.5.1-FlashDock and Genesis-v0.5.1-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
+Push and open the successful Actions run. Verify BOTH Genesis-v0.6.0-FlashDock and Genesis-v0.6.0-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
 
 ## USB installation from older single-slot versions
 
 1. On v0.2.1, v0.2.0 or v0.1.0 hold BOOT two seconds. Confirm SD OK, note world ID, date and population. If it says FLASH, stop here. The merged image erases internal settings and there is no v1 flash-only migration. Power down, remove card and copy GEN02A.SAV, GEN02B.SAV, older GEN01 files and the CSV archive (whichever exist) to a PC. Keep private. Do not format.
-2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.5.1-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.5.1-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
+2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.6.0-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.6.0-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
 3. Disconnect power after installation. Insert the original SD and reboot. Recalibrate with three separate taps. Check System for the original seed and SD OK. The first boot migrates supported older saves as explained above.
 4. Save again and reset. Check the same ID and residents. Flash-only fallback creates a separate world. It never merges with SD. Internal settings must be provisioned again after factory flashing.
 
@@ -122,13 +141,13 @@ The factory cache lasts five minutes in memory. Failed downloads retry on demand
 
 ## Publishing updates
 
-On GitHub, extract the Genesis-v0.5.1-Publish artifact. Create a stable release from that exact commit tagged v0.5.1. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.5.1-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
+On GitHub, extract the Genesis-v0.6.0-Publish artifact. Create a stable release from that exact commit tagged v0.6.0. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.6.0-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
 
-For subsequent versions increase both VERSION and BUILD in release.py (for example 0.5.2 and 502). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
+For subsequent versions increase both VERSION and BUILD in release.py (for example 0.6.1 and 601). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
 
 The metadata contains a board tag, build, size, version and SHA-256 digest signed with RSA-2048. Only a newer, verified application can be selected by the updater. The inactive partition is written after verifying an SD checkpoint. The new application attempts to restore the same SD world before continuing. A trial that reaches the startup guard but fails the save check, or restarts before completing that check, attempts to select the prior slot. This is application-level recovery. It cannot handle every early crash, a missing guard in a future version or faults after the trial clears. Keep FlashDock and a known working factory image available. Hardware secure boot is not enabled. Future releases must preserve the trial check and a compatible save reader.
 
-## Observatory v0.3.0 · Ubuntu
+## Observatory v0.4.0 · Ubuntu
 
 Use the existing Genesis checkout or clone the public repository. Port 8097 is configurable in .env. Keep the same Compose project name to retain the named volume.
 

@@ -1,23 +1,22 @@
 Git summary
-Genesis v0.5.1 - Streamline menus and add family navigation, sailing and BLE stories
+Genesis v0.6.0 - Add family lines, aging, memorials and Observatory generation reports
+
+Tag
+v0.6.0
 
 Release title
-Genesis v0.5.1 — First Contact & Family Ties
+Genesis v0.6.0 — Generations
 
 Release description
-They learned to sail. They invented insurance. The boat was apparently excluded.
+The founders are getting older. Their children have inherited the family business. Unfortunately, the family business is insurance.
 
-• Open Log for direct topic buttons. Find memory details under System → Diagnostics. Follow a living parent from People.
-• Tap the ocean to open Harbor. Watch a sailboat leave the coast for 12 days and return with fish, timber or one boot.
-• Enable BLE on two nearby worlds. A visitor can share a story, useful techniques and one new invention. Find them under Log → Visitors.
-• Discover Claims Adjusters, Deductibles, Fine Print and the Extended Warranty. Premiums are collected only when food stores can spare them.
-• Explore ruins and weather floods, droughts and fever. Expeditions never target another player's world.
-• See visitors, voyages and achievements on the Observatory. New keepers can use Install Genesis with a compatible dual-USB ST7789 CYD.
+- Follow a citizen’s recorded ancestors and living children in People → Tree.
+- Browse twelve founding families, the census and memorials under Log.
+- Watch the young grow up, elders mentor teenagers and older citizens retire when supplies allow.
+- Tap the cemetery south of camp to remember fallen citizens, heroes and legends.
+- Discover six customs, including nepotism, midlife crises and life insurance.
+- Follow family records and birth and death trends from the Observatory.
 
-Existing worlds
-Back up the card. Use the on-device signed OTA update. The new GEN04 files preserve the earlier snapshots separately. Verify the original ID and SD OK before continuing. The browser installer is for new installations and can erase settings and internal saves.
+Back up your entire SD card before updating. Existing keepers should use System → Updates → Check → Install. Previous save files are preserved separately. Older missing ancestors stay unknown. Memorial records start with this update.
 
-Host checklist (omit this section from the public release)
-Deploy the Observatory first. Keep the existing .env, project name, signing secret and worlds volume.
-Extract Genesis-v0.5.1-Publish from the signed Actions run. Attach the four extracted files individually to the same commit tagged v0.5.1. Publish as latest stable.
-Check /factory.json for 0.5.1 after publication. Allow up to five minutes for the previous cache to expire. Check /install on a spare board.
+https://observatory.idchq.com/screenshots

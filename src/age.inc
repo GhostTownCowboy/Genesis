@@ -38,12 +38,13 @@
   for(auto &p:people)if(p.health&&p.id==id)return &p;
   return nullptr;
  }
- void depart(){
+ void depart(bool crisis=false){
   if(age.leader||count()<8||food<count()*5||wood<12)return;
   unsigned startAt=roll(limit);
   Person *pick=nullptr;
   for(int i=0;i<limit;i++){
    auto &p=people[(startAt+i)%limit];
+   if(crisis&&(p.ageDays<40*360||p.ageDays>=56*360))continue;
    if(p.health>=80&&p.ageDays>=18*360&&p.ageDays<65*360&&!p.load){
     pick=&p;if(p.id==age.hero)break;
    }
@@ -51,7 +52,7 @@
   if(!pick)return;
   food-=known(4)?4:6;wood-=known(5)?2:4;
   age.leader=pick->id;age.quarry=roll(5);age.trips++;
-  age.due=day()+6+roll(7);log(age.quarry==4?Ruins:Depart0+age.quarry,age.leader);
+  age.due=day()+6+roll(7);if(crisis)log(Crisis,age.leader);log(age.quarry==4?Ruins:Depart0+age.quarry,age.leader);
  }
  void returnParty(){
   auto p=living(age.leader);

@@ -16,6 +16,7 @@ limits=dict(tick=4294967295,population=50,wood=65535,food=65535,huts=50,births=4
 with sqlite3.connect(db) as conn:
     conn.execute('CREATE TABLE IF NOT EXISTS worlds(id TEXT PRIMARY KEY,owner TEXT,tick INTEGER,body TEXT)')
     conn.execute("CREATE TABLE IF NOT EXISTS trend(id TEXT,bucket INTEGER,pop INTEGER,tick INTEGER,PRIMARY KEY(id,bucket))")
+    conn.execute("CREATE TABLE IF NOT EXISTS vital(id TEXT,bucket INTEGER,births INTEGER,deaths INTEGER,PRIMARY KEY(id,bucket))")
 def store(key,data):
     if not isinstance(data,dict):return 400
     age=data.pop("age",None)
@@ -23,11 +24,12 @@ def store(key,data):
         if not isinstance(age,list) or len(age)!=9:return 400
         if any(type(v)!=int or v<0 or v>4294967295 for v in age):return 400
         found,storms,trips,wins,hero,deeds,kind,subject,day=age
-        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,40)):return 400
+        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,45)):return 400
         if kind==8 and subject>12:return 400
     lore=data.pop("lore",None)
     voyages=data.pop("voyages",None)
     if voyages is not None and (type(voyages)!=int or not 0<=voyages<=4294967295):return 400
+    kin=data.pop("kin",None)
     keeper=data.pop('keeper','')
     peers=data.pop('peers',None)
     if not isinstance(keeper,str) or not re.fullmatch('[A-Za-z0-9_ ]{0,24}',keeper):return 400
@@ -45,6 +47,15 @@ def store(key,data):
     if age is not None:
         if day>data['tick']//10 or hero>12+data['births']:return 400
         public['age']=age
+    if kin is not None:
+        maximum_id=data['births']+12
+        losses=maximum_id-data['population']
+        caps=(65535,12,50,12,65535,maximum_id,182,182,maximum_id,182,maximum_id,data['tick']//3600,63,losses)
+        if not isinstance(kin,list) or len(kin)!=len(caps) or age is None:return 400
+        if any(type(v)!=int or not 0<=v<=cap for v,cap in zip(kin,caps)):return 400
+        if kin[2]>data['population'] or kin[4]>kin[0] or bool(kin[5])!=bool(data['population']):return 400
+        if bool(kin[8])!=bool(kin[13]) or (kind==40 and subject>5):return 400
+        public['kin']=kin
     if lore is not None:
         if age is None or peers is None or not isinstance(lore,list) or len(lore)!=len(peers):return 400
         for item in lore:
@@ -66,6 +77,8 @@ def store(key,data):
         bucket=public['seen']//900
         con.execute("INSERT OR REPLACE INTO trend VALUES(?,?,?,?)",(uid,bucket,data['population'],data['tick']))
         con.execute("DELETE FROM trend WHERE id=? AND bucket<?",(uid,bucket-2879))
+        con.execute("INSERT OR REPLACE INTO vital VALUES(?,?,?,?)",(uid,bucket,data['births'],12+data['births']-data['population']))
+        con.execute("DELETE FROM vital WHERE id=? AND bucket<?",(uid,bucket-2879))
         cur=con.execute('''INSERT INTO worlds VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE
           SET tick=excluded.tick,body=excluded.body WHERE worlds.owner=excluded.owner AND excluded.tick>=worlds.tick''',
           (uid,owner,data['tick'],json.dumps(public)))
@@ -129,10 +142,12 @@ class Handler(BaseHTTPRequestHandler):
             if not match:return self.reply(200,json.dumps(dict(version=version,sha256=digest)).encode())
             if match[1]!=digest:return self.reply(404)
             return self.reply(200,image,'application/octet-stream')
-        match=re.fullmatch('/api/history/([A-F0-9]{8})',self.path)
+        match=re.fullmatch('/api/history/([A-F0-9]{8})',route)
         if match:
             with sqlite3.connect(db) as con:
-                rows=con.execute("SELECT tick,pop FROM trend WHERE id=? ORDER BY bucket",(match[1],)).fetchall()
+                if self.path.endswith('?v=2'):
+                    rows=con.execute("SELECT tick,pop,births,deaths FROM trend LEFT JOIN vital USING(id,bucket) WHERE id=? ORDER BY bucket",(match[1],)).fetchall()
+                else:rows=con.execute("SELECT tick,pop FROM trend WHERE id=? ORDER BY bucket",(match[1],)).fetchall()
             return self.reply(200,json.dumps(rows).encode())
         if self.path!='/stats.json' :return self.reply(404)
         with sqlite3.connect(db) as con:

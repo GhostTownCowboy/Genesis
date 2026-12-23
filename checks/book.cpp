@@ -15,17 +15,19 @@ String personById(uint32_t id){
 }
 #include "../src/chronicle.h"
 int main(){
- w.start(0x509ee113);w.age.discoveries=8191;w.age.hero=12;w.age.heroWins=3;
- w.visit(94,3,8191,6);for(int k=6;k<=39;k++)w.log(k,k==8?2:12);
- for(int j=0;j<10;j++){
+ w.start(0x509ee113);w.add(0,1);treeFocus=13;drawTree();assert(recordedParent(13)==1&&firstChild(1)==13);w.age.discoveries=8191;w.age.hero=12;w.age.heroWins=3;
+ w.visit(94,3,8191,6);for(int k=6;k<=44;k++)w.log(k,k==8?2:12);
+ for(int j=0;j<14;j++){
   assert(bookPage==j);chronicle();
   if(j==2)for(int k=0;k<8;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k);chronicle();}
   if(j==7)for(int k=0;k<4;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k+8);chronicle();}
   turnBook({270,190});
  }
  assert(!bookPage);
- for(int i=0;i<8;i++){
+ w.registry.customs=63;w.people[0].health=0;w.remember(w.people[0],1);
+ for(int i=0;i<12;i++){
   turnBook({150,190});assert(bookPage==indexPage);chronicle();
-  turnBook({80+160*(i%2),70+41*(i/2)});assert(bookPage==topics[i]);chronicle();
+  if(i>=6){turnBook({120,190});chronicle();}
+  turnBook({80+160*(i%2),70+41*((i%6)/2)});assert(bookPage==topics[i]);chronicle();turnBook({236,99});chronicle();
  }
 }

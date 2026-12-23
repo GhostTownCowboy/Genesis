@@ -145,7 +145,7 @@ void serviceNetwork(){
  if(time(nullptr)<1700000000){reportStatus="Need clock";return;}
  nextPost=now+60000;
  if(ESP.getFreeHeap()<62000||ESP.getMaxAllocHeap()<22000){reportStatus="Low heap";return;}
- char payload[600];
+ char payload[224];
  snprintf(payload,sizeof payload,"{\"id\":\"%08X\",\"tick\":%u,\"population\":%d,\"food\":%u,\"wood\":%u,\"huts\":%u,\"births\":%u,\"met\":%u,\"peak\":%u,\"ideas\":%u}",w.seed,w.tick,w.count(),w.food,w.wood,w.huts,w.births(),w.met,w.peak,w.ideas);
  String report(payload);report.remove(report.length()-1);
  report+=",\"keeper\":\""+keeper+"\",\"peers\":[";
@@ -165,7 +165,14 @@ void serviceNetwork(){
   if(i)report+=",";
   report+=String(unsigned(w.story[i]*16+w.gift[i]));
  }
- report+="],\"voyages\":"+String(w.voyages)+"}";
+ report+="],\"voyages\":"+String(w.voyages)+",\"kin\":[";
+ const auto c=w.census();
+ const auto &r=w.registry;
+ const uint32_t values[]={r.deepest,c.biggest,c.biggest?uint32_t(c.members[c.biggest]):0u,c.longest,c.depth[c.longest],c.eldest,
+   unsigned(c.eldestDays/360),r.total?r.yearsSum/r.total:0u,r.record.id,unsigned(r.record.days/360),
+   r.legend.id,r.legend.date/360,r.customs,r.total};
+ for(unsigned i=0;i<14;i++){if(i)report+=",";report+=String(values[i]);}
+ report+="]}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);
  if(!http.begin(tls,String("https://")+cfg.host+"/api/report")){reportStatus="URL error";return;}

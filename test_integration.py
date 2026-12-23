@@ -33,6 +33,13 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(json.loads(call('/stats.json')[1])['worlds'][0]['age'],extended['age'])
             self.assertEqual(call('/api/report',dict(world,age=[255,0,1,9,0,0,0,0,0]))[0],400)
             self.assertEqual(call('/api/report',dict(world,age=[True]*9))[0],400)
+            kin=[3,1,4,1,3,4,75,71,3,78,3,10,63,1]
+            modern=dict(extended,births=20,kin=kin,age=[63,4,9,5,3,3,40,2,1234])
+            self.assertEqual(call('/api/report',modern)[0],200)
+            self.assertEqual(json.loads(call('/stats.json')[1])['worlds'][0]['kin'],kin)
+            self.assertEqual(json.loads(call('/api/history/00000003?v=2')[1]),[[38130,31,20,1]])
+            for malformed in [kin[:-1],kin[:1]+[13]+kin[2:],[True]*14,kin[:-1]+[99]]:
+                self.assertEqual(call('/api/report',dict(modern,kin=malformed))[0],400)
             key=subprocess.check_output([sys.executable,'observatory/recover.py','00000003'],input=b'00000003\n',env=env).decode().split()[-1]
             self.assertEqual(call('/api/report',world)[0],409)
             self.assertEqual(call('/api/report',world,key)[0],200)
