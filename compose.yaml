@@ -11,6 +11,8 @@ services:
       GENESIS_KEYS: "${GENESIS_KEYS:-}"
       OPEN_REGISTRATION: "${OPEN_REGISTRATION:-false}"
       WORLD_LIMIT: "${WORLD_LIMIT:-500}"
+      GENESIS_REPO: "${GENESIS_REPO:-GhostTownCowboy/Genesis}"
+      CYD_AMAZON_URL: "${CYD_AMAZON_URL:-}"
     volumes:
       - worlds:/data
 volumes:

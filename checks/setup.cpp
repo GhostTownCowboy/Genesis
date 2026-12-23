@@ -8,22 +8,7 @@
 #include <string>
 #include <map>
 #include <vector>
-struct String:std::string {
- using std::string::string;
- String()=default;
- String(std::string v):std::string(v){}
- String(char v):std::string(1,v){}
- String(unsigned long v):std::string(std::to_string(v)){}
- String(int v):std::string(std::to_string(v)){}
- void toCharArray(char *p,size_t n)const{snprintf(p,n,"%s",c_str());}
- void setCharAt(size_t i,char c){at(i)=c;}
- void remove(size_t i){erase(i);}
- String substring(unsigned a,unsigned b=999)const{return substr(a,b-a);}
- void trim(){while(!empty()&&back()==' ')pop_back();while(!empty()&&front()==' ')erase(0,1);}
- void toLowerCase(){for(char &c:*this)c=tolower(c);}
- bool equalsIgnoreCase(String other)const{String s=*this;s.toLowerCase();other.toLowerCase();return s==other;}
-};
-struct Point{int x,y;};
+#include "mock_string.h"
 int screen=0;
 bool wifiOff=false,dirty=false,canWrite=true,saveOK=true,havePrefs=true;
 uint32_t now=1;

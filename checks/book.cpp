@@ -1,0 +1,26 @@
+#include "mock_string.h"
+#include "../src/world.h"
+#include <cassert>
+using namespace sim;
+World w;
+constexpr int HEX=16,DEC=10,grey=1,mint=2,white=3,blue=4,bg=5;
+struct Paint{void fillRect(int x,int y,int width,int height,int){assert(x>=0&&x+width<=320&&y+height<=215);}} st;
+void label(int x,int y,String text,int=white,int size=2){
+ assert(x>=0&&y>=0&&x+int(text.length())*6*size<=320&&y+8*size<=215);
+}
+void menuButton(int,int,int,String){}
+String personById(uint32_t id){
+ uint32_t h=id*2654435761u+w.seed;
+ return String(heroFirst(h))+heroLast(h)+" #"+String(id);
+}
+#include "../src/chronicle.h"
+int main(){
+ w.start(0x509ee113);w.age.discoveries=255;w.age.hero=12;w.age.heroWins=3;
+ for(int k=6;k<=25;k++)w.log(k,k==8?2:12);
+ for(int j=0;j<7;j++){
+  assert(bookPage==j);chronicle();
+  if(j==2)for(int k=0;k<8;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k);chronicle();}
+  turnBook({270,190});
+ }
+ assert(!bookPage);
+}

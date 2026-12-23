@@ -147,7 +147,12 @@ void serviceNetwork(){
   char id[12];snprintf(id,sizeof id,"\"%08X\"",w.peers[i]);
   if(i)report+=",";report+=id;
  }
- report+="]}";
+ report+="],\"age\":[";
+ const auto &a=w.age;
+ Note latest=a.entries?a.records[(a.entries-1)%24]:Note{};
+ char data[140];
+ snprintf(data,sizeof data,"%u,%u,%u,%u,%u,%u,%u,%u,%u]}",a.discoveries,a.storms,a.trips,a.wins,a.hero,a.heroWins,unsigned(latest.kind),latest.id,latest.day);
+ report+=data;
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);
  if(!http.begin(tls,String("https://")+cfg.host+"/api/report")){reportStatus="URL error";return;}

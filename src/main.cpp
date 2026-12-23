@@ -65,7 +65,7 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN02B.SAV":"/GEN02A.SAV"):(slot?"v2B":"v2A");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN03B.SAV":"/GEN03A.SAV"):(slot?"v3B":"v3A");}
 uint32_t archived=0;
 bool archiveOK=true;
 void archiveLog(){
@@ -83,6 +83,25 @@ void archiveLog(){
   archived++;
  }
  archiveOK=file.sync()&&archived==w.events;file.close();
+}
+bool oldPresent=false;
+bool importPrevious(){
+ static uint8_t raw[previousBytes];
+ for(int i=0;i<2;i++){
+  const char* path=mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
+  bool ok=false;
+  if(mounted){
+   if(!disk.exists(path))continue;
+   oldPresent=true;
+   FsFile f;if(!f.open(path,O_RDONLY))continue;
+   ok=f.fileSize()==sizeof raw&&f.read(raw,sizeof raw)==sizeof raw;f.close();
+  }else if(havePrefs&&prefs.isKey(path)){
+   oldPresent=true;
+   ok=prefs.getBytesLength(path)==sizeof raw&&prefs.getBytes(path,raw,sizeof raw)==sizeof raw;
+  }
+  if(ok&&fromV2(raw,sizeof raw,scratch)&&scratch.serial>live.serial)live=scratch;
+ }
+ return live.serial!=0;
 }
 bool importOld(){
  static uint8_t raw[legacyBytes];
@@ -134,34 +153,40 @@ void loadWorld(){
   if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
   if(readSlot(i)&&scratch.serial>live.serial){live=scratch;active=i;}
  }
- if(havePrefs&&prefs.isKey("trial")&&(active<0||!mounted||prefs.getUInt("trialSeed",0)!=w.seed)){
+ bool migrated=false;
+ if(active<0&&!existing){
+  migrated=importPrevious();
+  if(!migrated&&!oldPresent&&mounted)migrated=importOld();
+  existing=oldPresent;
+ }
+ if(havePrefs&&prefs.isKey("trial")&&((active<0&&!migrated)||!mounted||prefs.getUInt("trialSeed",0)!=w.seed)){
   canWrite=false;saveOK=false;device="TRIAL LOCK";return;
  }
- if(active<0&&mounted&&!existing&&importOld()){
+ if(migrated){
+  archived=w.events;
   checkpoint();
  }else if(active<0){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&mounted&&havePrefs;
-  live.magic=0x474e0200;w.start(esp_random());checkpoint();
+  live.magic=0x474e0300;w.start(esp_random());checkpoint();
  }else {saveOK=true;archived=w.events;}
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.3.5 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.4.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
-String citizenName(const Person &p){
- const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
- const char* b[]={"ra","den","len","ryn","wen","na","las","ric","va","mir","on","vi"};
- uint32_t h=p.id*2654435761u+w.seed;
- return String(a[h%12])+b[(h>>12)%12]+" #"+String(p.id);
+String personById(uint32_t id){
+ uint32_t h=id*2654435761u+w.seed;
+ return String(heroFirst(h))+heroLast(h)+" #"+String(id);
 }
+String citizenName(const Person &p){return personById(p.id);}
 GFXcanvas16 tile(8,8);
 uint32_t cacheTile[N];
 int8_t occupied[N];
 void landscape(){
  memset(occupied,-1,sizeof occupied);
- for(int j=0;j<limit;j++)if(w.people[j].health)occupied[w.people[j].pos]=j;
+ for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
  bool night=w.tick%10>=8;
  for(int i=0;i<N;i++){
   int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
@@ -200,6 +225,7 @@ const char* jobs[]={"Idle","Foraging","Logging","Returning","Resting","Exploring
 const char* seasons[]={"Spring","Summer","Autumn","Winter"};
 String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
 #include "network.h"
+#include "chronicle.h"
 void render(){
  if(dirty){st.fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
  int pop=w.count();
@@ -229,7 +255,7 @@ void render(){
     }
     if(selected>=0){
      auto &p=w.people[selected];label(12,36,citizenName(p),mint);
-     label(12,62,"Age "+String(p.ageDays/360)+"  "+jobs[p.job]);
+     label(12,62,"Age "+String(p.ageDays/360)+"  "+(p.id==w.age.leader?"On a quest":jobs[p.job]));
      label(12,87,p.parent?"Parent #"+String(p.parent):String("Founder"),grey,1);
      int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
      for(int i=0;i<3;i++){int y=106+26*i;label(12,y,keys[i],white,1);st.fillRect(74,y,200,8,blue);st.fillRect(74,y,values[i]*2,8,i==2?0xfba6:mint);label(282,y,String(values[i]),white,1);}
@@ -239,17 +265,9 @@ void render(){
      label(12,194,"Food XP "+String(skill.food)+"  Wood XP "+String(skill.wood)+"  Tap: next",grey,1);
     }else label(12,44,"No survivors");
    }
-   if(screen==2){
-    label(10,30,"Chronicle",mint);
-    const char* notes[]={"Settlement founded","Shelter built","Born","Died","Food running low","Food restored","Met world","Learned from"};
-    for(uint32_t i=0;i<12&&i<w.events;i++){
-     auto &e=w.journal[(w.events-1-i)%12];
-     label(10,54+13*i,"Y"+String(1+e.day/360)+" D"+String(1+e.day%360),grey,1);
-     label(101,54+13*i,String(notes[e.kind])+(e.id?" #"+String(e.id,e.kind>=Contact?HEX:DEC):String("")),white,1);
-    }
-   }
+   if(screen==2)chronicle();
    if(screen==3){
-    label(10,31,"Genesis 0.3.5",mint);
+    label(10,31,"Genesis 0.4.0",mint);
     menuButton(181,26,131,offered?"Update!":"Updates");
     label(10,61,"World "+String(w.seed,HEX));
     label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
@@ -303,15 +321,16 @@ void tap(Point q){
  if(q.x<0||q.y<0||q.x>=320||q.y>=240)return;
  if(q.y>=215){
   if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
-  else screen=q.x/64;
+  else{screen=q.x/64;if(screen==2)bookPage=0;}
  }else if(screen==0){
   int best=17*17;
   for(int i=0;i<limit;i++){
-   auto &p=w.people[i];if(!p.health)continue;
+   auto &p=w.people[i];if(!p.health||p.id==w.age.leader)continue;
    int x=q.x-4-(p.pos%W)*8,y=q.y-28-(p.pos/W)*8;
    if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
   }
  }else if(screen==1)nextPerson();
+ else if(screen==2)turnBook(q);
  else if(screen==3&&q.x>=181&&q.y>=26&&q.y<=62)screen=8;
  else if(screen==8){if(q.y>=162&&q.y<=198){if(q.x<160){st.fillScreen(bg);label(12,90,"Checking...",mint);checkRelease();}else if(offered)installRelease();else screen=3;}}
  else if(screen==3&&q.y>=172)screen=q.x<160?4:5;

@@ -1,6 +1,8 @@
 import os,sqlite3,re,json,time,hmac,hashlib
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
+from html import escape
 keys=list(filter(None,os.getenv('GENESIS_KEYS','').split(',')))
 maximum=int(os.getenv('WORLD_LIMIT','500'))
 def accepting():
@@ -14,6 +16,13 @@ with sqlite3.connect(db) as conn:
     conn.execute("CREATE TABLE IF NOT EXISTS trend(id TEXT,bucket INTEGER,pop INTEGER,tick INTEGER,PRIMARY KEY(id,bucket))")
 def store(key,data):
     if not isinstance(data,dict):return 400
+    age=data.pop("age",None)
+    if age is not None:
+        if not isinstance(age,list) or len(age)!=9:return 400
+        if any(type(v)!=int or v<0 or v>4294967295 for v in age):return 400
+        found,storms,trips,wins,hero,deeds,kind,subject,day=age
+        if found>255 or wins>trips or deeds>wins or kind not in (0,*range(6,26)):return 400
+        if kind==8 and subject>7:return 400
     keeper=data.pop('keeper','')
     peers=data.pop('peers',None)
     if not isinstance(keeper,str) or not re.fullmatch('[A-Za-z0-9_ ]{0,24}',keeper):return 400
@@ -28,6 +37,9 @@ def store(key,data):
         if type(data[k])!=int or not 0<=data[k]<=m:return 400
     if data['population']>min(data['peak'],12+data['births']):return 400
     public=dict(data,name=names[int(uid,16)%8],seen=int(time.time()))
+    if age is not None:
+        if day>data['tick']//10 or hero>12+data['births']:return 400
+        public['age']=age
     if keeper.strip():public['keeper']=keeper.strip()
     if peers is not None:public['peers']=peers
     owner=hashlib.sha256(key.encode()).hexdigest()
@@ -46,6 +58,25 @@ def store(key,data):
           SET tick=excluded.tick,body=excluded.body WHERE worlds.owner=excluded.owner AND excluded.tick>=worlds.tick''',
           (uid,owner,data['tick'],json.dumps(public)))
         return 200 if cur.rowcount else 409
+def home_page():
+    path=Path(__file__).with_name("index.html")
+    if not path.exists():path=Path(__file__).resolve().parents[1]/"docs/index.html"
+    text=path.read_text(encoding="utf-8")
+    repo=os.getenv("GENESIS_REPO","GhostTownCowboy/Genesis").strip()
+    if re.fullmatch(r"[A-Za-z0-9-]+/[A-Za-z0-9_.-]+",repo) and repo.split("/")[1] not in (".",".."):
+        text=text.replace("github.com/GhostTownCowboy/Genesis","github.com/"+repo)
+    url=os.getenv("CYD_AMAZON_URL","").strip()
+    offer=""
+    try:
+        dest=urlsplit(url)
+        if (dest.scheme=="https" and dest.netloc.lower() in ("amzn.to","a.co","amazon.com","www.amazon.com")
+                and dest.path.strip("/") and not any(c.isspace() or ord(c)<32 or c==chr(92) for c in url)):
+            offer=('<div class="hardware"><a class="shop" target="_blank" rel="sponsored nofollow noopener" href="'
+                   +escape(url,quote=True)+'">View CYD on Amazon ↗</a>'
+                   '<small>Paid link · As an Amazon Associate I earn from qualifying purchases.</small></div>')
+    except ValueError:pass
+    return text.replace("<!--CYD_OFFER-->",offer).encode("utf-8")
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -61,7 +92,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         if self.path in ('/','/index.html'):
-            return self.reply(200,(Path(__file__).with_name("index.html") if Path(__file__).with_name("index.html").exists() else Path(__file__).resolve().parents[1]/"docs/index.html").read_bytes(),'text/html; charset=utf-8')
+            return self.reply(200,home_page(),'text/html; charset=utf-8')
         match=re.fullmatch('/api/history/([A-F0-9]{8})',self.path)
         if match:
             with sqlite3.connect(db) as con:

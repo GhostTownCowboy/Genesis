@@ -1,0 +1,18 @@
+Git summary
+Genesis v0.4.0 - Add civilization traits, discoveries, disasters, expeditions and Observatory profiles
+
+Release title
+Genesis v0.4.0 – The Age of Personality
+
+Description
+Every world has a title and eight traits drawn from its original seed. Open Log and tap Next to explore your world's personality and history. Tap a discovery to see what changed.
+
+- Discover eight inventions, including the wheel, insurance and the weekend.
+- Survive earthquakes, wildfires and blizzards.
+- Follow citizens on expeditions against local monsters. Three victories can turn a hero into a legend. Other players are never targeted.
+- Read the last 24 special events, even after routine births and construction fill the recent log.
+- Explore expanded Observatory profiles, project links and the founding civilization badge.
+
+Back up the SD card before installing. Existing v0.3.5 worlds migrate to GEN03 save files. The older GEN02 files remain frozen at migration. The new features start recording after upgrade.
+
+Server hosts should upgrade to Observatory v0.2.0 before updating reporting devices.

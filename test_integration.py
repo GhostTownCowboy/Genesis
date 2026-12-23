@@ -27,6 +27,12 @@ class EndToEnd(unittest.TestCase):
             data=call('/stats.json')[1]
             self.assertNotIn(b'a'*64,data)
             self.assertIn(b'GhostTownCowboy',data)
+            extended=dict(world,age=[63,4,9,5,3,3,25,3,1234])
+            self.assertLess(len(json.dumps(extended)),769)
+            self.assertEqual(call('/api/report',extended)[0],200)
+            self.assertEqual(json.loads(call('/stats.json')[1])['worlds'][0]['age'],extended['age'])
+            self.assertEqual(call('/api/report',dict(world,age=[255,0,1,9,0,0,0,0,0]))[0],400)
+            self.assertEqual(call('/api/report',dict(world,age=[True]*9))[0],400)
             key=subprocess.check_output([sys.executable,'observatory/recover.py','00000003'],input=b'00000003\n',env=env).decode().split()[-1]
             self.assertEqual(call('/api/report',world)[0],409)
             self.assertEqual(call('/api/report',world,key)[0],200)
