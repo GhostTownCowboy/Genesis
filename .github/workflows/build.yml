@@ -15,10 +15,11 @@ jobs:
       - run: python -m pip install platformio==6.1.18
       - run: python -m unittest
       - run: g++ -O2 -std=c++11 checks/world.cpp -o /tmp/test-world && /tmp/test-world
+      - run: g++ -O2 -std=c++11 checks/migration.cpp -o /tmp/migrate && /tmp/migrate
       - run: pio run -e dual
       - run: python package_image.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Genesis-v0.1.0-FlashDock
+          name: Genesis-v0.2.0-FlashDock
           path: dist/
           if-no-files-found: error

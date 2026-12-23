@@ -1,12 +1,13 @@
 #pragma once
 #include <stdint.h>
+#include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
 namespace sim {
 constexpr int W=40,H=22,N=W*H,home=11*W+20,limit=50;
 enum Tile:uint8_t {Sea,Grass,Tree,Berry,Rock,Hut,Camp};
 enum Job:uint8_t {Seek,Forage,Chop,Carry,Rest,Explore};
-enum Event:uint8_t {Found,Build,Birth,Death,Lean,Recovery};
+enum Event:uint8_t {Found,Build,Birth,Death,Lean,Recovery,Contact,Learn};
 struct Person {
  uint32_t id,parent;
  uint16_t pos,ageDays;
@@ -19,6 +20,20 @@ struct World {
  uint8_t map[N];
  Person people[limit];
  Note journal[12];
+ struct Work {uint16_t food,wood;} xp[limit];
+ struct Sample {uint16_t food,wood;uint8_t pop;} series[24];
+ uint32_t samples,peers[24],peak;
+ uint8_t met,ideas;
+ int trait(const Person &p)const{return ((seed^(p.id*2654435761u))>>11)%4;}
+ void meet(uint32_t other,uint8_t gifts){
+  if(other==seed)return;
+  bool known=false;
+  for(int i=0;i<met;i++)if(peers[i]==other)known=true;
+  if(!known&&met>=24)return;
+  if(!known){peers[met++]=other;log(Contact,other);}
+  gifts &= 3;
+  if(gifts&~ideas){ideas|=gifts;log(Learn,other);}
+ }
  uint32_t roll(uint32_t n){
   rng^=rng<<13;rng^=rng>>17;rng^=rng<<5;return rng%n;
  }
@@ -27,7 +42,7 @@ struct World {
  void log(uint8_t kind,uint32_t id=0){journal[events++%12]={day(),id,kind};}
  void add(int years,uint32_t parent=0){
   for(auto &p:people)if(!p.health){
-   p={};p.id=++nextId;p.parent=parent;p.ageDays=years*360;p.health=100;p.energy=90;
+   xp[&p-people]={};p={};p.id=++nextId;p.parent=parent;p.ageDays=years*360;p.health=100;p.energy=90;
    p.pos=home;p.skill=roll(2);if(parent)log(Birth,p.id);return;
   }
  }
@@ -44,7 +59,7 @@ struct World {
   }
   map[home]=Camp;
   for(int i=0;i<12;i++){add(18+roll(22));people[i].pos=home+(i%4)-2+(i/4-1)*W;}
-  log(Found);
+  peak=12;log(Found);
  }
  bool open(int i)const{return i>=0&&i<N&&map[i]!=Sea&&map[i]!=Rock;}
  int neighbor(int i,int d)const{
@@ -78,23 +93,32 @@ struct World {
    if(!p.health){log(Death,p.id);return;}
   }
   if(p.pos==home){
-   if(p.load==Berry)food+=3;
-   if(p.load==Tree)wood+=2;
+   auto &work=xp[&p-people];
+   if(p.load==Berry){
+    if(work.food<65535)work.food++;
+    food+=3+(work.food>=12)+(int)(!!(ideas&1));
+    if(work.food>=40)ideas|=1;
+   }
+   if(p.load==Tree){
+    if(work.wood<65535)work.wood++;
+    wood+=2+(work.wood>=12)+(int)(!!(ideas&2));
+    if(work.wood>=40)ideas|=2;
+   }
    if(p.load)p.load=0;
    if(p.hunger>=24&&food){food--;p.hunger-=24;}
   }
   if(!p.energy||(p.job==Rest&&p.energy<80)){
    p.job=Rest;p.energy+=huts*4>=pop?16:10;return;
   }
-  p.energy--;
-  if(p.ageDays<360*10){p.job=Explore;if(roll(4)==0)p.pos=neighbor(p.pos,roll(4));if(p.hunger<24)return;}
+  if(trait(p)!=0||tick%4)p.energy--;
+  if(p.ageDays<360*10){p.job=Explore;if(roll(trait(p)==1?2:4)==0)p.pos=neighbor(p.pos,roll(4));if(p.hunger<24)return;}
   if(p.load||(p.hunger>=24&&food)||p.ageDays<360*10){
    if(p.pos==home){p.job=Rest;return;}
    p.job=Carry;int next=route(p.pos,Camp);if(next>=0)p.pos=next;return;
   }
-  if(food>=pop*10&&wood>40){p.job=Explore;if(roll(4)==0)p.pos=neighbor(p.pos,roll(4));return;}
+  if(food>=pop*10&&wood>40){p.job=Explore;if(roll(trait(p)==1?2:4)==0)p.pos=neighbor(p.pos,roll(4));return;}
   if(p.job!=Forage&&p.job!=Chop){
-   bool gather=food<pop*3||(food<pop*10&&roll(100)<(p.skill?70:35));
+   bool gather=food<pop*3||(food<pop*10&&roll(100)<unsigned((p.skill?70:35)+(trait(p)==2?20:trait(p)==3?-20:0)));
    p.job=gather?Forage:Chop;
   }
   uint8_t wanted=p.job==Forage?Berry:Tree;
@@ -130,6 +154,8 @@ struct World {
     }
    }
   }
+  if(uint32_t(count())>peak)peak=count();
+  if(tick%300==0)series[samples++%24]={food,wood,uint8_t(count())};
   if(low!=(food<pop))log(low?Recovery:Lean);
  }
 };
@@ -140,8 +166,24 @@ inline uint32_t checksum(const Snapshot &s){
  return v;
 }
 inline bool valid(const Snapshot &s){
- if(s.magic!=0x474e0100||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ if(s.magic!=0x474e0200||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ if(s.world.met>24)return false;
+ for(auto &e:s.world.journal)if(e.kind>Learn)return false;
  for(auto &p:s.world.people)if(p.health&&(p.pos>=N||p.job>Explore))return false;
  return true;
+}
+
+constexpr size_t legacyBytes=2064;
+static_assert(offsetof(World,xp)==legacyBytes-12,"Legacy ABI mismatch");
+inline bool upgrade(const void* raw,size_t length,Snapshot& out){
+ if(length!=legacyBytes)return false;
+ auto b=(const uint8_t*)raw;
+ uint32_t hash=2166136261u,expected=0,magic=0;
+ memcpy(&magic,b,4);memcpy(&expected,b+length-4,4);
+ for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
+ if(magic!=0x474e0100||hash!=expected)return false;
+ memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
+ out.magic=0x474e0200;out.world.peak=out.world.count();
+ out.check=checksum(out);return valid(out);
 }
 }

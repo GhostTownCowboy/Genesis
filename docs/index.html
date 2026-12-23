@@ -1,0 +1,28 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis Observatory</title>
+<style>
+body{margin:6vh auto;background:#09171b;color:#e3eee5;max-width:1100px;padding:22px;font:16px system-ui}
+h1{font:normal clamp(38px,6vw,72px) Georgia;letter-spacing:-2px;margin:0}form{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+p,small{color:#98b6b4}a,strong{color:#8ee3ba}select,a{padding:10px 16px;border:1px solid #34504e;border-radius:7px;background:#133031;color:#aff8ce;text-decoration:none}
+div{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;margin:24px 0}td,th{text-align:right;border-bottom:1px solid #264444;padding:16px 11px;font-variant-numeric:tabular-nums}th{font-size:13px;color:#9ab5ad}td:nth-child(2),th:nth-child(2){text-align:left}td:nth-child(2){color:#88e1bf}tr:hover td{background:#123036}
+</style>
+<h1>Genesis Observatory</h1><p id="report">Loading worlds…</p>
+<form>Rank by <select id="rank"><option value="tick">Simulated age</option><option value="population">Population</option><option value="peak">Peak population</option><option value="met">Encounters</option><option value="births">Births</option></select><a download="stats.json" href="stats.json">Export snapshot</a></form>
+<div><table><thead><tr><th>#<th>World<th>Year / Day<th>People<th>Peak<th>Births<th>Food<th>Wood<th>Huts<th>Met<th>Last report</thead><tbody id="rows"></tbody></table></div>
+<small>Last reported values. An absent signal means offline. Only a reported population of zero means extinction.</small>
+<script>
+let data
+function draw(){
+ if(!data)return
+ rows.replaceChildren()
+ const worlds=data.worlds
+ if(!worlds.length){report.textContent='Waiting for the first civilization report.';return}
+ report.textContent=worlds.length+' worlds · '+worlds.reduce((n,w)=>n+w.population,0)+' residents · Snapshot '+new Date(data.exported*1000).toLocaleString()
+ worlds.sort((a,b)=>b[rank.value]-a[rank.value]).forEach((w,i)=>{
+ const r=rows.insertRow(),d=Math.floor(w.tick/10)
+ for(const val of [i+1,w.name+' · '+w.id, (1+Math.floor(d/360))+' / '+(1+d%360),w.population,w.peak,w.births,w.food,w.wood,w.huts,w.met,(!w.population?'Extinct':Date.now()/1000-w.seen<2100?'Recent':'Offline')+' · '+new Date(w.seen*1000).toLocaleString()])r.insertCell().textContent=val
+ })
+}
+async function refresh(){try{const res=await fetch('stats.json',{cache:'no-store'});if(!res.ok)throw Error();data=await res.json();draw()}catch{report.textContent='Stats unavailable. Showing any previously loaded data.'}}
+rank.onchange=draw;refresh();setInterval(refresh,60000)
+</script>

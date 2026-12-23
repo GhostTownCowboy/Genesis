@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Genesis · USB setup</title>
+<style>body{background:#0a1920;color:#e9f5ef;font:16px/1.6 system-ui;max-width:500px;margin:5vh auto;padding:20px}input:not([type=checkbox]),button{display:block;box-sizing:border-box;width:100%;margin:3px 0 16px;background:#142832;border:1px solid #34595a;border-radius:8px;color:white;padding:12px;font:inherit}button{background:#81e5bd;color:#09252a;cursor:pointer;font-weight:bold}p{color:#b4cccc}</style>
+<h1>Genesis · USB setup</h1><p>Close FlashDock’s serial connection. Save and pause the world before connecting. This replaces all network settings and restarts the board. Leave everything blank to disable radios.</p>
+<form id="setup" autocomplete="off"><label><input id="ble" type="checkbox"> Enable nearby BLE encounters</label>
+<p>Broadcasts the world ID, year, population and knowledge to nearby receivers.</p>
+<label>2.4 GHz Wi-Fi name<input id="ssid"></label><label>Password<input id="pass" type="password" autocomplete="new-password"></label>
+<label>Optional Observatory HTTPS hostname<input id="host" placeholder="observatory.example.com" pattern="[A-Za-z0-9.-]+"></label><label>Device key (64 lowercase hexadecimal digits)<input id="key" type="password" pattern="[0-9a-f]{64}"></label>
+<button>Connect and save via USB</button></form><output id="result"></output>
+<script>
+const $=id=>document.getElementById(id),enc=new TextEncoder()
+$('setup').onsubmit=async e=>{
+ e.preventDefault()
+ let port,reader,writer,timer
+ try{
+ if(!navigator.serial)throw Error('Use desktop Chrome or Edge on localhost.')
+ const v=['ssid','pass','host','key'].map(id=>$(id).value)
+ if((!v[0]&&v.slice(1).some(Boolean))||!!v[2]!==!!v[3])throw Error('Check Wi-Fi name, host and key pairing.')
+ const parts=v.map((s,i)=>{let b=enc.encode(s);if(b.length>[32,63,96,64][i])throw Error('Field too long');return Array.from(b,c=>c.toString(16).padStart(2,'0')).join('')})
+ port=await navigator.serial.requestPort();await port.open({baudRate:115200})
+ $('result').textContent='Waiting for board…'
+ await new Promise(r=>setTimeout(r,3500))
+ writer=port.writable.getWriter();reader=port.readable.getReader()
+ const payload=enc.encode(['G2',...parts,+$('ble').checked].join('|')+'\n')
+ for(let i=0;i<payload.length;i+=48){await writer.write(payload.slice(i,i+48));await new Promise(r=>setTimeout(r,70))}
+ timer=setTimeout(()=>reader.cancel().catch(()=>{}),12000)
+ let response=''
+ while(true){let {value,done}=await reader.read();if(done)throw Error('No confirmation. Check Network on the CYD.')
+ response+=new TextDecoder().decode(value)
+ if(response.includes('GENESIS SAVED'))break
+ if(response.includes('GENESIS REJECTED'))throw Error('Settings rejected. Check password length and key.')}
+ $('result').textContent='Settings saved. Board restarting.';$('setup').reset()
+ }catch(err){$('result').textContent=err.message}finally{clearTimeout(timer);writer?.releaseLock();reader?.releaseLock();if(port)await port.close().catch(()=>{})}
+}
+</script>

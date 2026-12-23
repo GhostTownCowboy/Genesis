@@ -1,0 +1,12 @@
+services:
+  observatory:
+    build: .
+    ports:
+      - "${GENESIS_PORT:-8097}:8000"
+    restart: unless-stopped
+    environment:
+      GENESIS_KEYS: "${GENESIS_KEYS:?Set GENESIS_KEYS in .env}"
+    volumes:
+      - worlds:/data
+volumes:
+  worlds:

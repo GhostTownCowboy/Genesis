@@ -10,6 +10,6 @@ class TestImage(unittest.TestCase):
         self.assertEqual(b[57344:57347],b'OTA')
         self.assertEqual(b[65536:],b'APP')
     def test_invalid(self):
-        for parts in [[(1,b'')],[(0,b'123'),(2,b'4')],[(0x150000,b'x')]]:
+        for parts in [[(1,b'')],[(0,b'123'),(2,b'4')],[(0x310000,b'x')]]:
             with self.assertRaises(ValueError):
                 merge(parts)

@@ -1,0 +1,5 @@
+*
+!observatory/
+!observatory/server.py
+!docs/
+!docs/index.html

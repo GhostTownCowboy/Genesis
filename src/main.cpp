@@ -65,7 +65,37 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN01B.SAV":"/GEN01A.SAV"):(slot?"worldB":"worldA");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN02B.SAV":"/GEN02A.SAV"):(slot?"v2B":"v2A");}
+uint32_t archived=0;
+bool archiveOK=true;
+void archiveLog(){
+ static uint32_t retry=0;
+ if(!mounted||!canWrite||archived==w.events||(!archiveOK&&int32_t(millis()-retry)<0))return;
+ retry=millis()+30000;
+ FsFile file;
+ String path="/G"+String(w.seed,HEX)+".CSV";
+ if(!file.open(path.c_str(),O_CREAT|O_APPEND|O_WRONLY)){archiveOK=false;return;}
+ if(w.events-archived>12)archived=w.events-12;
+ while(archived<w.events){
+  auto &e=w.journal[archived%12];
+  char line[100];int len=snprintf(line,sizeof line,"%u,%u,%u,%u,%d,%u,%u\n",archived+1,e.day,e.kind,e.id,w.count(),w.food,w.wood);
+  if(file.write(line,len)!=size_t(len))break;
+  archived++;
+ }
+ archiveOK=file.sync()&&archived==w.events;file.close();
+}
+bool importOld(){
+ static uint8_t raw[legacyBytes];
+ if(disk.exists("/GEN02A.SAV")||disk.exists("/GEN02B.SAV"))return false;
+ for(auto path:{"/GEN01A.SAV","/GEN01B.SAV"}){
+  FsFile f;
+  if(!f.open(path,O_RDONLY))continue;
+  bool good=f.fileSize()==sizeof raw&&f.read(raw,sizeof raw)==sizeof raw;
+  f.close();
+  if(good&&upgrade(raw,sizeof raw,scratch)&&scratch.serial>live.serial)live=scratch;
+ }
+ return live.serial!=0;
+}
 bool readSlot(int slot){
  const char *key=pathFor(slot);
  if(mounted){
@@ -104,13 +134,17 @@ void loadWorld(){
   if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
   if(readSlot(i)&&scratch.serial>live.serial){live=scratch;active=i;}
  }
- if(active<0){
+ if(active<0&&mounted&&!existing&&importOld()){
+  checkpoint();
+ }else if(active<0){
+  if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
-  live.magic=0x474e0100;w.start(esp_random());checkpoint();
- }else saveOK=true;
+  live.magic=0x474e0200;w.start(esp_random());checkpoint();
+ }else {saveOK=true;archived=w.events;}
+ archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.1.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.2.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String citizenName(const Person &p){
  const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
@@ -137,16 +171,16 @@ void landscape(){
   if(kind==Sea){
    tile.fillScreen(night?0x0929:0x2496);
    if(i%7==0)tile.drawFastHLine(frame+1,3,4,night?0x228f:0x86fa);
-   if(i%W<39&&w.map[i+1]!=Sea)tile.drawFastVLine(7,0,8,0xff16);
+   if(i%W<39&&w.map[i+1]!=Sea){tile.drawFastVLine(6,0,8,0x9f5d);tile.drawFastVLine(7,0,8,0xff16);}
   }else if(kind==Tree){
-   tile.fillRect(3,5,2,3,0x6204);tile.fillTriangle(0,6,4,0,7,6,0x1226);
+   tile.drawFastHLine(1,7,6,0x39e4);tile.fillRect(3,5,2,3,0x6204);tile.fillTriangle(0,6,4,0,7,6,0x1226);
    tile.fillTriangle(1,4,4,0,5,4,night?0x1b08:0x2c29);
   }else if(kind==Berry){
    tile.fillCircle(3,4,3,0x2326);tile.fillRect(2,2,2,2,0xfaad);tile.drawPixel(5,5,0xff51);
   }else if(kind==Rock){
-   tile.fillTriangle(0,7,4,0,7,7,0x52cc);tile.fillTriangle(0,7,4,0,4,7,0x94b1);tile.drawPixel(4,1,white);
+   tile.fillTriangle(0,7,4,0,7,7,0x52cc);tile.fillTriangle(0,7,4,0,4,7,0x94b1);tile.fillTriangle(2,3,4,0,6,3,0xdefc);tile.drawPixel(4,1,white);
   }else if(kind==Hut){
-   tile.fillRect(1,3,6,5,0xff36);tile.fillRect(3,5,2,3,0x6204);tile.fillTriangle(0,3,4,0,7,3,0xb1e4);
+   tile.fillRect(1,3,6,5,0xff36);tile.drawFastHLine(1,7,6,0x39e4);tile.fillRect(3,5,2,3,0x6204);tile.fillRect(5,0,1,3,0x50e3);tile.fillTriangle(0,3,4,0,7,3,0xb1e4);tile.drawLine(0,3,4,0,0xf469);tile.drawPixel(5,5,night?0xff00:0x2496);tile.drawFastHLine(1,7,6,0x8ae3);
   }else if(kind==Camp){
    tile.fillCircle(4,4,3,0x6204);tile.fillTriangle(2,5,4,frame,6,5,0xfa20);tile.fillRect(3,4,2,2,0xffc0);
   }
@@ -161,6 +195,7 @@ void landscape(){
 const char* jobs[]={"Idle","Foraging","Logging","Returning","Resting","Exploring"};
 const char* seasons[]={"Spring","Summer","Autumn","Winter"};
 String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
+#include "network.h"
 void render(){
  if(dirty){st.fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
  int pop=w.count();
@@ -188,28 +223,46 @@ void render(){
      label(12,87,p.parent?"Parent #"+String(p.parent):String("Founder"),grey,1);
      int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
      for(int i=0;i<3;i++){int y=106+26*i;label(12,y,keys[i],white,1);st.fillRect(74,y,200,8,blue);st.fillRect(74,y,values[i]*2,8,i==2?0xfba6:mint);label(282,y,String(values[i]),white,1);}
-     label(12,193,"Tap this panel for next citizen",grey,1);
+     const char* traits[]={"Hardy","Curious","Thrifty","Crafty"};
+     auto &skill=w.xp[selected];
+     label(12,179,String(traits[w.trait(p)])+" / "+(skill.food==skill.wood?"Generalist":skill.food>skill.wood?"Forager":"Logger"),mint,1);
+     label(12,194,"Food XP "+String(skill.food)+"  Wood XP "+String(skill.wood)+"  Tap: next",grey,1);
     }else label(12,44,"No survivors");
    }
    if(screen==2){
     label(10,30,"Chronicle",mint);
-    const char* notes[]={"Settlement founded","Shelter built","Born","Died","Food running low","Food restored"};
+    const char* notes[]={"Settlement founded","Shelter built","Born","Died","Food running low","Food restored","Met world","Learned from"};
     for(uint32_t i=0;i<12&&i<w.events;i++){
      auto &e=w.journal[(w.events-1-i)%12];
      label(10,54+13*i,"Y"+String(1+e.day/360)+" D"+String(1+e.day%360),grey,1);
-     label(101,54+13*i,String(notes[e.kind])+(e.id?" #"+String(e.id):String("")),white,1);
+     label(101,54+13*i,String(notes[e.kind])+(e.id?" #"+String(e.id,e.kind>=Contact?HEX:DEC):String("")),white,1);
     }
    }
    if(screen==3){
-    label(10,31,"Genesis 0.1.0",mint);
+    label(10,31,"Genesis 0.2.0",mint);
     label(10,61,"World "+String(w.seed,HEX));
     label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
     label(10,112,"Free heap "+String(ESP.getFreeHeap()/1024)+" KiB");
     label(10,138,"Min heap  "+String(ESP.getMinFreeHeap()/1024)+" KiB");
     label(10,163,"Max alloc "+String(ESP.getMaxAllocHeap()/1024)+" KiB");
-    label(10,193,"Hold BOOT 2s to save & pause",grey,1);
+    label(10,192,archiveOK?"Tap: Trends / Network":"Archive error - tap for trends",grey,1);
    }
   }
+  if(screen==4){
+   label(10,32,"Population & stores",mint);
+   label(10,57,"Peak "+String(w.peak)+"  Births "+String(w.nextId-12)+"  Deaths "+String(w.nextId-pop-12),white,1);
+   int n=w.samples>24?24:w.samples;
+   for(int i=0;i<n;i++){
+    auto &v=w.series[(w.samples-n+i)%24];
+    int x=13+i*12;
+    st.fillRect(x,165-2*v.pop,3,2*v.pop,mint);
+    st.fillRect(x+3,165-(v.food>600?100:v.food/6),3,(v.food>600?100:v.food/6),0xff26);
+    st.fillRect(x+6,165-(v.wood>200?100:v.wood/2),3,(v.wood>200?100:v.wood/2),0xe3e8);
+   }
+   label(10,172,"Pop",mint,1);label(44,172,"Food /6",0xff26,1);label(102,172,"Wood /2",0xe3e8,1);
+   label(10,196,"30-day samples     Tap: Network",grey,1);
+  }
+  if(screen==5)networkPanel();
   const char* tabs[]={"Map","People","Log","System"};
   for(int i=0;i<5;i++){
    st.fillRect(i*64,220,63,20,i==screen?mint:blue);
@@ -235,6 +288,7 @@ void tap(Point q){
    if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
   }
  }else if(screen==1)nextPerson();
+ else if(screen>=3)screen=screen==5?3:screen+1;
  dirty=true;
 }
 void setup(){
@@ -247,12 +301,14 @@ void setup(){
  label(88,89,"G E N E S I S",mint);label(98,122,"Opening world...",grey,1);
  havePrefs=prefs.begin("genesis01",false);
  loadWorld();
+ startNetwork();
  calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
  if(!digitalRead(0))calibrated=false;
  if(!calibrated){st.fillScreen(bg);label(10,8,"Touch setup",mint);target();label(14,213,"BOOT skips touch setup",grey,1);}
  lastTick=lastSave=millis();
 }
 void loop(){
+ serviceNetwork();archiveLog();
  delay(8);uint32_t now=millis();
  static bool skip=false;static uint32_t touched=0;
  if(!digitalRead(0)){if(!downAt)downAt=now;return;}
