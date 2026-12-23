@@ -1,0 +1,289 @@
+#include <Arduino.h>
+#include <SPI.h>
+#include <Adafruit_ST7789.h>
+#include <SdFat.h>
+#include <Preferences.h>
+
+SPIClass lcdBus(HSPI);
+Adafruit_ST7789 st(&lcdBus, 15, 2, -1);
+Adafruit_GFX *lcd;
+Preferences prefs;
+constexpr int BL=21, LEDS[]={4,16,17}, CS=33, CLK=25, DIN=32, DOUT=39;
+constexpr uint16_t bg=0x08e4, mint=0x5718, white=0xffff, grey=0xad97, blue=0x19cb;
+bool mounted=false;
+unsigned long last=0, downAt=0;
+void label(int x,int y,String s,uint16_t c=white,int size=2){
+ lcd->setTextSize(size);lcd->setTextColor(c);lcd->setCursor(x,y);lcd->print(s);
+}
+int stage=0;
+#include "world.h"
+using namespace sim;
+// Independent software SPI for the XPT2046 keeps the two hardware buses free.
+uint8_t transfer8(uint8_t v){
+ uint8_t b=0;
+ for(int i=7;i>=0;--i){
+  digitalWrite(DIN,(v>>i)&1);digitalWrite(CLK,HIGH);delayMicroseconds(1);
+  b=(b<<1)|digitalRead(DOUT);digitalWrite(CLK,LOW);delayMicroseconds(1);
+ }
+ return b;
+}
+int sample(int cmd){
+ digitalWrite(CS,LOW);transfer8(cmd);delayMicroseconds(5);
+ int a=transfer8(0);int b=transfer8(0);digitalWrite(CS,HIGH);
+ return ((a<<8)|b)>>3;
+}
+struct Point{int x,y;};
+Point corners[3];
+bool calibrated=false;
+bool touch(Point &p){
+ if(sample(0xb0)<120)return false;
+ int x=0,y=0;
+ for(int i=0;i<5;++i){x+=sample(0xd0);y+=sample(0x90);}
+ p={x/5,y/5};return sample(0xb0)>=120;
+}
+long determinant(){
+ auto a=corners[0],b=corners[1],c=corners[2];
+ return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+}
+Point mapPoint(Point p){
+ auto a=corners[0],b=corners[1],c=corners[2];
+ float d=determinant();
+ return {int(22+275.0f*((p.x-a.x)*(c.y-a.y)-(p.y-a.y)*(c.x-a.x))/d),
+ int(51+131.0f*((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))/d)};
+}
+void target(){
+ lcd->fillRect(0,36,320,169,bg);
+ int x=stage==1?297:22,y=stage==2?182:51;
+ lcd->drawCircle(x,y,12,mint);lcd->fillCircle(x,y,3,white);
+ label(35,95,"Tap target "+String(stage+1)+" of 3");
+ label(52,124,"Lift between taps",grey);
+}
+Snapshot live={},scratch={};
+World &w=live.world;
+SdFs disk;
+bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
+int active=-1,screen=0,rate=1,selected=-1;
+uint32_t lastSave=0,lastTick=0,lastFrame=0;
+String device,worldName;
+const char* pathFor(int slot){return mounted?(slot?"/GEN01B.SAV":"/GEN01A.SAV"):(slot?"worldB":"worldA");}
+bool readSlot(int slot){
+ const char *key=pathFor(slot);
+ if(mounted){
+  FsFile f;
+  if(!f.open(key,O_RDONLY))return false;
+  bool ok=f.fileSize()==sizeof scratch&&f.read(&scratch,sizeof scratch)==sizeof scratch;
+  f.close();if(!ok)return false;
+ }else if(!havePrefs||prefs.getBytesLength(key)!=sizeof scratch||prefs.getBytes(key,&scratch,sizeof scratch)!=sizeof scratch)return false;
+ return valid(scratch);
+}
+void checkpoint(){
+ lastSave=millis();
+ if(!canWrite)return;
+ int slot=active==0?1:0;
+ live.serial++;live.check=checksum(live);
+ const char* key=pathFor(slot);
+ bool ok=false;
+ if(mounted){
+  FsFile f;
+  if(f.open(key,O_CREAT|O_TRUNC|O_WRONLY)){
+   ok=f.write(&live,sizeof live)==sizeof live&&f.sync();f.close();
+  }
+ }else ok=prefs.putBytes(key,&live,sizeof live)==sizeof live;
+ saveOK=ok&&readSlot(slot)&&!memcmp(&scratch,&live,sizeof live);
+ if(saveOK)active=slot;else live.serial--;
+ Serial.printf("Save %s %u: %s\n",key,live.serial,saveOK?"verified":"failed");
+ dirty=true;
+}
+void loadWorld(){
+ SPI.begin(18,19,23,5);
+ mounted=disk.begin(SdSpiConfig(5,SHARED_SPI,SD_SCK_MHZ(4),&SPI));
+ device=mounted?"SD":havePrefs?"FLASH":"RAM";
+ canWrite=mounted||havePrefs;
+ bool existing=false;
+ for(int i=0;i<2;i++){
+  if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
+  if(readSlot(i)&&scratch.serial>live.serial){live=scratch;active=i;}
+ }
+ if(active<0){
+  if(existing){canWrite=false;device="RAM LOCK";}
+  live.magic=0x474e0100;w.start(esp_random());checkpoint();
+ }else saveOK=true;
+ const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
+ worldName=names[w.seed%8];
+ Serial.printf("Genesis 0.1.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+}
+String citizenName(const Person &p){
+ const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
+ const char* b[]={"ra","den","len","ryn","wen","na","las","ric","va","mir","on","vi"};
+ uint32_t h=p.id*2654435761u+w.seed;
+ return String(a[h%12])+b[(h>>12)%12]+" #"+String(p.id);
+}
+GFXcanvas16 tile(8,8);
+uint32_t cacheTile[N];
+int8_t occupied[N];
+void landscape(){
+ memset(occupied,-1,sizeof occupied);
+ for(int j=0;j<limit;j++)if(w.people[j].health)occupied[w.people[j].pos]=j;
+ bool night=w.tick%10>=8;
+ for(int i=0;i<N;i++){
+  int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
+  uint32_t code=1+kind+16*(k+1)+1024*night+2048*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0);
+  if(cacheTile[i]==code)continue;
+  cacheTile[i]=code;
+  uint32_t h=(i*2654435761u)^w.seed;
+  uint16_t grass=night?0x19e7:((h>>12)%3==0?0x75a9:0x6d68);
+  tile.fillScreen(grass);
+  tile.drawPixel(h%7,(h>>6)%7,night?0x2b08:0x960c);
+  if(kind==Sea){
+   tile.fillScreen(night?0x0929:0x2496);
+   if(i%7==0)tile.drawFastHLine(frame+1,3,4,night?0x228f:0x86fa);
+   if(i%W<39&&w.map[i+1]!=Sea)tile.drawFastVLine(7,0,8,0xff16);
+  }else if(kind==Tree){
+   tile.fillRect(3,5,2,3,0x6204);tile.fillTriangle(0,6,4,0,7,6,0x1226);
+   tile.fillTriangle(1,4,4,0,5,4,night?0x1b08:0x2c29);
+  }else if(kind==Berry){
+   tile.fillCircle(3,4,3,0x2326);tile.fillRect(2,2,2,2,0xfaad);tile.drawPixel(5,5,0xff51);
+  }else if(kind==Rock){
+   tile.fillTriangle(0,7,4,0,7,7,0x52cc);tile.fillTriangle(0,7,4,0,4,7,0x94b1);tile.drawPixel(4,1,white);
+  }else if(kind==Hut){
+   tile.fillRect(1,3,6,5,0xff36);tile.fillRect(3,5,2,3,0x6204);tile.fillTriangle(0,3,4,0,7,3,0xb1e4);
+  }else if(kind==Camp){
+   tile.fillCircle(4,4,3,0x6204);tile.fillTriangle(2,5,4,frame,6,5,0xfa20);tile.fillRect(3,4,2,2,0xffc0);
+  }
+  if(k>=0){
+   tile.fillRect(2,1,4,6,0x1083);tile.fillRect(3,1,2,2,0xff16);
+   tile.fillRect(2,3,4,3,w.people[k].skill?0xfba6:0x87ff);
+   tile.drawPixel(2+frame*3,7,0x0841);
+  }
+  st.drawRGBBitmap((i%W)*8,24+(i/W)*8,tile.getBuffer(),8,8);
+ }
+}
+const char* jobs[]={"Idle","Foraging","Logging","Returning","Resting","Exploring"};
+const char* seasons[]={"Spring","Summer","Autumn","Winter"};
+String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
+void render(){
+ if(dirty){st.fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
+ int pop=w.count();
+ digitalWrite(4,pop&&w.food>=pop);digitalWrite(16,!pop||w.food<pop);
+ if(!pop)digitalWrite(4,HIGH);
+ if(screen==0)landscape();
+ if(dirty||millis()-last>950){
+  last=millis();
+  st.fillRect(0,0,320,24,bg);
+  label(5,4,worldName,mint);
+  label(134,8,"Y"+String(w.day()/360+1)+" D"+String(w.day()%360+1)+" "+seasons[(w.day()/90)%4],white,1);
+  label(239,8,saveText(),saveOK?mint:0xfba6,1);
+  if(screen==0){
+   st.fillRect(0,200,320,40,bg);
+   label(6,205,pop?"People "+String(pop)+"   Food "+String(w.food)+"   Wood "+String(w.wood)+"   Huts "+String(w.huts):String("Civilization extinct"),white,1);
+  }else{
+   st.fillRect(0,24,320,196,bg);
+   if(screen==1){
+    if(selected<0||!w.people[selected].health){
+     selected=-1;for(int i=0;i<limit;i++)if(w.people[i].health){selected=i;break;}
+    }
+    if(selected>=0){
+     auto &p=w.people[selected];label(12,36,citizenName(p),mint);
+     label(12,62,"Age "+String(p.ageDays/360)+"  "+jobs[p.job]);
+     label(12,87,p.parent?"Parent #"+String(p.parent):String("Founder"),grey,1);
+     int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
+     for(int i=0;i<3;i++){int y=106+26*i;label(12,y,keys[i],white,1);st.fillRect(74,y,200,8,blue);st.fillRect(74,y,values[i]*2,8,i==2?0xfba6:mint);label(282,y,String(values[i]),white,1);}
+     label(12,193,"Tap this panel for next citizen",grey,1);
+    }else label(12,44,"No survivors");
+   }
+   if(screen==2){
+    label(10,30,"Chronicle",mint);
+    const char* notes[]={"Settlement founded","Shelter built","Born","Died","Food running low","Food restored"};
+    for(uint32_t i=0;i<12&&i<w.events;i++){
+     auto &e=w.journal[(w.events-1-i)%12];
+     label(10,54+13*i,"Y"+String(1+e.day/360)+" D"+String(1+e.day%360),grey,1);
+     label(101,54+13*i,String(notes[e.kind])+(e.id?" #"+String(e.id):String("")),white,1);
+    }
+   }
+   if(screen==3){
+    label(10,31,"Genesis 0.1.0",mint);
+    label(10,61,"World "+String(w.seed,HEX));
+    label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
+    label(10,112,"Free heap "+String(ESP.getFreeHeap()/1024)+" KiB");
+    label(10,138,"Min heap  "+String(ESP.getMinFreeHeap()/1024)+" KiB");
+    label(10,163,"Max alloc "+String(ESP.getMaxAllocHeap()/1024)+" KiB");
+    label(10,193,"Hold BOOT 2s to save & pause",grey,1);
+   }
+  }
+  const char* tabs[]={"Map","People","Log","System"};
+  for(int i=0;i<5;i++){
+   st.fillRect(i*64,220,63,20,i==screen?mint:blue);
+   String t=i==4?(rate?String(rate)+"x":String("Pause")):String(tabs[i]);
+   label(i*64+32-3*t.length(),226,t,i==screen?bg:white,1);
+  }
+  dirty=false;
+ }
+}
+void nextPerson(){
+ for(int i=0;i<limit;i++){selected=(selected+1)%limit;if(w.people[selected].health)return;}
+}
+void tap(Point q){
+ if(q.x<0||q.y<0||q.x>=320||q.y>=240)return;
+ if(q.y>=215){
+  if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
+  else screen=q.x/64;
+ }else if(screen==0){
+  int best=17*17;
+  for(int i=0;i<limit;i++){
+   auto &p=w.people[i];if(!p.health)continue;
+   int x=q.x-4-(p.pos%W)*8,y=q.y-28-(p.pos/W)*8;
+   if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
+  }
+ }else if(screen==1)nextPerson();
+ dirty=true;
+}
+void setup(){
+ Serial.begin(115200);pinMode(0,INPUT_PULLUP);
+ for(int pin:LEDS){pinMode(pin,OUTPUT);digitalWrite(pin,HIGH);}
+ pinMode(BL,OUTPUT);pinMode(CS,OUTPUT);digitalWrite(CS,HIGH);
+ pinMode(CLK,OUTPUT);digitalWrite(CLK,LOW);pinMode(DIN,OUTPUT);digitalWrite(DIN,LOW);pinMode(DOUT,INPUT);
+ lcdBus.begin(14,12,13,15);st.init(240,320);st.setRotation(1);st.invertDisplay(false);
+ lcd=&st;st.setTextWrap(false);st.fillScreen(bg);digitalWrite(BL,HIGH);
+ label(88,89,"G E N E S I S",mint);label(98,122,"Opening world...",grey,1);
+ havePrefs=prefs.begin("genesis01",false);
+ loadWorld();
+ calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
+ if(!digitalRead(0))calibrated=false;
+ if(!calibrated){st.fillScreen(bg);label(10,8,"Touch setup",mint);target();label(14,213,"BOOT skips touch setup",grey,1);}
+ lastTick=lastSave=millis();
+}
+void loop(){
+ delay(8);uint32_t now=millis();
+ static bool skip=false;static uint32_t touched=0;
+ if(!digitalRead(0)){if(!downAt)downAt=now;return;}
+ if(downAt){
+  uint32_t duration=now-downAt;downAt=0;
+  if(duration>=35){
+   if(!calibrated&&!skip)skip=true;
+   else if(duration>=4000){calibrated=false;skip=false;stage=0;st.fillScreen(bg);target();return;}
+   else if(duration>=1300){rate=0;checkpoint();screen=3;}
+   else screen=(screen+1)%4;
+   dirty=true;lastTick=now;
+  }
+ }
+ Point raw;
+ if(touch(raw)){
+  bool fresh=!touched||now-touched>220;touched=now;
+  if(fresh&&!skip){
+   if(!calibrated){
+    corners[stage++]=raw;
+    if(stage==3){
+     if(labs(determinant())>=1000000){
+      calibrated=true;if(havePrefs)prefs.putBytes("touch",corners,sizeof corners);
+      dirty=true;lastTick=now;
+     }else stage=0;
+    }
+    if(!calibrated)target();
+   }else tap(mapPoint(raw));
+  }
+ }
+ if(!calibrated&&!skip)return;
+ now=millis();if(rate&&now-lastTick>=1000u/rate){lastTick=now;w.step();}
+ if(rate&&canWrite&&millis()-lastSave>=(mounted?60000UL:900000UL))checkpoint();
+ if(dirty||millis()-lastFrame>=100){lastFrame=now;render();}
+}
