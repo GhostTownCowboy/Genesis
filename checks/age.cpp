@@ -21,8 +21,8 @@ int main(){
  s.check=sim::checksum(s);sim::Snapshot second=s;
  for(int i=0;i<130;i++){a.step();second.world.step();}
  assert(!a.age.leader&&!memcmp(&a,&second.world,sizeof a));
- for(int j=0;j<8;j++)a.findIdea();
- assert(a.inventions()==8);
+ for(int j=0;j<13;j++)a.findIdea();
+ assert(a.inventions()==13);
  int pop=a.count();a.disaster();assert(a.count()==pop);
  for(int t=0;t<36000;t++)a.step();
  assert(a.age.trips>1&&a.age.storms&&a.age.hero&&a.age.wins<=a.age.trips);

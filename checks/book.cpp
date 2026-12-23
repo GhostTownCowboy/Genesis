@@ -8,19 +8,24 @@ struct Paint{void fillRect(int x,int y,int width,int height,int){assert(x>=0&&x+
 void label(int x,int y,String text,int=white,int size=2){
  assert(x>=0&&y>=0&&x+int(text.length())*6*size<=320&&y+8*size<=215);
 }
-void menuButton(int,int,int,String){}
+void menuButton(int x,int y,int width,String title){assert(x>=0&&x+width<=320&&y+36<=215&&title.length()*12<=unsigned(width));}
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
  return String(heroFirst(h))+heroLast(h)+" #"+String(id);
 }
 #include "../src/chronicle.h"
 int main(){
- w.start(0x509ee113);w.age.discoveries=255;w.age.hero=12;w.age.heroWins=3;
- for(int k=6;k<=25;k++)w.log(k,k==8?2:12);
- for(int j=0;j<7;j++){
+ w.start(0x509ee113);w.age.discoveries=8191;w.age.hero=12;w.age.heroWins=3;
+ w.visit(94,3,8191,6);for(int k=6;k<=39;k++)w.log(k,k==8?2:12);
+ for(int j=0;j<10;j++){
   assert(bookPage==j);chronicle();
   if(j==2)for(int k=0;k<8;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k);chronicle();}
+  if(j==7)for(int k=0;k<4;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k+8);chronicle();}
   turnBook({270,190});
  }
  assert(!bookPage);
+ for(int i=0;i<8;i++){
+  turnBook({150,190});assert(bookPage==indexPage);chronicle();
+  turnBook({80+160*(i%2),70+41*(i/2)});assert(bookPage==topics[i]);chronicle();
+ }
 }

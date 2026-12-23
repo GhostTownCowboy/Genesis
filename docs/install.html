@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install Genesis · Observatory</title>
+<style>
+*{box-sizing:border-box}body{background:#071b21;color:#daedeb;font:16px/1.55 system-ui;margin:6vh auto;max-width:680px;padding:20px}
+a,b{color:#97edce}h1{font:clamp(38px,8vw,62px) Georgia;color:#fff5d8;margin:22px 0}section{padding:24px;background:#102f38;border:1px solid #285057;border-radius:16px}
+label{display:block;color:#ffd08b;padding:16px 0}input{width:18px;height:18px;vertical-align:middle}button{font:inherit;background:#95eacb;color:#06252a;border:0;font-weight:bold;padding:12px 20px;border-radius:9px;cursor:pointer}
+small{display:block;overflow-wrap:anywhere;color:#abc6cc}li{margin:10px 0}#status{color:#a8f4da}
+</style>
+<a href="/">← Genesis Observatory</a>
+<h1>Start a civilization</h1>
+<p>First installation for the <b>ESP32-2432S028 dual USB</b> with ST7789 display and 4 MiB flash. Already running Genesis? Use Updates on the device to keep your settings.</p>
+<section>
+<ol><li>Back up your saves. With the board powered off, insert a FAT32 microSD card.</li>
+<li>Connect the board to your computer with a USB data cable. Close any serial monitor.</li>
+<li>Choose the board’s serial port and select Install Genesis. Leave it plugged in until complete.</li></ol>
+<p id="status" role="status">Checking the latest release…</p><small id="hash"></small>
+<div hidden id="confirm"><label><input type="checkbox" id="agree"> I verified the board model and understand this replaces firmware and can erase internal saves, settings and identity.</label>
+<div id="mount" hidden></div></div></section>
+<p>After restart, calibrate the screen. Play offline or choose Wi-Fi. To join the leaderboard, open System → Network → Observatory, enter <b id="host"></b>, choose a keeper name and enable Publish.</p>
+<small>USB access stays on your computer. Powered by ESP Web Tools.</small>
+<script type="module">
+const el=id=>document.getElementById(id);
+el('host').textContent=location.hostname;
+async function prepare(){
+ if(!isSecureContext||!navigator.serial){el('status').textContent='Open this HTTPS page in desktop Chrome or Edge with Web Serial enabled.';return}
+ try{
+  const r=await fetch('/factory.json');
+  if(!r.ok)throw Error();
+  const info=await r.json();
+  const image=await fetch('/factory/'+info.sha256+'.bin');
+  if(!image.ok)throw Error();
+  const data=await image.arrayBuffer();
+  const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(sum!==info.sha256)throw Error();
+  const path=URL.createObjectURL(new Blob([data]));
+  const manifest={name:'Genesis',version:info.version,builds:[{chipFamily:'ESP32',parts:[{path,offset:0}]}]};
+  await import('https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module');
+  const tool=document.createElement('esp-web-install-button');
+  tool.setAttribute('manifest',URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/json'})));
+  const button=document.createElement('button');button.slot='activate';button.textContent='Connect CYD';tool.append(button);
+  el('mount').append(tool);
+  el('status').textContent='Genesis v'+info.version+' · Factory checksum matched';
+  el('hash').textContent='SHA-256 '+sum;
+  el('agree').checked=false;
+  el('agree').onchange=()=>el('mount').hidden=!el('agree').checked;
+  el('confirm').hidden=false;
+ }catch{el('status').textContent='Installer unavailable. Check your connection or retry after the factory release is published.'}
+}
+prepare()
+</script></html>

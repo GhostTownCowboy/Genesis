@@ -4,7 +4,7 @@
 int main(){
  using namespace sim;
  for(int i=1;i<=8;i++){
-  Snapshot s={};s.magic=0x474e0300;s.serial=1;
+  Snapshot s={};s.magic=0x474e0400;s.serial=1;
   World &w=s.world;w.start(i);
   assert(w.count()==12);
   World oak=w;assert(!oak.deaths()&&!oak.births());

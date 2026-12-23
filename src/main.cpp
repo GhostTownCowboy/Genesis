@@ -65,7 +65,7 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN03B.SAV":"/GEN03A.SAV"):(slot?"v3B":"v3A");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN04B.SAV":"/GEN04A.SAV"):(slot?"v4B":"v4A");}
 uint32_t archived=0;
 bool archiveOK=true;
 void archiveLog(){
@@ -85,21 +85,23 @@ void archiveLog(){
  archiveOK=file.sync()&&archived==w.events;file.close();
 }
 bool oldPresent=false;
-bool importPrevious(){
- static uint8_t raw[previousBytes];
+bool importPrevious(bool v3){
+
+ static uint8_t raw[v3Bytes];
+ const size_t bytes=v3?v3Bytes:previousBytes;
  for(int i=0;i<2;i++){
-  const char* path=mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
+  const char* path=v3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
   bool ok=false;
   if(mounted){
    if(!disk.exists(path))continue;
    oldPresent=true;
    FsFile f;if(!f.open(path,O_RDONLY))continue;
-   ok=f.fileSize()==sizeof raw&&f.read(raw,sizeof raw)==sizeof raw;f.close();
+   ok=f.fileSize()==bytes&&f.read(raw,bytes)==bytes;f.close();
   }else if(havePrefs&&prefs.isKey(path)){
    oldPresent=true;
-   ok=prefs.getBytesLength(path)==sizeof raw&&prefs.getBytes(path,raw,sizeof raw)==sizeof raw;
+   ok=prefs.getBytesLength(path)==bytes&&prefs.getBytes(path,raw,bytes)==bytes;
   }
-  if(ok&&fromV2(raw,sizeof raw,scratch)&&scratch.serial>live.serial)live=scratch;
+  if(ok&&(v3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
  }
  return live.serial!=0;
 }
@@ -155,7 +157,8 @@ void loadWorld(){
  }
  bool migrated=false;
  if(active<0&&!existing){
-  migrated=importPrevious();
+  migrated=importPrevious(true);
+  if(!migrated&&!oldPresent)migrated=importPrevious(false);
   if(!migrated&&!oldPresent&&mounted)migrated=importOld();
   existing=oldPresent;
  }
@@ -169,12 +172,12 @@ void loadWorld(){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&mounted&&havePrefs;
-  live.magic=0x474e0300;w.start(esp_random());checkpoint();
+  live.magic=0x474e0400;w.start(esp_random());checkpoint();
  }else {saveOK=true;archived=w.events;}
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.4.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.5.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -187,10 +190,11 @@ int8_t occupied[N];
 void landscape(){
  memset(occupied,-1,sizeof occupied);
  for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
+ int boat=w.sailTile();
  bool night=w.tick%10>=8;
  for(int i=0;i<N;i++){
   int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
-  uint32_t code=1+kind+16*(k+1)+1024*night+2048*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0);
+  uint32_t code=1+4096*(i==boat)+kind+16*(k+1)+1024*night+2048*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0);
   if(cacheTile[i]==code)continue;
   cacheTile[i]=code;
   uint32_t h=(i*2654435761u)^w.seed;
@@ -201,6 +205,13 @@ void landscape(){
    tile.fillScreen(night?0x0929:0x2496);
    if(i%7==0)tile.drawFastHLine(frame+1,3,4,night?0x228f:0x86fa);
    if(i%W<39&&w.map[i+1]!=Sea){tile.drawFastVLine(6,0,8,0x9f5d);tile.drawFastVLine(7,0,8,0xff16);}
+   if(i==boat){
+    tile.drawFastVLine(3,0,6,0x6204);
+    tile.fillTriangle(4,0,4,4,7,4,white);
+    tile.fillTriangle(2,2,2,4,0,4,0xff92);
+    tile.drawFastHLine(0,5,8,0xfa20);tile.drawFastHLine(1,6,6,0x9204);
+    tile.drawFastHLine(2,7,4,0x86fa);
+   }
   }else if(kind==Tree){
    tile.drawFastHLine(1,7,6,0x39e4);tile.fillRect(3,5,2,3,0x6204);tile.fillTriangle(0,6,4,0,7,6,0x1226);
    tile.fillTriangle(1,4,4,0,5,4,night?0x1b08:0x2c29);
@@ -226,6 +237,7 @@ const char* seasons[]={"Spring","Summer","Autumn","Winter"};
 String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
 #include "network.h"
 #include "chronicle.h"
+constexpr int diagnosticsPage=18;
 void render(){
  if(dirty){st.fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
  int pop=w.count();
@@ -254,28 +266,48 @@ void render(){
      selected=-1;for(int i=0;i<limit;i++)if(w.people[i].health){selected=i;break;}
     }
     if(selected>=0){
-     auto &p=w.people[selected];label(12,36,citizenName(p),mint);
-     label(12,62,"Age "+String(p.ageDays/360)+"  "+(p.id==w.age.leader?"On a quest":jobs[p.job]));
-     label(12,87,p.parent?"Parent #"+String(p.parent):String("Founder"),grey,1);
-     int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
-     for(int i=0;i<3;i++){int y=106+26*i;label(12,y,keys[i],white,1);st.fillRect(74,y,200,8,blue);st.fillRect(74,y,values[i]*2,8,i==2?0xfba6:mint);label(282,y,String(values[i]),white,1);}
+     auto &p=w.people[selected];
+     label(10,32,citizenName(p),mint);
+     label(212,36,"Age "+String(p.ageDays/360),white,1);
      const char* traits[]={"Hardy","Curious","Thrifty","Crafty"};
      auto &skill=w.xp[selected];
-     label(12,179,String(traits[w.trait(p)])+" / "+(skill.food==skill.wood?"Generalist":skill.food>skill.wood?"Forager":"Logger"),mint,1);
-     label(12,194,"Food XP "+String(skill.food)+"  Wood XP "+String(skill.wood)+"  Tap: next",grey,1);
+     String job=p.id==w.age.leader?"Away":jobs[p.job];
+     label(10,56,job+"  /  "+traits[w.trait(p)]+"  /  "+(skill.food==skill.wood?"Generalist":skill.food>skill.wood?"Forager":"Logger"),grey,1);
+     int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
+     for(int i=0;i<3;i++){
+      int y=76+18*i;label(10,y,keys[i],white,1);st.fillRect(70,y,200,8,blue);
+      st.fillRect(70,y,values[i]*2,8,i==2?0xfba6:mint);label(280,y,String(values[i]),white,1);
+     }
+     label(10,135,"Food XP "+String(skill.food)+"   Wood XP "+String(skill.wood),grey,1);
+     label(10,153,p.parent?"Parent: "+personById(p.parent):String("Founding citizen"),white,1);
+     menuButton(6,177,94,"Prev");
+     menuButton(107,177,106,w.living(p.parent)?"Parent":"Oldest");
+     menuButton(220,177,94,"Next");
     }else label(12,44,"No survivors");
    }
    if(screen==2)chronicle();
    if(screen==3){
-    label(10,31,"Genesis 0.4.0",mint);
-    menuButton(181,26,131,offered?"Update!":"Updates");
-    label(10,61,"World "+String(w.seed,HEX));
-    label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
-    label(10,112,"Free heap "+String(ESP.getFreeHeap()/1024)+" KiB");
-    label(10,138,"Min heap  "+String(ESP.getMinFreeHeap()/1024)+" KiB");
-    label(10,163,"Max alloc "+String(ESP.getMaxAllocHeap()/1024)+" KiB");
-    menuButton(8,177,147,"Trends");menuButton(164,177,148,"Network");
-    if(!archiveOK)label(215,142,"Log error",0xfba6,1);
+    label(10,32,"System",mint);
+    label(220,36,"v" GEN_VERSION,grey,1);
+    label(10,61,"World #"+String(w.seed,HEX),white,1);
+    label(171,61,"Save "+String(live.serial),white,1);
+    label(10,80,saveText(),saveOK?mint:0xfba6,1);
+    label(115,80,WiFi.status()==WL_CONNECTED?"Wi-Fi online":wifiOff||!cfg.ssid[0]?"Wi-Fi off":"Wi-Fi joining",white,1);
+    label(246,80,cfg.ble?"BLE on":"BLE off",white,1);
+    label(10,100,archiveOK?"Upload  "+reportStatus:String("SD log error"),archiveOK?grey:0xfba6,1);
+    menuButton(6,126,151,"Network");menuButton(163,126,151,offered?"Update!":"Updates");
+    menuButton(6,173,151,"Trends");menuButton(163,173,151,"Diagnostics");
+   }
+   if(screen==diagnosticsPage){
+    label(10,32,"Diagnostics",mint);
+    const char* rows[]={"Free heap","Minimum heap","Largest block"};
+    uint32_t sizes[]={ESP.getFreeHeap(),ESP.getMinFreeHeap(),ESP.getMaxAllocHeap()};
+    for(int i=0;i<3;i++){
+     label(10,62+i*25,rows[i],grey,1);
+     label(182,58+i*25,String(sizes[i]/1024)+" KiB",white);
+    }
+    label(10,143,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
+    menuButton(6,177,308,"Back");
    }
   }
   if(screen==4){
@@ -314,26 +346,38 @@ void render(){
   dirty=false;
  }
 }
-void nextPerson(){
- for(int i=0;i<limit;i++){selected=(selected+1)%limit;if(w.people[selected].health)return;}
+void nextPerson(int direction=1){
+ for(int i=0;i<limit;i++){selected=(selected+limit+direction)%limit;if(w.people[selected].health)return;}
 }
 void tap(Point q){
  if(q.x<0||q.y<0||q.x>=320||q.y>=240)return;
  if(q.y>=215){
   if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
-  else{screen=q.x/64;if(screen==2)bookPage=0;}
+  else{screen=q.x/64;if(screen==2){bookPage=indexPage;storyChoice=-1;}}
  }else if(screen==0){
+  if(q.y>=24&&q.y<200&&w.map[((q.y-24)/8)*W+q.x/8]==Sea){screen=2;bookPage=9;storyChoice=-1;dirty=true;return;}
   int best=17*17;
   for(int i=0;i<limit;i++){
    auto &p=w.people[i];if(!p.health||p.id==w.age.leader)continue;
    int x=q.x-4-(p.pos%W)*8,y=q.y-28-(p.pos/W)*8;
    if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
   }
- }else if(screen==1)nextPerson();
+ }else if(screen==1){
+  if(q.y>=175&&q.x>=104&&q.x<216&&selected>=0){
+   auto parent=w.living(w.people[selected].parent);
+   if(parent)selected=int(parent-w.people);
+   else for(int i=0;i<limit;i++)if(w.people[i].health&&
+     (!w.people[selected].health||w.people[i].ageDays>w.people[selected].ageDays))selected=i;
+  }else nextPerson(q.y>=175&&q.x<104?-1:1);
+ }
  else if(screen==2)turnBook(q);
- else if(screen==3&&q.x>=181&&q.y>=26&&q.y<=62)screen=8;
+ else if(screen==3){
+  if(q.y>=126&&q.y<162)screen=q.x<160?5:8;
+  if(q.y>=173&&q.y<209)screen=q.x<160?4:diagnosticsPage;
+ }
+ else if(screen==diagnosticsPage){if(q.y>=175)screen=3;}
  else if(screen==8){if(q.y>=162&&q.y<=198){if(q.x<160){st.fillScreen(bg);label(12,90,"Checking...",mint);checkRelease();}else if(offered)installRelease();else screen=3;}}
- else if(screen==3&&q.y>=172)screen=q.x<160?4:5;
+
  else if(screen==4)screen=3;
  else if(screen==5){
   if(q.y>=86&&q.y<122){

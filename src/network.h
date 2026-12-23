@@ -23,7 +23,7 @@ class Listener:public NimBLEAdvertisedDeviceCallbacks{
   auto data=d->getServiceData(NimBLEUUID(serviceID));
   if(data.size()!=sizeof(Beacon))return;
   Beacon b;memcpy(&b,data.data(),sizeof b);
-  if(b.seed&&b.pop&&b.pop<=50&&b.ideas<=3)xQueueSend(inbox,&b,0);
+  if(b.seed&&b.pop&&b.pop<=50&&(b.ideas<=3||((b.ideas&0xe0)==0x80&&b.year<=8191)))xQueueSend(inbox,&b,0);
  }
 };
 static Listener listener;
@@ -31,6 +31,9 @@ void advertise(){
  auto a=NimBLEDevice::getAdvertising();
  a->stop();a->setScanResponse(false);a->setAdvertisementType(BLE_HCI_ADV_TYPE_ADV_NONCONN_IND);
  Beacon b={w.seed,uint16_t(1+w.day()/360),uint8_t(w.count()),w.ideas};
+ // Alternate legacy and lore packets. Both fit the 31-byte advertisement.
+ static bool lore=false;lore=!lore;
+ if(lore){b.year=uint16_t(w.age.discoveries);b.ideas=0x80|(w.taleCode()<<2)|w.ideas;}
  NimBLEAdvertisementData data;
  data.setFlags(6);
  data.setServiceData(NimBLEUUID(serviceID),std::string((char*)&b,sizeof b));
@@ -75,7 +78,7 @@ void networkPanel(){
 }
 void confirmPanel(){
  label(10,40,screen==6?(cfg.ble?"Disable BLE?":"Enable BLE?"):"Forget Wi-Fi?",mint);
- label(10,79,screen==7?"Clears Wi-Fi and Observatory credentials.":cfg.ble?"Nearby encounters will stop.":"Shares world ID, age, population and skills.",white,1);
+ label(10,79,screen==7?"Clears Wi-Fi and Observatory credentials.":cfg.ble?"Nearby encounters will stop.":"Shares ID, age, people count, lore and skills.",white,1);
  label(10,105,"Your world will save and restart.",grey,1);
  menuButton(8,162,147,"Cancel");menuButton(164,162,148,"Confirm");
 }
@@ -128,7 +131,10 @@ void serviceNetwork(){
  uint32_t now=millis();
  if(inbox){
   Beacon peer;
-  while(xQueueReceive(inbox,&peer,0))if(w.count())w.meet(peer.seed,peer.ideas);
+  for(int n=0;n<8&&xQueueReceive(inbox,&peer,0);n++)if(w.count()){
+   if(peer.ideas&128)w.visit(peer.seed,peer.ideas&3,peer.year,(peer.ideas>>2)&7);
+   else w.meet(peer.seed,peer.ideas);
+  }
   if(int32_t(now-nextScan)>=0){
    advertise();
    NimBLEDevice::getScan()->start(4,(void(*)(NimBLEScanResults))nullptr,false);
@@ -153,6 +159,13 @@ void serviceNetwork(){
  char data[140];
  snprintf(data,sizeof data,"%u,%u,%u,%u,%u,%u,%u,%u,%u]}",a.discoveries,a.storms,a.trips,a.wins,a.hero,a.heroWins,unsigned(latest.kind),latest.id,latest.day);
  report+=data;
+ report.remove(report.length()-1);
+ report+=",\"lore\":[";
+ for(unsigned i=0;i<w.met;i++){
+  if(i)report+=",";
+  report+=String(unsigned(w.story[i]*16+w.gift[i]));
+ }
+ report+="],\"voyages\":"+String(w.voyages)+"}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);
  if(!http.begin(tls,String("https://")+cfg.host+"/api/report")){reportStatus="URL error";return;}

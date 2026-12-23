@@ -3,6 +3,8 @@ from unittest.mock import patch
 class TestServer(unittest.TestCase):
  def test_roundtrip(self):
   with tempfile.TemporaryDirectory() as tmp,patch.dict(os.environ,GENESIS_DB=tmp+'/test.db',GENESIS_KEYS='a'*64+','+'b'*64):
+   import importlib, observatory.server
+   importlib.reload(observatory.server)
    from observatory.server import Handler,ThreadingHTTPServer
    with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
     threading.Thread(target=server.serve_forever,daemon=True).start()

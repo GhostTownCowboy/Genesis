@@ -19,6 +19,10 @@ setImmediate(async()=>{
  assert(ids.culture.children.at(-1).textContent.includes('legends'))
  assert(ids.range.textContent.includes('Y11 D214'))
  assert.equal(ids.stats.children[2].children[0].textContent,0)
+ w.age=[8191,2,4,3,2,3,39,0,360];w.peers=["00000004"];w.met=1;w.lore=[125];w.voyages=3;
+ await ids.rows.children[0].children[1].children[0].onclick()
+ assert(ids.culture.children.at(-1).textContent.includes("boot"))
+ assert(ids.contacts.children.at(-1).children.at(-1).textContent.includes("Sailing"))
  ids.query.value='';ids.filter.value='Extinct';ids.filter.oninput()
  assert.equal(ids.rows.children.length,1)
  assert.equal(ids.rows.children[0].children[1].children[0].textContent,'Foxreach')

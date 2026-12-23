@@ -22,7 +22,7 @@ aside h2{font-size:27px}aside p{color:#b4cbcb;font-size:14px;margin:6px 0 13px}.
 <dialog id=profile><div class=line><h2 id=name></h2><button id=close>Close</button></div><small id=by></small><div id=stats></div><div id=culture></div>
 <strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=skills></p><div id=contacts></div><p><small id=seen></small></p></dialog>
 <aside><div><h2>Start a civilization</h2><p>Genesis runs on the ESP32-2432S028 dual-USB board with an ST7789 display.</p>
-<div class=links><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis#readme">Setup guide ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases">All releases ↗</a></div></div><!--CYD_OFFER--></aside>
+<div class=links><!--INSTALL--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis#readme">Setup guide ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases">All releases ↗</a></div></div><!--CYD_OFFER--></aside>
 <footer>Device-reported totals · Online within 35 minutes · 360 days per year · Select a world to see its history. Display names are unverified.</footer>
 <script>
 const $=id=>document.getElementById(id),ctx=$('vista').getContext('2d');
@@ -57,9 +57,9 @@ function draw(){
  $('counts').textContent=worlds.length+(worlds.length===1?' world  ·  ':' worlds  ·  ')+worlds.filter(w=>statusOf(w)=='Online').length+' online  ·  '+worlds.reduce((a,w)=>a+w.population,0)+' citizens';
  $('records').textContent=worlds.length?[['Oldest','tick'],['Largest peak','peak'],['Most encounters','met']].map(([label,k])=>{let w=worlds.reduce((a,b)=>a[k]>=b[k]?a:b);return label+' · '+w.name+' ('+(k=='tick'?age(w[k]):w[k])+')'}).join('     /     '):'';
 }
-const axes=['Soil quality','Forest yield','Ingenuity','Curiosity','Resilience','Courage','Luck','Work ethic'];
+const axes=['Soil quality','Forest yield','Ingenuity','Curiosity','Resilience','Courage','Luck','Work ethic','Fertility','Climate','Aggression'];
 const titles=['The Green Valley','The Tall Pines','The Inventive','The Curious','The Stalwart','The Bold','The Fortunate','The Industrious'];
-const inventions=['Crop rotation','The wheel','Insurance','Cartography','Lunch boxes','Recycling','The weekend','Pointy sticks'];
+const inventions=['Crop rotation','The wheel','Insurance','Cartography','Lunch boxes','Recycling','The weekend','Pointy sticks','Claims adjusters','Deductibles','Fine print','Extended warranty','Sailing'];
 const monsters=['Bog troll','Cave goblins','Tax dragon','Angry geese'];
 function personality(id){
  const traits=axes.map((_,i)=>{
@@ -68,13 +68,21 @@ function personality(id){
   x=Math.imul(x^(x>>>15),0x846ca68b);
   return ((x^(x>>>16))>>>0)%11-5
  });
- return {traits,title:titles[traits.indexOf(Math.max(...traits))]}
+ return {traits,title:titles[traits.indexOf(Math.max(...traits.slice(0,8)))]}
 }
 function person(w,id){
  const h=(Math.imul(id,2654435761)+parseInt(w.id,16))>>>0;
  return 'El Ta Or Syl Ro Ca Fen Li Me Da I Sa'.split(' ')[h%12]+'ra den len ryn wen na las ric va mir on vi'.split(' ')[(h>>>12)%12]+' #'+id
 }
 function tale(w,k,id){
+ if(k>=26)return [
+ 'Floodwater ruined the grain.','Drought spoiled the crops.','Fever swept through town.',
+ 'Claim denied. Apparently that was an act of God.', 'The guild collected '+id+' food in premiums.',
+ 'We’ve been trying to reach you about your hut’s extended warranty.',
+ 'Visitors from '+id.toString(16).toUpperCase()+' left a story.',
+ person(w,id)+' explored the ruins.',person(w,id)+' returned with a relic.',person(w,id)+' got lost in the ruins.',
+ 'A sail appeared on the horizon.','The fleet landed 24 food.','A wreck yielded 20 wood.','They caught one boot. Wrong size.'
+ ][k-26];
  if(k===6||k===7)return (k===6?'Met world ':'Learned from world ')+id.toString(16).padStart(8,'0').toUpperCase();
  if(k===8)return 'Discovered '+inventions[id];
  if(k>=9&&k<=11)return ['A quake toppled the pantry.','Wildfire burned the timber stores.','A blizzard exhausted the village.'][k-9];
@@ -91,6 +99,9 @@ function showCulture(w){
  const [mask,storms,trips,wins,hero,deeds,k,id,d]=w.age;
  add(root,'p','Discoveries · '+(inventions.filter((_,i)=>mask&(1<<i)).join(', ')||'None yet'));
  add(root,'p','Disasters · '+storms+'   /   Expeditions · '+trips+'   /   Victories · '+wins);
+ if(w.voyages!==undefined)add(root,'p','Voyages · '+w.voyages);
+ const badges=[w.met&&'First Contact',deeds>=3&&'Living Legend',mask===8191&&'Encyclopedia',w.voyages&&'Seafarers',mask&2048?'Warranty Department':''].filter(Boolean);
+ if(badges.length)add(root,'p','✦ '+badges.join('  ·  ')).className='founder';
  if(hero)add(root,'p',(deeds>=3?'Legend · ':'Hero · ')+person(w,hero)+' ('+deeds+' wins)');
  if(k)add(root,'blockquote',age(d*10)+' · '+tale(w,k,id))
 }
@@ -100,7 +111,13 @@ async function openWorld(w){
  $('stats').replaceChildren();for(let [k,v] of Object.entries({People:w.population,Births:w.births,Deaths:12+w.births-w.population,Huts:w.huts,Food:w.food,Wood:w.wood}))add(add($('stats'),'div',k),'b',v)
  $('skills').textContent='Techniques · '+([w.ideas&1?'Harvest':'',w.ideas&2?'Timber':''].filter(Boolean).join(', ')||'None yet');
  $('contacts').textContent='Encounters · '+w.met+' ';
- for(let id of w.peers||[]){let other=worlds.find(x=>x.id==id);if(other)add($('contacts'),'button',other.name).onclick=()=>openWorld(other);else add($('contacts'),'small',id+' ')}
+ const stories=['','They named a turnip mayor.','They chased a monster out of town.','They rebuilt after disaster.','Their guild excludes dragons.','A legend walks among them.','They sell extended hut warranties.','Their sailors charted the coast.'];
+ (w.peers||[]).forEach((id,i)=>{
+  const other=worlds.find(x=>x.id===id),line=add($('contacts'),'p',''),code=w.lore?.[i]||0;
+  if(other)add(line,'button',other.name+' · '+id).onclick=()=>openWorld(other);
+  else add(line,'strong',id);
+  if(code)add(line,'small',stories[code>>4]+(code%16?' Taught us '+inventions[code%16-1]+'.':''));
+ });
  $('seen').textContent='Last report '+new Date(1000*w.seen).toLocaleString();
  let c=$('chart').getContext('2d');c.clearRect(0,0,480,130);$('range').textContent='Loading…';if(!$('profile').open)$('profile').showModal();
  try{let data=await (await fetch('api/history/'+w.id)).json();if(selected!=w.id)return;

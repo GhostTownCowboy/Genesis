@@ -3,6 +3,8 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from html import escape
+if __package__:from . import factory
+else:import factory
 keys=list(filter(None,os.getenv('GENESIS_KEYS','').split(',')))
 maximum=int(os.getenv('WORLD_LIMIT','500'))
 def accepting():
@@ -21,8 +23,11 @@ def store(key,data):
         if not isinstance(age,list) or len(age)!=9:return 400
         if any(type(v)!=int or v<0 or v>4294967295 for v in age):return 400
         found,storms,trips,wins,hero,deeds,kind,subject,day=age
-        if found>255 or wins>trips or deeds>wins or kind not in (0,*range(6,26)):return 400
-        if kind==8 and subject>7:return 400
+        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,40)):return 400
+        if kind==8 and subject>12:return 400
+    lore=data.pop("lore",None)
+    voyages=data.pop("voyages",None)
+    if voyages is not None and (type(voyages)!=int or not 0<=voyages<=4294967295):return 400
     keeper=data.pop('keeper','')
     peers=data.pop('peers',None)
     if not isinstance(keeper,str) or not re.fullmatch('[A-Za-z0-9_ ]{0,24}',keeper):return 400
@@ -40,6 +45,13 @@ def store(key,data):
     if age is not None:
         if day>data['tick']//10 or hero>12+data['births']:return 400
         public['age']=age
+    if lore is not None:
+        if age is None or peers is None or not isinstance(lore,list) or len(lore)!=len(peers):return 400
+        for item in lore:
+            if type(item)!=int or not 0<=item<=125 or item%16>13:return 400
+            if item%16 and (item<16 or not found&(1<<((item%16)-1))):return 400
+        public['lore']=lore
+    if voyages is not None:public['voyages']=voyages
     if keeper.strip():public['keeper']=keeper.strip()
     if peers is not None:public['peers']=peers
     owner=hashlib.sha256(key.encode()).hexdigest()
@@ -75,7 +87,7 @@ def home_page():
                    +escape(url,quote=True)+'">View CYD on Amazon ↗</a>'
                    '<small>Paid link · As an Amazon Associate I earn from qualifying purchases.</small></div>')
     except ValueError:pass
-    return text.replace("<!--CYD_OFFER-->",offer).encode("utf-8")
+    return text.replace("<!--INSTALL-->",'<a class="shop" href="/install">Install Genesis</a>').replace("<!--CYD_OFFER-->",offer).encode("utf-8")
 
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
@@ -85,7 +97,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type',mime)
         self.send_header('X-Content-Type-Options','nosniff')
-        self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+        if self.path=='/install':
+            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline'; connect-src 'self' blob: https://unpkg.com; worker-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
+        else:self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
         self.send_header('Cache-Control' ,'no-store')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
@@ -93,6 +107,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path in ('/','/index.html'):
             return self.reply(200,home_page(),'text/html; charset=utf-8')
+        if self.path=='/install':
+            path=Path(__file__).with_name('install.html')
+            if not path.exists():path=Path(__file__).resolve().parents[1]/'docs/install.html'
+            return self.reply(200,path.read_bytes(),'text/html; charset=utf-8')
+        match=re.fullmatch('/factory/([0-9a-f]{64})[.]bin',self.path)
+        if match or self.path=='/factory.json':
+            item=factory.current()
+            if not item:return self.reply(503,b'{}')
+            version,digest,image=item
+            if not match:return self.reply(200,json.dumps(dict(version=version,sha256=digest)).encode())
+            if match[1]!=digest:return self.reply(404)
+            return self.reply(200,image,'application/octet-stream')
         match=re.fullmatch('/api/history/([A-F0-9]{8})',self.path)
         if match:
             with sqlite3.connect(db) as con:
