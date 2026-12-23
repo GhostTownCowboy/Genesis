@@ -1,6 +1,7 @@
-Genesis v0.3.1 release candidate
+Genesis v0.3.2 release candidate
 
 Verified in the development workspace
+- OTA stream test with partial reads, interruption at 347811 bytes, range resume, full retry, write error and timer wrap. The actual HTTPS and flash paths require hardware testing.
 - Native C++ world, legacy save migration and setup field checks.
 - Eight 10-year fresh starts finished with 28 to 38 residents.
 - Eight 100-year simulations started with 4,363 wood. All finished with 50 residents and 4,207 wood. No device data was used.

@@ -15,6 +15,7 @@ jobs:
       - run: python -m pip install platformio==6.1.18
       - run: python -m unittest
       - run: node checks/dashboard.js
+      - run: g++ -std=c++11 -O2 checks/transfer.cpp -o /tmp/transfer && /tmp/transfer
       - run: g++ -O3 -std=c++11 checks/endurance.cpp -o /tmp/endure && /tmp/endure
       - run: g++ -O2 -std=c++11 checks/world.cpp -o /tmp/test-world && /tmp/test-world
       - run: g++ -O2 -std=c++11 checks/migration.cpp -o /tmp/migrate && /tmp/migrate
@@ -26,7 +27,7 @@ jobs:
       - run: python package_image.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Genesis-v0.3.1-FlashDock
+          name: Genesis-v0.3.2-FlashDock
           path: dist/
           if-no-files-found: error
       - run: python release.py sign
@@ -35,5 +36,5 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: hashFiles('ota/genesis.meta') != ''
         with:
-          name: Genesis-v0.3.1-OTA
+          name: Genesis-v0.3.2-OTA
           path: ota/

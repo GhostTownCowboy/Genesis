@@ -1,5 +1,6 @@
 #pragma once
 #include "release.h"
+#include "transfer.h"
 #include "github_roots.h"
 #include <esp_ota_ops.h>
 #include <mbedtls/pk.h>
@@ -29,11 +30,14 @@ bool readyForTLS(){
  else return true;
  return false;
 }
-int fetchRelease(HTTPClient &http,WiFiClientSecure &tls,const char* file){
+int fetchRelease(HTTPClient &http,WiFiClientSecure &tls,const char* file,uint32_t offset=0){
  tls.setCACert(gitRoots);tls.setHandshakeTimeout(10);
  http.setReuse(false);http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
  http.setConnectTimeout(7000);http.setTimeout(12000);
  if(!http.begin(tls,String(GEN_FEED)+file))return -1;
+ const char* headers[]={"Content-Range"};
+ http.collectHeaders(headers,1);
+ if(offset)http.addHeader("Range",String("bytes=")+offset+"-");
  return http.GET();
 }
 void checkRelease(){
@@ -58,25 +62,60 @@ void installRelease(){
  if(!slot||slot->size<candidate.bytes||!mounted||!canWrite){updateStatus="Need SD and OTA slot";return;}
  checkpoint();if(!saveOK){updateStatus="Save failed";return;}
  st.fillScreen(bg);label(12,52,"Updating Genesis",mint);label(12,90,"Keep power connected",white);
- WiFiClientSecure tls;HTTPClient http;
- int code=fetchRelease(http,tls,"genesis-ota.bin");
- if(code!=200||http.getSize()!=int(candidate.bytes)){updateStatus="Download error "+String(code);http.end();return;}
+ // Erase the inactive slot before starting the HTTPS response.
  esp_ota_handle_t handle;
- if(esp_ota_begin(slot,candidate.bytes,&handle)!=ESP_OK){http.end();updateStatus="Flash unavailable";return;}
- static uint8_t buf[1024];
- uint32_t done=0;
+ esp_err_t err=esp_ota_begin(slot,candidate.bytes,&handle);
+ if(err!=ESP_OK){updateStatus="Flash begin "+String(err);return;}
+ static uint8_t buf[2048];
+ uint32_t done=0,painted=0;
  mbedtls_sha256_context hash;mbedtls_sha256_init(&hash);
- bool ok=!mbedtls_sha256_starts_ret(&hash,0);
- while(ok&&done<candidate.bytes){
-  size_t n=candidate.bytes-done;if(n>sizeof buf)n=sizeof buf;
-  ok=http.getStream().readBytes((char*)buf,n)==n&&esp_ota_write(handle,buf,n)==ESP_OK&&!mbedtls_sha256_update_ret(&hash,buf,n);
-  if(ok){done+=n;st.fillRect(12,145,done*296/candidate.bytes,10,mint);}
-  delay(1);
+ bool fatal=mbedtls_sha256_starts_ret(&hash,0)!=0;
+ updateStatus="Hash init failed";
+ auto sink=[&](uint8_t* data,size_t len)->bool{
+  esp_err_t rc=esp_ota_write(handle,data,len);
+  if(rc!=ESP_OK){updateStatus="Flash write "+String(rc)+" at "+String(done);return false;}
+  if(mbedtls_sha256_update_ret(&hash,data,len)){updateStatus="Hash update failed";return false;}
+  uint32_t pixels=(done+len)*296/candidate.bytes;
+  if(pixels>painted){st.fillRect(12+painted,145,pixels-painted,10,mint);painted=pixels;}
+  return true;
+ };
+ for(unsigned attempt=1;attempt<=4&&!fatal&&done<candidate.bytes;attempt++){
+  st.fillRect(12,170,300,24,bg);
+  label(12,174,"Attempt "+String(attempt)+"/4  from "+String(done/1024)+" KiB",white,1);
+  if(attempt>1)delay(1000*(attempt-1));
+  WiFiClientSecure tls;HTTPClient http;
+  int code=fetchRelease(http,tls,"genesis-ota.bin",done);
+  int length=http.getSize();
+  uint32_t skip=0;
+  if(code==206){
+   String expected=String("bytes ")+done+"-"+String(candidate.bytes-1)+"/"+String(candidate.bytes);
+   if(http.header("Content-Range")!=expected||length!=int(candidate.bytes-done)){
+    updateStatus="Bad range - check again";fatal=true;
+   }
+  }else if(code==200){
+   // Some redirect hops drop Range. Consume the prefix without rewriting it.
+   skip=done;
+   if(length!=int(candidate.bytes)){updateStatus="Size changed - recheck";fatal=true;}
+  }else{
+   updateStatus="HTTP "+String(code)+" at "+String(done);
+   http.end();continue;
+  }
+  if(!fatal){
+   auto result=genesis_ota::copy(http.getStream(),sink,[](){return millis();},
+       [](unsigned ms){delay(ms);},buf,sizeof buf,candidate.bytes,done,skip,20000);
+   if(result==genesis_ota::Result::timeout)updateStatus="Timeout at "+String(done)+" bytes";
+   if(result==genesis_ota::Result::sinkError)fatal=true;
+   if(result==genesis_ota::Result::invalid){fatal=true;updateStatus="Bad transfer length";}
+  }
+  http.end();
+  Serial.printf("OTA try %u HTTP %d bytes %u/%u\n",attempt,code,done,candidate.bytes);
  }
- http.end();uint8_t digest[32];
- ok=ok&&!mbedtls_sha256_finish_ret(&hash,digest)&&!memcmp(digest,candidate.digest,32);
+ uint8_t digest[32];
+ bool ok=!fatal&&done==candidate.bytes;
+ if(ok&&mbedtls_sha256_finish_ret(&hash,digest)){updateStatus="Hash finish failed";ok=false;}
+ if(ok&&memcmp(digest,candidate.digest,32)){updateStatus="SHA mismatch - recheck";ok=false;}
  mbedtls_sha256_free(&hash);
- if(!ok){esp_ota_abort(handle);updateStatus="Incomplete or changed";return;}
+ if(!ok){esp_ota_abort(handle);return;}
  if(esp_ota_end(handle)!=ESP_OK){updateStatus="Image rejected";return;}
  auto running=esp_ota_get_running_partition();
  if(!running||prefs.putUInt("oldSlot",running->address)!=4||prefs.putUInt("trialSeed",w.seed)!=4||

@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><meta charset=utf-8><title>Genesis release check</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>body{margin:10vh auto;max-width:620px;padding:20px;font:18px/1.5 system-ui;background:#0a1d24;color:#ebfff6}input,output{display:block;margin:24px 0;padding:18px;border:1px solid #447176;border-radius:12px}output{color:#9beccc;white-space:pre-wrap;overflow-wrap:anywhere}</style>
+<h1>Genesis release check</h1>
+Select <b>genesis.meta</b> and <b>genesis-ota.bin</b> together from the same published GitHub release. Files stay on this computer.
+<input type=file multiple id=files><output id=message>Waiting for both files…</output>
+<small>This compares file size and SHA-256. The CYD separately verifies the signing key.</small>
+<script>
+const files=document.querySelector('input'),message=document.querySelector('output');
+files.onchange=async()=>{
+ try{
+ const list=Array.from(files.files),m=list.find(f=>f.name.endsWith('.meta')),b=list.find(f=>f.name.endsWith('.bin'));
+ if(!m||!b||list.length!==2||m.size!==320)throw Error('Select one Genesis metadata file and one OTA binary.');
+ const bytes=await m.arrayBuffer(),text=new TextDecoder();
+ if(text.decode(bytes.slice(0,8))!=='GEN3CYD1')throw Error('Wrong board or metadata format.');
+ let version=text.decode(bytes.slice(16,32)).split('\0')[0],size=new DataView(bytes).getUint32(12,true);
+ if(size!==b.size)throw Error('Size mismatch. Expected '+size+' bytes, got '+b.size+'.');
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await b.arrayBuffer()));
+ message.value=hash.every((v,i)=>v===new Uint8Array(bytes)[32+i])?'MATCH · v'+version+' · '+size+' bytes. The files agree.':'MISMATCH · Replace both assets from the same successful build.';
+ }catch(e){message.value=e.message}
+};
+</script></html>
