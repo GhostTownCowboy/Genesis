@@ -57,7 +57,10 @@ void label(int x,int y,String text,int=white,int size=2){
  shown.push_back(text);
 }
 struct Address{operator uint32_t(){return 1;}String toString(){return "192.168.1.42";}};
+using IPAddress=Address;
+int mockDNS=1,mockGet=200,mockTLS=0;
 struct Radio{
+ int hostByName(const char*,IPAddress&){return mockDNS;}
  int state=0;String network;
  void setAutoReconnect(bool){}
  void persistent(bool){}
@@ -72,11 +75,12 @@ struct Radio{
  int status(){return state;}
  Address localIP(){return {};}
 }WiFi;
-struct WiFiClientSecure{void setCACert(String){}void setHandshakeTimeout(int){}};
+struct WiFiClientSecure{int lastError(char*,size_t){return mockTLS;}void setCACert(String){}void setHandshakeTimeout(int){}};
 struct HTTPClient{
  void setTimeout(int){}void setConnectTimeout(int){}
  bool begin(WiFiClientSecure&,String){return true;}
- int GET(){return 200;}
+ void useHTTP10(bool){}
+ int GET(){return mockGet;}
  HTTPClient& getStream(){return *this;}
  int readBytes(char*p,int n){memcpy(p,"{\"worlds\":",n);return n;}
  void end(){}
@@ -128,6 +132,10 @@ int main(){
  saveOK=false;commitWiFi();assert(!prefs.writes);saveOK=true;commitWiFi();
  assert(prefs.writes==1&&!strcmp(saved.ssid,"Home")&&!strcmp(saved.pass,"87654321"));
  cfg=saved;showObs();draw();probe();assert(message=="Stats reachable. No data sent."&&prefs.writes==1);
+ mockDNS=0;probe();assert(message=="DNS lookup failed");mockDNS=1;
+ mockGet=-1;mockTLS=-0x2700;probe();assert(message=="Cert verify failed");
+ mockTLS=0;mockGet=-11;probe();assert(message=="Read timeout");
+ mockGet=403;probe();assert(message=="Stats HTTP 403");mockGet=200;
  sharing=true;nick="Cowboy";saveObs();assert(strlen(saved.token)==64&&prefs.kv["keeper"]=="Cowboy");
  cfg=saved;String key=cfg.token;sharing=false;saveObs();assert(!saved.host[0]);
  cfg=saved;showObs();sharing=true;saveObs();assert(key==saved.token);

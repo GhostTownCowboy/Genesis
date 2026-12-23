@@ -148,12 +148,13 @@ void serviceNetwork(){
   if(i)report+=",";report+=id;
  }
  report+="]}";
- WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(6);
- HTTPClient http;http.setTimeout(5000);http.setConnectTimeout(4500);
+ WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
+ HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);
  if(!http.begin(tls,String("https://")+cfg.host+"/api/report")){reportStatus="URL error";return;}
  http.addHeader("Content-Type","application/json");
  http.addHeader("Authorization",String("Bearer ")+cfg.token);
- int result=http.POST(report);http.end();
- reportStatus=String(result);
+ int result=http.POST(report);
+ reportStatus=result<0?obsFailure(tls,result):String(result);
+ http.end();
  if(result==200){reportStatus="OK";nextPost=millis()+900000;}
 }

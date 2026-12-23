@@ -1,5 +1,6 @@
 #pragma once
 #include "keypad.h"
+#include "obs_tls.h"
 // Full-screen dialogs use a separate input path so keyboard taps cannot hit map controls.
 namespace panel {
 enum View { Welcome=9, Networks, Credentials, Keys, Joining, Connected, Observatory, Advanced, Power };
@@ -70,8 +71,10 @@ void probe(){
  if(time(nullptr)<1700000000){message="Waiting for network clock";return;}
  if(ESP.getFreeHeap()<62000){message="Low RAM. Try disabling BLE.";return;}
  st.fillScreen(bg);label(12,88,"Testing HTTPS...",mint);
- WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(6);
- HTTPClient h;h.setTimeout(5000);h.setConnectTimeout(4500);
+ IPAddress ip;
+ if(WiFi.hostByName(host.c_str(),ip)!=1){message="DNS lookup failed";return;}
+ WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
+ HTTPClient h;h.useHTTP10(true);h.setTimeout(8000);h.setConnectTimeout(8000);
  // A public read never transmits a device token or creates a public report.
  if(!h.begin(tls,String("https://")+host+"/stats.json")){message="Invalid URL";return;}
  int result=h.GET();
@@ -79,7 +82,7 @@ void probe(){
   char prefix[11]={};
   bool match=h.getStream().readBytes(prefix,10)==10&&!strncmp(prefix,"{\"worlds\":",10);
   message=match?"Stats reachable. No data sent.":"Unexpected server reply";
- }else if(result<0)message="Check hostname, TLS and network";
+ }else if(result<0)message=obsFailure(tls,result);
  else message="Stats HTTP "+String(result);
  h.end();
 }

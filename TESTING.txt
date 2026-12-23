@@ -1,4 +1,4 @@
-Genesis v0.3.4 release candidate
+Genesis v0.3.5 release candidate
 
 Touchscreen acceptance checks for the CYD
 - On an existing world verify that onboarding is skipped and Wi-Fi reconnects.
@@ -9,14 +9,16 @@ Touchscreen acceptance checks for the CYD
 - Turn Wi-Fi off and on. Confirm BLE stays as configured and the world ID survives.
 
 Verified in the development workspace
-- Keyboard regression reproduced on v0.3.3 and fixed in v0.3.4. Checked draw calls for four field prompts, key labels across three modes, controls and masked password.
+- OpenSSL verified both WE1 intermediate variants from Google PKI with the updated Observatory roots. The original ISRG-only trust list rejected both. This test did not connect to the live site.
+- Mock tests cover DNS, certificate verification, read timeout and HTTP status errors.
+- Keyboard regression reproduced on v0.3.3 and fixed in v0.3.5. Checked draw calls for four field prompts, key labels across three modes, controls and masked password.
 - Native keyboard coverage of all printable ASCII and hostname character rules.
 - Mocked touch, Wi-Fi and storage exercising production setup handlers, cancelled and failed joins, blocked saves, successful joins, public endpoint checks and key retention.
 - OTA stream test with partial reads, interruption at 347811 bytes, range resume, full retry, write error and timer wrap. The actual HTTPS and flash paths require hardware testing.
 - Native C++ world, legacy save migration and setup field checks.
 - Eight 10-year fresh starts finished with 28 to 38 residents.
 - Eight 100-year simulations started with 4,363 wood. All finished with 50 residents and 4,207 wood. No device data was used.
-- Seven Python tests covering reports, credentials, trend data, key rotation, signing and packaging. The packaging test uses synthetic image bytes.
+- Eight Python tests covering reports, credentials, trend data, key rotation, signing and packaging. The packaging test uses synthetic image bytes.
 - Node dashboard logic using a DOM test double for filtering, profile history and graveyard.
 
 Requires validation
