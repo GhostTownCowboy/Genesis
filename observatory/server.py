@@ -69,7 +69,7 @@ def home_page():
     offer=""
     try:
         dest=urlsplit(url)
-        if (dest.scheme=="https" and dest.netloc.lower() in ("amzn.to","a.co","amazon.com","www.amazon.com")
+        if (dest.scheme=="https" and dest.netloc.lower() in ("link.amazon","amzn.to","a.co","amazon.com","www.amazon.com")
                 and dest.path.strip("/") and not any(c.isspace() or ord(c)<32 or c==chr(92) for c in url)):
             offer=('<div class="hardware"><a class="shop" target="_blank" rel="sponsored nofollow noopener" href="'
                    +escape(url,quote=True)+'">View CYD on Amazon ↗</a>'
