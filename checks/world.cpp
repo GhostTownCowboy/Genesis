@@ -7,6 +7,13 @@ int main(){
   Snapshot s={};s.magic=0x474e0200;s.serial=1;
   World &w=s.world;w.start(i);
   assert(w.count()==12);
+  World oak=w;assert(!oak.deaths()&&!oak.births());
+  for(int k=0;k<3;k++)oak.add(0,1);
+  assert(oak.count()==15&&oak.births()==3&&oak.deaths()==0);
+  oak.people[0].health=0;assert(oak.deaths()==1);
+  oak.add(0,2);assert(oak.births()==4&&oak.deaths()==1);
+  for(auto &p:oak.people)p.health=0;
+  assert(oak.deaths()==16);
   for(int j=0;j<36000;j++){
    w.step();
    if(j%100==0){

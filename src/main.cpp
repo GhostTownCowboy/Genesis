@@ -144,7 +144,7 @@ void loadWorld(){
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.2.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.2.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String citizenName(const Person &p){
  const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
@@ -239,30 +239,42 @@ void render(){
     }
    }
    if(screen==3){
-    label(10,31,"Genesis 0.2.0",mint);
+    label(10,31,"Genesis 0.2.1",mint);
     label(10,61,"World "+String(w.seed,HEX));
     label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
     label(10,112,"Free heap "+String(ESP.getFreeHeap()/1024)+" KiB");
     label(10,138,"Min heap  "+String(ESP.getMinFreeHeap()/1024)+" KiB");
     label(10,163,"Max alloc "+String(ESP.getMaxAllocHeap()/1024)+" KiB");
-    label(10,192,archiveOK?"Tap: Trends / Network":"Archive error - tap for trends",grey,1);
+    menuButton(8,177,147,"Trends");menuButton(164,177,148,"Network");
+    if(!archiveOK)label(223,31,"Log error",0xfba6,1);
    }
   }
   if(screen==4){
    label(10,32,"Population & stores",mint);
-   label(10,57,"Peak "+String(w.peak)+"  Births "+String(w.nextId-12)+"  Deaths "+String(w.nextId-pop-12),white,1);
+   label(10,56,"Peak "+String(w.peak)+"   Births "+String(w.births())+"   Deaths "+String(w.deaths()),white,1);
    int n=w.samples>24?24:w.samples;
-   for(int i=0;i<n;i++){
-    auto &v=w.series[(w.samples-n+i)%24];
-    int x=13+i*12;
-    st.fillRect(x,165-2*v.pop,3,2*v.pop,mint);
-    st.fillRect(x+3,165-(v.food>600?100:v.food/6),3,(v.food>600?100:v.food/6),0xff26);
-    st.fillRect(x+6,165-(v.wood>200?100:v.wood/2),3,(v.wood>200?100:v.wood/2),0xe3e8);
+   const char* keys[]={"People","Food","Wood"};
+   const int values[]={pop,w.food,w.wood};
+   const uint16_t colors[]={mint,0xff26,0xfba6};
+   for(int k=0;k<3;k++){
+    int y=76+36*k;
+    label(10,y,keys[k],colors[k],1);label(10,y+11,String(values[k]),white,2);
+    int vals[25],high=1;
+    for(int i=0;i<=n;i++){
+     const auto &v=w.series[(w.samples-n+i)%24];
+     vals[i]=i==n?values[k]:k==0?v.pop:k==1?v.food:v.wood;
+     if(vals[i]>high)high=vals[i];
+    }
+    st.drawFastHLine(87,y+26,222,blue);
+    for(int i=0;i<=n;i++){
+     int height=(vals[i]*25+high-1)/high;
+     if(height)st.fillRect(302-(n-i)*9,y+26-height,6,height,colors[k]);
+    }
    }
-   label(10,172,"Pop",mint,1);label(44,172,"Food /6",0xff26,1);label(102,172,"Wood /2",0xe3e8,1);
-   label(10,196,"30-day samples     Tap: Network",grey,1);
+   label(10,191,n?"30-day history + now | Each row scaled":"First sample after 30 days",grey,1);
   }
   if(screen==5)networkPanel();
+  if(screen==6||screen==7)confirmPanel();
   const char* tabs[]={"Map","People","Log","System"};
   for(int i=0;i<5;i++){
    st.fillRect(i*64,220,63,20,i==screen?mint:blue);
@@ -288,7 +300,14 @@ void tap(Point q){
    if(x*x+y*y<best){best=x*x+y*y;selected=i;screen=1;}
   }
  }else if(screen==1)nextPerson();
- else if(screen>=3)screen=screen==5?3:screen+1;
+ else if(screen==3&&q.y>=172)screen=q.x<160?4:5;
+ else if(screen==4)screen=3;
+ else if(screen==5){
+  if(q.y>=126&&q.y<=162)openPortal();
+  else if(q.y>=170&&q.y<210)screen=q.x<160?6:7;
+ }else if(screen>=6&&q.y>=162&&q.y<=198){
+  if(q.x<160)screen=5;else changeRadio();
+ }
  dirty=true;
 }
 void setup(){
@@ -308,6 +327,7 @@ void setup(){
  lastTick=lastSave=millis();
 }
 void loop(){
+ if(inPortal){portalLoop();return;}
  serviceNetwork();archiveLog();
  delay(8);uint32_t now=millis();
  static bool skip=false;static uint32_t touched=0;
@@ -339,6 +359,7 @@ void loop(){
   }
  }
  if(!calibrated&&!skip)return;
+ if(inPortal)return;
  now=millis();if(rate&&now-lastTick>=1000u/rate){lastTick=now;w.step();}
  if(rate&&canWrite&&millis()-lastSave>=(mounted?60000UL:900000UL))checkpoint();
  if(dirty||millis()-lastFrame>=100){lastFrame=now;render();}

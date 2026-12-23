@@ -39,6 +39,8 @@ struct World {
  }
  uint32_t day()const{return tick/10;}
  int count()const{int n=0;for(auto &p:people)n+=p.health>0;return n;}
+ uint32_t births()const{return nextId>=12?nextId-12:0;}
+ uint32_t deaths()const{uint32_t alive=count();return nextId>=alive?nextId-alive:0;}
  void log(uint8_t kind,uint32_t id=0){journal[events++%12]={day(),id,kind};}
  void add(int years,uint32_t parent=0){
   for(auto &p:people)if(!p.health){

@@ -51,14 +51,36 @@ void startNetwork(){
   advertise();nextScan=millis()+3000;
  }
 }
+#include "fields.h"
+#include "portal.h"
+void menuButton(int x,int y,int width,String title){
+ st.fillRoundRect(x,y,width,36,6,blue);
+ label(x+(width-int(title.length())*12)/2,y+10,title,mint);
+}
 void networkPanel(){
- label(12,31,"First contact",mint);
- label(12,59,!cfg.ssid[0]?"Wi-Fi off":WiFi.status()==WL_CONNECTED?"Wi-Fi online":"Wi-Fi waiting");
- label(12,85,"Upload "+reportStatus,grey,1);
- label(12,103,String("BLE ")+(advertising?"broadcast":cfg.ble?"waiting":"off")+"   Worlds "+String(w.met),white,1);
- if(w.met)label(12,122,"Latest #"+String(w.peers[w.met-1],HEX),mint,1);
- label(12,142,"Knowledge: "+String(w.ideas&1?"Harvest ":"")+(w.ideas&2?"Timber":""),grey,1);
- label(12,164,"USB setup   /   Tap for System",grey,1);
+ label(10,31,"Network",mint);
+ label(10,57,!cfg.ssid[0]?"Wi-Fi off":WiFi.status()==WL_CONNECTED?"Wi-Fi online":"Wi-Fi waiting");
+ label(10,81,"Upload "+reportStatus+"   Met "+String(w.met),grey,1);
+ label(10,96,String("BLE ")+(advertising?"broadcast":cfg.ble?"waiting":"off")+"   Skills: "+(w.ideas&1?"Harvest ":"")+(w.ideas&2?"Timber":""),white,1);
+ if(w.met)label(10,111,"Last contact #"+String(w.peers[w.met-1],HEX),grey,1);
+ menuButton(8,126,304,"Wi-Fi phone setup");
+ menuButton(8,171,147,cfg.ble?"BLE off?":"BLE on?");
+ menuButton(164,171,148,"Forget WiFi");
+}
+void confirmPanel(){
+ label(10,40,screen==6?(cfg.ble?"Disable BLE?":"Enable BLE?"):"Forget Wi-Fi?",mint);
+ label(10,79,screen==7?"Clears Wi-Fi and Observatory credentials.":cfg.ble?"Nearby encounters will stop.":"Shares world ID, age, population and skills.",white,1);
+ label(10,105,"Your world will save and restart.",grey,1);
+ menuButton(8,162,147,"Cancel");menuButton(164,162,148,"Confirm");
+}
+void changeRadio(){
+ checkpoint();
+ if(!havePrefs||!saveOK||!canWrite){reportStatus="Save failed";screen=5;return;}
+ RadioSettings c=cfg;c.world=w.seed;
+ if(screen==6)c.ble=!cfg.ble;
+ else{c=RadioSettings{};c.world=w.seed;c.ble=cfg.ble;}
+ if(prefs.putBytes("net",&c,sizeof c)==sizeof c){ESP.restart();return;}
+ screen=5;reportStatus="Write failed";
 }
 bool decodePart(const String &arg,char *to,size_t cap){
  if(arg.length()%2||arg.length()/2>=cap)return false;
@@ -111,7 +133,7 @@ void serviceNetwork(){
  nextPost=now+60000;
  if(ESP.getFreeHeap()<62000||ESP.getMaxAllocHeap()<22000){reportStatus="Low heap";return;}
  char payload[280];
- snprintf(payload,sizeof payload,"{\"id\":\"%08X\",\"tick\":%u,\"population\":%d,\"food\":%u,\"wood\":%u,\"huts\":%u,\"births\":%u,\"met\":%u,\"peak\":%u,\"ideas\":%u}",w.seed,w.tick,w.count(),w.food,w.wood,w.huts,w.nextId-12,w.met,w.peak,w.ideas);
+ snprintf(payload,sizeof payload,"{\"id\":\"%08X\",\"tick\":%u,\"population\":%d,\"food\":%u,\"wood\":%u,\"huts\":%u,\"births\":%u,\"met\":%u,\"peak\":%u,\"ideas\":%u}",w.seed,w.tick,w.count(),w.food,w.wood,w.huts,w.births(),w.met,w.peak,w.ideas);
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(6);
  HTTPClient http;http.setTimeout(5000);http.setConnectTimeout(4500);
  if(!http.begin(tls,String("https://")+cfg.host+"/api/report")){reportStatus="URL error";return;}
