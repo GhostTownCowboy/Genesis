@@ -1,9 +1,14 @@
-# Genesis v0.3.2 · The Observatory
+# Genesis v0.3.3 · Touchscreen setup
 
-This OTA hotfix retains five-minute SD checkpoints. Devices running v0.3.0 or v0.3.1 still use the old downloader until installation succeeds. If already on signed v0.3.0, keep v0.3.1 published and install the new factory image over USB after backing up SD saves. Restore Wi-Fi and publish v0.3.2 to confirm Up to date. Test the new downloader on a later signed version. Factory flashing resets Wi-Fi, calibration and device credentials. See the Observatory recovery instructions for lost reporting keys. The optional tools/check-release.html checks downloaded release files locally.
+## Upgrade from signed v0.3.2
+
+Keep your original GENESIS_SIGNING_KEY and use the same public repository. Copy this source into the checkout including .github. Push and wait for a successful build. Download the Genesis-v0.3.3-OTA artifact. Publish its two extracted files, genesis.meta and genesis-ota.bin, together on the stable v0.3.3 release marked latest. The repaired downloader on v0.3.2 can update directly to v0.3.3.
+
+Back up the SD card before testing. On the CYD hold BOOT for about two seconds and verify SD OK. With power and the card connected, tap System → Updates → Check → Install. Confirm your original world ID, version, Wi-Fi and SD after reboot. Existing worlds skip onboarding. Factory flashing clears network credentials and calibration. Reserve the factory artifact for first installs or recovery.
+
 Source release candidate for ESP32-2432S028 dual USB, ST7789 Normal, 4 MiB flash and FAT32 microSD. The firmware and optional Docker service live in the same repo. Nothing requires reporting to play. This version keeps the v0.2.1 save layout, caps new logging around eight wood per resident and lets berry patches return in overgrown woodland. Existing lumber stays available for construction.
 
-## Before the first push
+## First-time signing setup only
 
 Use a public GitHub repo for the release feed. Extract this directory into the existing GitHub Desktop checkout including dotfiles. Keep the existing .git directory. Do not place private keys, saves or your .env inside the committed files.
 
@@ -19,14 +24,14 @@ cat signing.pem
 
 Copy the entire PEM including both boundary lines into the Genesis repo under Settings → Secrets and variables → Actions → New repository secret. Name it **GENESIS_SIGNING_KEY**. Keep write access and workflow changes restricted to trusted maintainers. Clear the terminal and clipboard afterward. Every signed build embeds the corresponding public key. Changing or losing the private key requires another USB installation for existing devices unless a key transition is arranged first.
 
-Commit summary — Genesis v0.3.2 Recover interrupted OTA transfers
+Commit summary — Genesis v0.3.3 Add on-device Wi-Fi and Observatory setup
 
-Push and open the successful Actions run. Verify BOTH Genesis-v0.3.2-FlashDock and Genesis-v0.3.2-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
+Push and open the successful Actions run. Verify BOTH Genesis-v0.3.3-FlashDock and Genesis-v0.3.3-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
 
-## Upgrade Oakhollow first
+## USB installation from older single-slot versions
 
 1. On v0.2.1, v0.2.0 or v0.1.0 hold BOOT two seconds. Confirm SD OK, note world ID, date and population. If it says FLASH, stop here. The merged image erases internal settings and there is no v1 flash-only migration. Power down, remove card and copy GEN02A.SAV, GEN02B.SAV, older GEN01 files and the CSV archive (whichever exist) to a PC. Keep private. Do not format.
-2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.3.2-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.3.2-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
+2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.3.3-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.3.3-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
 3. Disconnect power after installation. Insert the original SD and reboot. Recalibrate with three separate taps. Check System for the original seed and SD OK. The first mount without GEN02 saves imports the highest valid v1 SD save. It keeps v1 files untouched, uses GEN02A.SAV and GEN02B.SAV, and adds the new counters from zero. Peak starts at migration population. If there is a save error, stop and retain both generations. To roll back, flash the previous image with the card removed, then return the card while powered off. v1 cannot read post-upgrade progress.
 4. Save again and reset. Check the same ID and residents. Flash-only fallback creates a separate world. It never merges with SD. Internal settings must be provisioned again after factory flashing.
 
@@ -38,10 +43,20 @@ Map uses revised shoreline, mountain, tree and cottage tiles. Log holds twelve e
 
 SD autosave every five real minutes while running. Flash-only every 15 minutes. The CSV archive G<seed>.CSV appends event number, zero-based day, event code, subject ID, population, food and wood at logging. Codes 0–7 are founding, shelter, birth, death, shortage, recovery, encounter and learning. Subject is decimal, including foreign seeds (hex on screen). Import can retain only the last 12 existing notes. The archive is best effort. A reset between event logging and checkpoint can repeat numbers. No import of unrecorded events.
 
-## Phone and touchscreen setup
+## On-device setup
+
+A newly created SD world offers Connect to Wi-Fi or Continue offline after touchscreen calibration. Existing saves go directly to the map. Setup dialogs pause the simulation and return to the map after five idle minutes. BOOT backs out. The map shows connection bars, a B for BLE and an exclamation point for available updates. Mint indicates connected or broadcasting. Amber indicates waiting.
+
+1. Open System → Network → Choose WiFi. Scan the 2.4 GHz list, page through results or select Manual for hidden networks. A less negative dBm value means a stronger signal.
+2. Tap the password field. Use Caps, #+=, Space and Del. Show reveals only the current entry. Tap Done, then Test. Open networks can use a blank password. The keyboard handles printable ASCII. For other characters use the phone form. Saved passwords are never prefilled in this editor.
+3. Wait for a local address, then Save to checkpoint and restart. A successful test verifies local Wi-Fi and DHCP. Cancel restores the previous connection. Turn off retains credentials and leaves BLE independent.
+4. Under Observatory set the keeper name (up to 24 ASCII letters, digits, spaces or underscores) and hostname. Tap Clear to replace the hostname. Test checks the public HTTPS stats response without publishing. Enable Publish and Save to report. Upload OK on the Network page confirms acceptance. Changing host replaces the previous device key. Disabling publication keeps the existing key and public history.
+5. BLE controls remain on Network. Advanced contains Phone setup and Forget Wi-Fi. Forget clears both Wi-Fi and Observatory credentials. Settings are stored unencrypted in device NVS.
+
+## Optional phone setup
 
 - Tap System → Network. BLE on? or BLE off? opens confirmation. This works offline and saves before restarting. Forget WiFi removes both Wi-Fi and Observatory details, retaining BLE.
-- Tap Wi-Fi phone setup. The world saves and pauses. Connect your phone to Genesis-XXXX using the one-time key shown on the CYD. Stay connected without internet. Type http://192.168.4.1 in the phone browser. This is a local HTTP form on the temporary protected hotspot, not a captive portal. Keep the key private.
+- Tap System → Network → Advanced → Phone setup. The world saves and pauses. Connect your phone to Genesis-XXXX using the one-time key shown on the CYD. Stay connected without internet. Type http://192.168.4.1 in the phone browser. This is a local HTTP form on the temporary protected hotspot, not a captive portal. Keep the key private.
 - Enter the exact 2.4 GHz name and password. Set the nearby encounters checkbox. For public reporting, expand Public Observatory, tick Publish, enter an optional public display name and confirm the hostname. Leave the device key blank for automatic setup. Clearing Publish pauses reports. Save to restart, then check System → Network. The board validates the form but does not test login before saving. Reopen setup if the connection stays on waiting. Wireless settings live in unencrypted NVS, not the world save.
 - BOOT cancels. Setup times out in five minutes and restarts with prior settings. Factory installs require reconfiguration. USB remains optional.
 
@@ -55,9 +70,9 @@ Close the FlashDock connection, save first and leave the powered board connected
 
 ## Publishing updates
 
-On GitHub, extract the OTA artifact. Create a stable release from that exact commit tagged v0.3.2. Upload **genesis.meta** and **genesis-ota.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
+On GitHub, extract the OTA artifact. Create a stable release from that exact commit tagged v0.3.3. Upload **genesis.meta** and **genesis-ota.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
 
-For subsequent versions increase both VERSION and BUILD in release.py (for example 0.3.3 and 303). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
+For subsequent versions increase both VERSION and BUILD in release.py (for example 0.3.4 and 304). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
 
 The metadata contains a board tag, build, size, version and SHA-256 digest signed with RSA-2048. Only a newer, verified application can be selected by the updater. The inactive partition is written after verifying an SD checkpoint. The new application attempts to restore the same SD world before continuing. A trial that reaches the startup guard but fails the save check, or restarts before completing that check, attempts to select the prior slot. This is application-level recovery. It cannot handle every early crash, a missing guard in a future version or faults after the trial clears. Keep FlashDock and a known working factory image available. Hardware secure boot is not enabled. Future releases must preserve the trial check and a compatible save reader.
 
@@ -74,7 +89,7 @@ curl -fsS http://127.0.0.1:8097/stats.json
 
 The example enables public registration for up to 500 worlds. With no .env file registration defaults closed. Set OPEN_REGISTRATION=false and rerun docker compose up -d after enrolling your own devices to close enrollment. Existing registered devices can still report. Old GENESIS_KEYS entries are optional preauthorized enrollment keys. The first accepted key claims an ID. Self-reported statistics, world IDs and nicknames are unverified. A public operator should expect spam and false submissions. Anyone who knows an unregistered ID can claim it first. Register your own saved worlds before advertising the service.
 
-Route observatory.idchq.com (editable in phone setup) via pfSense HAProxy to HTTP 192.168.1.99 port 8097. Use HTTPS on the frontend with a valid chain trusted by src/roots.h. If using Cloudflare proxying, verify the edge certificate chain is trusted by the board. Keep the Docker port private and restrict access to the proxy and trusted LAN. Keep FlashDock on its LAN listener. Before public exposure, enforce connection and request limits at the edge, cap POST bodies to 768 bytes, allow POST only on /api/report and exempt this machine endpoint from browser challenges. Never log Authorization headers. The built-in HTTP server is intended for small groups behind a reverse proxy. Use a production service stack for substantial public traffic.
+Route observatory.idchq.com (editable on the CYD or phone) via pfSense HAProxy to HTTP 192.168.1.99 port 8097. Use HTTPS on the frontend with a valid chain trusted by src/roots.h. If using Cloudflare proxying, verify the edge certificate chain is trusted by the board. Keep the Docker port private and restrict access to the proxy and trusted LAN. Keep FlashDock on its LAN listener. Before public exposure, enforce connection and request limits at the edge, cap POST bodies to 768 bytes, allow POST only on /api/report and exempt this machine endpoint from browser challenges. Never log Authorization headers. The built-in HTTP server is intended for small groups behind a reverse proxy. Use a production service stack for substantial public traffic.
 
 Open the HTTPS dashboard. Current reports appear after a successful POST, then normally every 15 minutes. Network → Upload OK confirms acceptance. 403 indicates closed enrollment, 409 a different key or older checkpoint, 503 a full registry. Negative codes can indicate network or TLS errors. Check the clock and DNS. The board keeps its reporting secret in NVS. A factory reflash, changing reporting hosts or forgetting Wi-Fi can lose access.
 

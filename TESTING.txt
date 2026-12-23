@@ -1,6 +1,16 @@
-Genesis v0.3.2 release candidate
+Genesis v0.3.3 release candidate
+
+Touchscreen acceptance checks for the CYD
+- On an existing world verify that onboarding is skipped and Wi-Fi reconnects.
+- On a new SD world try offline startup and, separately, connect after calibration.
+- Check scan paging, manual names, punctuation, Caps and password masking.
+- Fail a join, retry, cancel and confirm the previous connection returns.
+- Test the Observatory before opting in. Confirm Upload OK only after sharing.
+- Turn Wi-Fi off and on. Confirm BLE stays as configured and the world ID survives.
 
 Verified in the development workspace
+- Native keyboard coverage of all printable ASCII and hostname character rules.
+- Mocked touch, Wi-Fi and storage exercising production setup handlers, cancelled and failed joins, blocked saves, successful joins, public endpoint checks and key retention.
 - OTA stream test with partial reads, interruption at 347811 bytes, range resume, full retry, write error and timer wrap. The actual HTTPS and flash paths require hardware testing.
 - Native C++ world, legacy save migration and setup field checks.
 - Eight 10-year fresh starts finished with 28 to 38 residents.

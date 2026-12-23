@@ -9,6 +9,7 @@ struct RadioSettings {
  char ssid[33],pass[64],host[97],token[65];
  uint32_t world;uint8_t ble;
 } cfg={};
+bool wifiOff=false;
 String keeper;
 String reportStatus="Disabled";
 QueueHandle_t inbox=nullptr;
@@ -39,7 +40,8 @@ void startNetwork(){
  if(!havePrefs||!canWrite||!saveOK||prefs.getBytesLength("net")!=sizeof cfg)return;
  if(prefs.getBytes("net",&cfg,sizeof cfg)!=sizeof cfg||cfg.world!=w.seed){cfg=RadioSettings{};return;}
  keeper=prefs.getString("keeper","");
- if(cfg.ssid[0]){
+ wifiOff=prefs.getUInt("wifiOff",0)==w.seed&&w.seed!=0;
+ if(cfg.ssid[0]&&!wifiOff){
   WiFi.persistent(false);WiFi.mode(WIFI_STA);WiFi.setAutoReconnect(true);
   WiFi.begin(cfg.ssid,cfg.pass);configTime(0,0,"pool.ntp.org","time.cloudflare.com");
   if(cfg.host[0])reportStatus="Waiting";
@@ -60,15 +62,16 @@ void menuButton(int x,int y,int width,String title){
 }
 #include "portal.h"
 #include "ota.h"
+#include "device_setup.h"
 void networkPanel(){
- label(10,31,"Network",mint);
- label(10,57,!cfg.ssid[0]?"Wi-Fi off":WiFi.status()==WL_CONNECTED?"Wi-Fi online":"Wi-Fi waiting");
- label(10,81,"Upload "+reportStatus+"   Met "+String(w.met),grey,1);
- label(10,96,String("BLE ")+(advertising?"broadcast":cfg.ble?"waiting":"off")+"   Skills: "+(w.ideas&1?"Harvest ":"")+(w.ideas&2?"Timber":""),white,1);
- if(w.met)label(10,111,"Last contact #"+String(w.peers[w.met-1],HEX),grey,1);
- menuButton(8,126,304,"Wi-Fi phone setup");
- menuButton(8,171,147,cfg.ble?"BLE off?":"BLE on?");
- menuButton(164,171,148,"Forget WiFi");
+ bool online=WiFi.status()==WL_CONNECTED;
+ label(8,29,online?"Wi-Fi online":wifiOff||!cfg.ssid[0]?"Wi-Fi off":"Wi-Fi waiting",mint);
+ if(online)label(223,33,String(WiFi.RSSI())+" dBm",white,1);
+ label(8,53,cfg.ssid[0]?String(cfg.ssid):String("Choose Wi-Fi to get started"),white,1);
+ label(8,68,"Upload "+reportStatus+"  /  Met "+String(w.met)+(w.met?"  Last #"+String(w.peers[w.met-1],HEX):String("")),grey,1);
+ menuButton(6,86,150,"Choose WiFi");menuButton(163,86,151,wifiOff||!cfg.ssid[0]?"Turn on":"Turn off");
+ menuButton(6,129,308,"Observatory");
+ menuButton(6,172,150,cfg.ble?"BLE off?":"BLE on?");menuButton(163,172,151,"Advanced");
 }
 void confirmPanel(){
  label(10,40,screen==6?(cfg.ble?"Disable BLE?":"Enable BLE?"):"Forget Wi-Fi?",mint);
@@ -82,7 +85,7 @@ void changeRadio(){
  RadioSettings c=cfg;c.world=w.seed;
  if(screen==6)c.ble=!cfg.ble;
  else{c=RadioSettings{};c.world=w.seed;c.ble=cfg.ble;}
- if(prefs.putBytes("net",&c,sizeof c)==sizeof c){if(screen==7){prefs.remove("keeper");prefs.remove("lastHost");}ESP.restart();return;}
+ if(prefs.putBytes("net",&c,sizeof c)==sizeof c){if(screen==7){prefs.remove("keeper");prefs.remove("lastHost");prefs.remove("wifiOff");}ESP.restart();return;}
  screen=5;reportStatus="Write failed";
 }
 bool decodePart(const String &arg,char *to,size_t cap){
@@ -109,7 +112,8 @@ bool configure(String line){
  if(c.host[0]&&(!c.ssid[0]||strlen(c.token)!=64))return false;
  if(c.pass[0]&&strlen(c.pass)<8)return false;
  checkpoint();
- return saveOK&&prefs.putBytes("net",&c,sizeof c)==sizeof c;
+ if(!saveOK||prefs.putBytes("net",&c,sizeof c)!=sizeof c)return false;
+ prefs.remove("wifiOff");return true;
 }
 void serviceNetwork(){
  static String line;

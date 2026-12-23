@@ -1,8 +1,8 @@
 """Generate build constants and sign the OTA metadata using OpenSSL."""
 import os,re,subprocess,struct,hashlib,sys
 from pathlib import Path
-VERSION='0.3.2'
-BUILD=302
+VERSION='0.3.3'
+BUILD=303
 def openssl(args,data):
     return subprocess.check_output(['openssl']+args,input=data)
 def prepare(key):

@@ -69,6 +69,7 @@ void portalSave(){
  if(nick.length()){if(prefs.putString("keeper",nick)!=nick.length()){portalReply(500,"Write failed");return;}}
  else prefs.remove("keeper");
  if(prefs.putBytes("net",&c,sizeof c)!=sizeof c){portalReply(500,"Storage error. Settings could not be saved.");return;}
+ prefs.remove("wifiOff");
  portalReply(200,"<meta name=viewport content='width=device-width,initial-scale=1'><h2>Settings saved</h2>Genesis is restarting. Rejoin your usual network and check System &gt; Network on the board.");
  delay(900);ESP.restart();
 }

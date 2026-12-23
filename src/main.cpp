@@ -10,7 +10,7 @@ Adafruit_GFX *lcd;
 Preferences prefs;
 constexpr int BL=21, LEDS[]={4,16,17}, CS=33, CLK=25, DIN=32, DOUT=39;
 constexpr uint16_t bg=0x08e4, mint=0x5718, white=0xffff, grey=0xad97, blue=0x19cb;
-bool mounted=false;
+bool mounted=false,newWorld=false;
 unsigned long last=0, downAt=0;
 void label(int x,int y,String s,uint16_t c=white,int size=2){
  lcd->setTextSize(size);lcd->setTextColor(c);lcd->setCursor(x,y);lcd->print(s);
@@ -142,12 +142,13 @@ void loadWorld(){
  }else if(active<0){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
+  newWorld=!existing&&mounted&&havePrefs;
   live.magic=0x474e0200;w.start(esp_random());checkpoint();
  }else {saveOK=true;archived=w.events;}
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.3.2 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.3.3 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String citizenName(const Person &p){
  const char* a[]={"El","Ta","Or","Syl","Ro","Ca","Fen","Li","Me","Da","I","Sa"};
@@ -210,7 +211,13 @@ void render(){
   st.fillRect(0,0,320,24,bg);
   label(5,4,worldName,mint);
   label(134,8,"Y"+String(w.day()/360+1)+" D"+String(w.day()%360+1)+" "+seasons[(w.day()/90)%4],white,1);
-  label(239,8,saveText(),saveOK?mint:0xfba6,1);
+  label(236,8,saveText(),saveOK?mint:0xfba6,1);
+  if(screen==0){
+   uint16_t wc=WiFi.status()==WL_CONNECTED?mint:cfg.ssid[0]&&!wifiOff?0xff92:blue;
+   for(int k=0;k<3;k++)st.fillRect(289+3*k,14-3*k,2,3+3*k,wc);
+   label(300,8,"B",advertising?mint:cfg.ble?0xff92:blue,1);
+   if(offered)label(311,8,"!",0xff92,1);
+  }
   if(screen==0){
    st.fillRect(0,200,320,40,bg);
    label(6,205,pop?"People "+String(pop)+"   Food "+String(w.food)+"   Wood "+String(w.wood)+"   Huts "+String(w.huts):String("Civilization extinct"),white,1);
@@ -242,7 +249,7 @@ void render(){
     }
    }
    if(screen==3){
-    label(10,31,"Genesis 0.3.2",mint);
+    label(10,31,"Genesis 0.3.3",mint);
     menuButton(181,26,131,offered?"Update!":"Updates");
     label(10,61,"World "+String(w.seed,HEX));
     label(10,86,"Save #"+String(live.serial)+"  "+saveText(),saveOK?mint:0xfba6);
@@ -310,8 +317,10 @@ void tap(Point q){
  else if(screen==3&&q.y>=172)screen=q.x<160?4:5;
  else if(screen==4)screen=3;
  else if(screen==5){
-  if(q.y>=126&&q.y<=162)openPortal();
-  else if(q.y>=170&&q.y<210)screen=q.x<160?6:7;
+  if(q.y>=86&&q.y<122){
+   if(q.x<160||!cfg.ssid[0])panel::scan();else panel::go(panel::Power);
+  }else if(q.y>=129&&q.y<165)panel::showObs();
+  else if(q.y>=172&&q.y<208){if(q.x<160)screen=6;else panel::go(panel::Advanced);}
  }else if(screen>=6&&q.y>=162&&q.y<=198){
   if(q.x<160)screen=5;else changeRadio();
  }
@@ -330,6 +339,7 @@ void setup(){
  loadWorld();
  checkTrial(true);
  startNetwork();
+ if(newWorld&&saveOK&&!cfg.ssid[0])screen=panel::Welcome;
  calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
  if(!digitalRead(0))calibrated=false;
  if(!calibrated){st.fillScreen(bg);label(10,8,"Touch setup",mint);target();label(14,213,"BOOT skips touch setup",grey,1);}
@@ -337,15 +347,42 @@ void setup(){
 }
 void loop(){
  if(inPortal){portalLoop();return;}
+ static uint32_t touched=0;
+ if(panel::active()&&calibrated){
+  static bool locked=true;
+  static uint32_t released=0;
+  static bool pressedBoot=false;
+  static uint32_t interaction=0;
+  if(!interaction)interaction=millis();
+  if(millis()-interaction>=300000UL){
+   if(screen==panel::Networks)panel::endScan();
+   panel::leave();screen=0;lastTick=millis();interaction=0;
+   locked=true;released=0;pressedBoot=false;return;
+  }
+  panel::pollJoin();
+  if(dirty)panel::draw();
+  Point raw;
+  if(!digitalRead(0))pressedBoot=true;
+  else if(pressedBoot){pressedBoot=false;panel::back();locked=true;released=0;}
+  else if(touch(raw)){
+   released=0;
+   if(!locked){interaction=millis();locked=true;panel::tapHere(mapPoint(raw));}
+  }else{
+   if(!released)released=millis();
+   if(millis()-released>=65)locked=false;
+  }
+  if(!panel::active()){interaction=0;locked=true;released=0;dirty=true;touched=lastTick=millis();}
+  delay(8);return;
+ }
  serviceNetwork();archiveLog();
- if(updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
+ if(!wifiOff&&updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
  delay(8);uint32_t now=millis();
- static bool skip=false;static uint32_t touched=0;
+ static bool skip=false;
  if(!digitalRead(0)){if(!downAt)downAt=now;return;}
  if(downAt){
   uint32_t duration=now-downAt;downAt=0;
   if(duration>=35){
-   if(!calibrated&&!skip)skip=true;
+   if(!calibrated&&!skip){skip=true;screen=0;}
    else if(duration>=4000){calibrated=false;skip=false;stage=0;st.fillScreen(bg);target();return;}
    else if(duration>=1300){rate=0;checkpoint();screen=3;}
    else screen=(screen+1)%4;
@@ -369,6 +406,7 @@ void loop(){
   }
  }
  if(!calibrated&&!skip)return;
+ if(panel::active())return;
  if(inPortal)return;
  now=millis();if(rate&&now-lastTick>=1000u/rate){lastTick=now;w.step();}
  if(rate&&canWrite&&millis()-lastSave>=(mounted?300000UL:900000UL))checkpoint();
