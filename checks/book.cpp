@@ -19,7 +19,15 @@ int main(){
  w.visit(94,3,8191,6);for(int k=6;k<=44;k++)w.log(k,k==8?2:12);
  for(int j=0;j<14;j++){
   assert(bookPage==j);chronicle();
-  if(j==2)for(int k=0;k<8;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k);chronicle();}
+  if(j==1){
+   bookPage=2;for(int i=13;i<100;i++)w.unlock(i);
+   for(int f=0;f<10;f++){
+    for(int k=0;k<10;k++){turnBook({30+160*(k%2),55+18*(k/2)});assert(storyChoice==order7[f*10+k]);chronicle();}
+    turnBook({280,190});
+   }
+   turnBook({10,37});assert(bookPage==16);chronicle();turnBook({141,190});assert(bookPage==17);chronicle();
+   bookPage=1;j++;
+  }
   if(j==7)for(int k=0;k<4;k++){turnBook({30+160*(k%2),55+20*(k/2)});assert(storyChoice==k+8);chronicle();}
   turnBook({270,190});
  }

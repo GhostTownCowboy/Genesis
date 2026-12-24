@@ -1,4 +1,4 @@
-Genesis v0.6.0 release candidate
+Genesis v0.7.0 release candidate
 
 Touchscreen acceptance checks for the CYD
 - On an existing world verify that onboarding is skipped and Wi-Fi reconnects.
@@ -8,18 +8,22 @@ Touchscreen acceptance checks for the CYD
 - Test the Observatory before opting in. Confirm Upload OK only after sharing.
 - Turn Wi-Fi off and on. Confirm BLE stays as configured and the world ID survives.
 
+Progress
+- Use a full backup of a v0.6.0 card. Compare world ID, kin, memorials, visitor gifts and the original discoveries. Verify GEN06A/B after two saves. Keep the GEN05 files.
+- At the next 30-day review check growth, trades, Town, all ten research fields and public reporting. Check map responsiveness at 1x, 6x and 24x with BLE and Wi-Fi enabled. Use Diagnostics to compare available heap before and after network activity.
+- On a second distinct board try a new encounter, a repeat encounter, reboot persistence and reporting. One teaching slot per visitor. Advanced topics require the prerequisite.
+- Host suite includes checks/upgrade7.cpp and test_progress.py. Optional long run and route regression test
+  g++ -O3 -std=c++11 checks/progress.cpp -o /tmp/progress && /tmp/progress
+
 Generations
 - Use a copy of a v0.5.1 card. Record world ID, day, population, discoveries and champion. Confirm the same world after two saves and a reboot, with GEN04 untouched. Never erase a newer generation to force migration.
 - Check People → Tree, family switching, census, both journal indexes and the empty memorial page. After a death, tap the stones and check F<seed>.CSV after the next checkpoint. Confirm upload and the public profile.
-- Host tests cover v0.5.1 migration at year 20, corrupt snapshot rejection, inheritance, child links, simulated short writes and 150 archive entries. A longer test used g++ -O3 -std=c++11 -DlimitForTest=3528000 checks/generations.cpp -o /tmp/generations && /tmp/generations. It reached year 1001 with 49 living, 610 recorded deaths and 34 generations.
-- The 4360-byte host snapshot is below the new 4608-byte simulation budget. Verify actual flash usage and BLE plus Wi-Fi heap on hardware.
 
 Workspace validation
 - Synthetic v0.4 save with an active expedition, first visitor, repeated contact, capacity and prerequisite checks. 120 voyages with mid-trip save checks. No physical SD was used.
 - Mock installer checks cover manifest offset, checksum mismatch and unsupported browsers. Factory catalog tests use fixture bytes. Verify actual USB installation separately.
 - Previous v0.3.5 simulation created a synthetic world with the founding seed. Migration compared the entire base world byte for byte, verified the extended checksum and rejected corruption. No actual SD contents were accessed.
 - Host-side drawing checks for fourteen Log pages and twelve selectable details plus Harbor.
-- Eight century runs beginning with 4,363 wood. Seven ended at 50 citizens and one at 49.
 - API checks with and without extended stats, malformed event rejection, dashboard profile, GitHub links, optional paid-link disclosure and invalid URL handling.
 - Native simulation, setup, keypad, legacy migration, interrupted OTA stream and packaging tests.
 - GitHub Actions must still verify the ESP32 target build and flash size. Test the device on a backed-up card. Live HTTPS, UI layout and Docker deployment require real-world confirmation.
@@ -31,3 +35,9 @@ Requires validation
 - Confirm Wi-Fi and NTP. Check Upload OK. Test BLE separately and then with reporting.
 - Publish the baseline signed files. Check Up to date. Use a spare board and test version bump for a full install and interrupted download. Keep power connected during flash writes.
 - Verify the same SD ID after OTA, Wi-Fi retained and an unchanged entry on the dashboard. Test the trial guard on a spare before relying on it. Never test an intentional failure against your only world.
+
+v0.7.0 host observations
+- Nine offline simulations reached 310 years each. Counts at the end of years 10, 25, 50, 100, 200 and 300 ranged from 6–7, 15–17, 28–32, 48–55, 73–80 and 90–92 discoveries. These are observations, not deadlines.
+- With seed 509EE113 from a fresh start, the same checkpoints gave 7, 16, 32, 55, 78 and 92. A different starting save will produce a different history.
+- The route check walks home from each reachable tile in all nine worlds. The full host snapshot uses 9,008 bytes. The flash-only packed form uses 4,508 bytes.
+- The simulated year-35 v0.6.0 migration compared the entire old world after packing the expanded arrays back to their original positions. It also tested corrupted input, expanded growth, a gifted specialty and a compact-save round trip.

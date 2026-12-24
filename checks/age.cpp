@@ -4,6 +4,7 @@
 #include "../src/world.h"
 #include <cassert>
 #include <cstdio>
+#include "compare.h"
 int main(){
  previous::Snapshot old={};old.magic=0x474e0200;old.serial=701;
  old.world.start(0x509EE113);
@@ -11,7 +12,7 @@ int main(){
  old.world.meet(12,3);old.world.wood=4548;old.check=previous::checksum(old);
  sim::Snapshot s={};
  assert(sim::fromV2(&old,sizeof old,s)&&sim::valid(s));
- assert(s.serial==701&&!memcmp(&old.world,&s.world,sizeof old.world));
+ assert(s.serial==701&&same7(old.world,s));
  old.check^=1;assert(!sim::fromV2(&old,sizeof old,s));
  auto &a=s.world;printf("Oakhollow %s, %zu bytes\n",sim::epithet(a.seed),sizeof s);
  for(int k=0;k<8;k++)printf("%d ",a.temperament(k));

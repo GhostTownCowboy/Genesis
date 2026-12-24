@@ -54,7 +54,7 @@ h2{margin:12px 0 2px;font:24px Georgia}
 <header><a href="/" class="brand">✦ GENESIS</a><nav><a href="/">Observatory</a><a href="/install" class="install">Install Genesis</a></nav></header>
 <main>
 <div class="intro">
-<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 + v0.6.0</small>
+<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.7.0</small>
 <h1>Inside Oakhollow</h1>
 <p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from a simulated world running the Genesis display code.</p>
 </div>
@@ -70,6 +70,12 @@ h2{margin:12px 0 2px;font:24px Georgia}
 </dialog>
 <script>
 const photos=[
+ ["23-Map", "Progress", "The kingdom", "Two hundred citizens share fifty homes. Look for the dock on the western shore."],
+ ["24-Town", "Progress", "The building register", "Tap the map header to see public buildings, available housing and research progress."],
+ ["25-Trades", "Progress", "A working kingdom", "There are more claims adjusters than physicians. The guild sees no problem here."],
+ ["26-Ideas", "Progress", "Bad ideas", "A dragon destroyed your hut. Please review the exclusions on page 742."],
+ ["27-Agriculture", "Progress", "From turnips to greenhouses", "Research new crops and food storage over generations."],
+ ["28-People", "Progress", "Elva Hill", "A seventh-generation priest takes a walk through the kingdom."],
  ['17-Tree','Generations','Four generations back','Fenmir can trace the family line through Oron, Daryn, Sylryn and Rora.'],
  ['18-Family','Generations','House Hill','Ten living family members carry the name into its sixth generation.'],
  ['19-Map','Generations','Year 115','Look south of the village for three memorial stones. Tap them to read the register.'],
@@ -123,7 +129,7 @@ function draw(choice){
   tile.append(image,heading,desc);$('grid').append(tile);
  });
 }
-for(const label of ['Screenshots','Generations','Village','People','Stories','Journal','Slides']){
+for(const label of ['Screenshots','Progress','Generations','Village','People','Stories','Journal','Slides']){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>draw(label);document.querySelector('.filters').append(b);
 }
 $('close').onclick=()=>dialog.close();

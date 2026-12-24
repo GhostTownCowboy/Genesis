@@ -9,6 +9,7 @@ namespace prior {using sim::bias;}
 #include "../src/world.h"
 #include <cassert>
 #include <cstdio>
+#include "compare.h"
 int main(){
  prior::Snapshot old={};old.serial=112;old.magic=0x474e0400;
  old.world.start(0x509EE113);
@@ -16,7 +17,7 @@ int main(){
  old.check=prior::checksum(old);
  sim::Snapshot s={};assert(sim::fromV4(&old,sizeof old,s));
  auto &w=s.world;
- assert(!memcmp(&old.world,&w,sizeof old.world)&&s.serial==112&&sim::valid(s));
+ assert(same7(old.world,s)&&s.serial==112&&sim::valid(s));
  assert(w.registry.deepest>=2&&w.registry.total==0);
  printf("Synthetic Y21 # %X population %d, generation %d, %zu bytes\n",w.seed,w.count(),w.registry.deepest,sizeof s);
  old.check++;assert(!sim::fromV4(&old,sizeof old,s));

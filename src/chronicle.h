@@ -1,21 +1,7 @@
 #pragma once
-// Ten touch pages. Dates are one-based to match the map.
+// Journal dates are one-based to match the map.
 int bookPage=0;
-const char* const advances[]={"Crop rotation","The wheel","Insurance","Cartography","Lunch boxes","Recycling","The weekend","Pointy sticks","Claims adjusters","Deductibles","Fine print","Extended warranty","Sailing"};
-const char* const punchlines[]={
- "They turned the turnips. Better yields.",
- "Loggers immediately invented traffic.",
- "Disasters now require two signatures.",
- "Fewer heroes march into the same swamp.",
- "Half the rations survived the meeting.",
- "Yesterday's spear is today's shovel.",
- "Naps finally count as public policy.",
- "The blunt end is now clearly marked.",
- "Dragon damage? An act of God. Denied.",
- "You pay first. We applaud from here.",
- "Fire excluded on days ending in Y.",
- "We have been trying to reach your hut."
-};
+int branch7=0,storyChoice=-1;
 const char* const monsters[]={"Bog troll","Cave goblins","Tax dragon","Angry geese","Old ruins"};
 const char* const visitorTales[]={"Waiting for a visiting story.","They named a turnip mayor.","They chased a monster out of town.","They rebuilt after disaster.","Their guild excludes dragons.","A legend walks among them.","They sell extended hut warranties.","Their sailors charted the coast."};
 int visitorIndex=0;
@@ -26,7 +12,7 @@ String eventLine(const Note &e){
   if(e.kind==Birth||e.kind==Death)return String(base[e.kind])+" "+personById(e.id);
   return String(base[e.kind])+(e.id?" #"+String(e.id,e.kind>=Contact?HEX:DEC):String(""));
  }
- if(e.kind==Discovery)return "New: "+String(advances[e.id%13]);
+ if(e.kind==Discovery)return "New: "+String(advances[e.id%100]);
  if(e.kind==QuakeEvent)return "Quake toppled the pantry";
  if(e.kind==ForestFire)return "Wildfire burned timber";
  if(e.kind==Blizzard)return "Blizzard exhausted the village";
@@ -41,9 +27,11 @@ String eventLine(const Note &e){
  if(e.kind==Farewell)return "Farewell, "+personById(e.id);
  if(e.kind==Mentored)return "Elder taught "+personById(e.id);
  if(e.kind==Crisis)return "Midlife crisis: "+personById(e.id);
+ if(e.kind==Advance)return "New era: "+String(eras7[e.id%5]);
+ if(e.kind==Construct)return "Built: "+String(sites7[e.id%11]);
  if(e.kind==Payout)return "Life insurance paid 6 food";
  if(e.kind>=Launch){
-  const char* news[]={"Set sail for the open sea","Catch of the day: +24 food","Salvaged a wreck: +20 wood","Caught a boot. Wrong size."};
+  const char* news[]={"Set sail for the open sea","Catch of the day: fresh fish","Salvaged a wreck: +20 wood","Caught a boot. Wrong size."};
   return news[e.kind-Launch];
  }
  if(e.kind>=Ruins)return String(e.kind==Ruins?"Exploring ruins":e.kind==Relic?"Recovered a relic":"Lost in ruins");
@@ -53,9 +41,36 @@ String eventLine(const Note &e){
 constexpr int indexPage=14;
 constexpr int topics[]={0,10,11,12,4,13,1,2,3,7,8,9};
 void drawBook(){
+ if(bookPage==16||bookPage==17){
+  label(9,30,eras7[w.tech.era],mint);
+  label(164,36,String(w.count())+"/"+String(w.capacity())+" people",white,1);
+  if(bookPage==16){
+   label(10,57,"Buildings  /  "+String(w.huts)+" homes",white,1);
+   for(int i=0;i<11;i++)label(10+i%3*102,76+16*(i/3),sites7[i],w.built(i)?mint:grey,1);
+   label(10,146,"Learned "+String(w.inventions())+"/100    Research "+String(w.tech.points*100/w.cost())+"%",0xff92,1);
+   st.fillRect(10,161,298,5,blue);st.fillRect(10,161,298*w.tech.points/w.cost(),5,mint);
+  }else{
+   int roles[14]={};for(int i=0;i<limit;i++)if(w.people[i].health)roles[w.tech.craft[i]]++;
+   for(int i=0;i<14;i++){
+    int x=10+(i/7)*155,y=56+16*(i%7);
+    label(x,y,i?roles7[i-1]:"Untrained",grey,1);label(x+100,y,String(roles[i]),mint,1);
+   }
+  }
+  menuButton(6,177,94,"Index");menuButton(107,177,106,bookPage==16?"Trades":"Town");menuButton(220,177,94,"Ideas");return;
+ }
+ if(bookPage==2){
+  label(10,31,fields7[branch7],mint);
+  label(177,36,String(w.fieldLevel(branch7))+"/10    "+String(w.inventions())+"/100 total",grey,1);
+  for(int j=0;j<10;j++){
+   int i=order7[branch7*10+j],x=10+j%2*155,y=56+18*(j/2);
+   label(x,y,w.known(i)?advances[i]:w.eligible(i)?"Researchable":"Locked",i==storyChoice?0xff92:w.known(i)?mint:grey,1);
+  }
+  label(10,151,storyChoice>=0?stories7[storyChoice]:"Tap a discovery for its story. Title opens town.",0xff92,1);
+  menuButton(6,177,94,"< Field");menuButton(107,177,106,"Index");menuButton(220,177,94,"Field >");return;
+ }
  if(bookPage>=indexPage){
   const char* items[]={"Recent","Families","Census","Memorials","Tales","Customs","Traits","Discoveries","Expeditions","The guild","Visitors","Harbor"};
-  label(9,31,"World journal",mint);
+  label(9,31,"World journal",mint);label(182,35,"Town >",0xff92,1);
   label(250,35,bookPage==indexPage?"1 / 2":"2 / 2",grey,1);
   for(int i=0;i<6;i++)menuButton(6+157*(i%2),53+41*(i/2),151,items[i+6*(bookPage-indexPage)]);
   menuButton(6,177,308,bookPage==indexPage?"More topics":"Back to families");
@@ -74,15 +89,15 @@ void drawBook(){
    label(x+105,y,String(b>0?"+":"")+String(b),b<0?0xfba6:mint,1);
    st.fillRect(x,y+12,130,3,blue);st.fillRect(x+65+(b<0?b*12:0),y+12,abs(b)*12+1,3,b<0?0xfba6:mint);
   }
- }else if(bookPage==2||bookPage==7){
-  for(unsigned j=0;j<(bookPage==7?4u:8u);j++){
-   unsigned i=j+(bookPage==7?8:0);
+ }else if(bookPage==7){
+  for(unsigned j=0;j<4;j++){
+   unsigned i=j+8;
    int x=10+155*(i%2),y=55+20*(j/2);
    label(x,y,w.known(i)?advances[i]:"Undiscovered",w.known(i)?mint:grey,1);
   }
   label(10,139,"Tap a discovery to read its story",grey,1);
-  label(10,157,String(w.inventions())+" of 13 learned",white,1);
-  if(bookPage==7)label(10,106,"Insurance unlocks this branch in order.",grey,1);
+  label(10,157,String(w.inventions())+" of 100 learned",white,1);
+  label(10,106,"Insurance unlocks this branch in order.",grey,1);
  }else if(bookPage==9){
   label(10,58,w.known(12)?"Sailing":"Undiscovered",white);
   if(w.known(12)){
@@ -123,17 +138,34 @@ void drawBook(){
  }
  menuButton(6,177,94,"Prev");menuButton(107,177,106,"Index");menuButton(220,177,94,"Next");
 }
-int storyChoice=-1;
+
 void chronicle(){
  drawBook();
- if((bookPage==2||bookPage==7)&&storyChoice>=0&&w.known(storyChoice)){
+ if(bookPage==7&&storyChoice>=8&&storyChoice<12&&w.known(storyChoice)){
   st.fillRect(0,132,320,43,bg);
-  label(10,135,punchlines[storyChoice],0xff92,1);
-  const char* effects[]={"Occasional bonus food","Occasional bonus wood","Smaller losses. Costs 2 food/hut in good years.","Better expedition odds","Lower food cost","Lower timber cost","Recover energy faster","Better expedition odds","Reduces disaster losses","Reduces disaster losses again","Extra wildfire protection","Victories uncover new ideas"};
+  label(10,135,stories7[storyChoice],0xff92,1);
+  const char* effects[]={"Occasional bonus food","Occasional bonus wood","Smaller losses. Costs 2 food/hut in good years.","Better expedition odds","Lower food cost","Lower timber cost","Recover energy faster","Better expedition odds","Reduces disaster losses","Reduces disaster losses again","Extra wildfire protection","Victories help fund research"};
   label(10,154,effects[storyChoice],mint,1);
  }
 }
 void turnBook(Point p){
+ if(bookPage==16||bookPage==17){
+  if(p.y>=175){bookPage=p.x<104?indexPage:p.x<216?33-bookPage:2;storyChoice=-1;}
+  return;
+ }
+ if(bookPage==2){
+  storyChoice=-1;
+  if(p.y<51)bookPage=16;
+  else if(p.y>=175){
+   if(p.x>=104&&p.x<216)bookPage=indexPage;
+   else branch7=(branch7+(p.x<104?9:1))%10;
+  }else if(p.y<141){
+   int i=order7[branch7*10+2*((p.y-51)/18)+(p.x>=160)];
+   if(w.known(i))storyChoice=i;
+  }
+  return;
+ }
+ if(bookPage>=indexPage&&p.y<53&&p.x>=166){bookPage=16;return;}
  if(bookPage>=indexPage){
   if(p.y>=177){bookPage=bookPage==indexPage?indexPage+1:indexPage;return;}
   if(p.y>=53&&p.y<176&&(p.y-53)%41<36){
@@ -143,7 +175,7 @@ void turnBook(Point p){
   return;
  }
  if(p.y>=175){
-  bookPage=p.x<104?(bookPage+13)%14:p.x<216?indexPage:(bookPage+1)%14;
+  bookPage=p.x<104?(bookPage==3?1:(bookPage+13)%14):p.x<216?indexPage:(bookPage==1?3:(bookPage+1)%14);
   storyChoice=customChoice=-1;stoneOffset=selectedHouse=0;
  }else if(bookPage==10&&p.y>=48)selectedHouse=(selectedHouse+11+(p.x<160?11:1))%12+1;
  else if(bookPage==12&&w.registry.total&&p.y>=48){
@@ -153,5 +185,5 @@ void turnBook(Point p){
   customChoice=2*((p.y-50)/26)+(p.x>=160);
  }else if(bookPage==8&&w.met)visitorIndex=(visitorIndex+1)%w.met;
  else if(bookPage==7&&p.y>=50&&p.y<90)storyChoice=8+2*((p.y-50)/20)+(p.x>=160);
- else if(bookPage==2&&p.y>=50&&p.y<130)storyChoice=2*((p.y-50)/20)+(p.x>=160);
+
 }

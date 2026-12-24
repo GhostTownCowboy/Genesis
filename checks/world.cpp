@@ -4,7 +4,7 @@
 int main(){
  using namespace sim;
  for(int i=1;i<=8;i++){
-  Snapshot s={};s.magic=0x474e0500;s.serial=1;
+  Snapshot s={};s.magic=0x474e0600;s.serial=1;
   World &w=s.world;w.start(i);
   assert(w.count()==12);
   World oak=w;assert(!oak.deaths()&&!oak.births());
@@ -18,7 +18,7 @@ int main(){
    w.step();
    if(j%100==0){
     for(auto &p:w.people)if(p.health)assert(w.open(p.pos)&&p.health<=100);
-    assert(w.count()<=50);
+    assert(w.count()<=int(w.capacity()));
    }
   }
   printf("seed %d: %d alive, %d homes, %d food, %d bytes\n",i,w.count(),w.huts,w.food,int(sizeof s));

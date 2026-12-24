@@ -4,13 +4,14 @@
 #include <string.h>
 #include <stdlib.h>
 #include "personality.h"
+#include "catalog.h"
 namespace sim {
-constexpr int W=40,H=22,N=W*H,home=11*W+20,limit=50;
+constexpr int W=40,H=22,N=W*H,home=11*W+20,limit=200;
 enum Tile:uint8_t {Sea,Grass,Tree,Berry,Rock,Hut,Camp};
 enum Job:uint8_t {Seek,Forage,Chop,Carry,Rest,Explore};
 enum Event:uint8_t {Found,Build,Birth,Death,Lean,Recovery,Contact,Learn,Discovery,QuakeEvent,ForestFire,Blizzard,
  Depart0,Depart1,Depart2,Depart3,Victory0,Victory1,Victory2,Victory3,
- Retreat0,Retreat1,Retreat2,Retreat3,Hero,Legend,Flood,Drought,Fever,Denied,Premium,WarrantyCall,Visitor,Ruins,Relic,Lost,Launch,CatchFish,Salvage,BootFish,CustomFound,Farewell,Mentored,Crisis,Payout};
+ Retreat0,Retreat1,Retreat2,Retreat3,Hero,Legend,Flood,Drought,Fever,Denied,Premium,WarrantyCall,Visitor,Ruins,Relic,Lost,Launch,CatchFish,Salvage,BootFish,CustomFound,Farewell,Mentored,Crisis,Payout,Advance,Construct};
 struct Person {
  uint32_t id,parent;
  uint16_t pos,ageDays;
@@ -47,11 +48,11 @@ struct World {
   if(landfall&&day()>=landfall){
    landfall=0;
    unsigned result=roll(10);
-   if(result<6){food=food>65511?65535:food+24;log(CatchFish);}
+   if(result<6){unsigned gain=24+professionals(3);food=food>65535-gain?65535:food+gain;log(CatchFish);}
    else if(result<9){wood=wood>65515?65535:wood+20;log(Salvage);}
    else log(BootFish);
   }
-  if(!landfall&&known(12)&&day()%30==0&&count()>=4&&wood>=24&&roll(100)<40){
+  if(!landfall&&known(12)&&day()%30==0&&count()>=4&&wood>=24&&roll(100)<40+fieldLevel(3)+unsigned(professionals(7)>0)*5){
    wood-=6;voyages++;landfall=day()+12;log(Launch);
   }
  }
@@ -72,6 +73,7 @@ struct World {
   }
  }
  #include "generations.inc"
+ #include "progress.inc"
  int trait(const Person &p)const{return lineage[&p-people].nature;}
  void meet(uint32_t other,uint8_t gifts){
   if(other==seed)return;
@@ -93,7 +95,7 @@ struct World {
   if(kind>=Contact)age.records[age.entries++%24]={day(),id,kind};}
  void add(int years,uint32_t parent=0){
   for(auto &p:people)if(!p.health){
-   xp[&p-people]={};p={};p.id=++nextId;p.parent=parent;p.ageDays=years*360;p.health=100;p.energy=90;
+   tech.craft[&p-people]=tech.practice[&p-people]=0;xp[&p-people]={};p={};p.id=++nextId;p.parent=parent;p.ageDays=years*360;p.health=100;p.energy=90;
    p.pos=home;p.skill=roll(2);assignLine(p,true);if(parent)log(Birth,p.id);return;
   }
  }
@@ -120,6 +122,12 @@ struct World {
  // All land between coast and cliffs is traversable. Breadth-first routing
  // avoids walking through water and shares a bounded scratch area.
  int route(int start,uint8_t target){
+  if(target==Camp){
+   if(start==home)return home;
+   int dx=start%W-20,dy=start/W-11;
+   if(start%W<35&&dx&&open(start+(dx>0?-1:1)))return start+(dx>0?-1:1);
+   if(!dx&&dy&&open(start+(dy>0?-W:W)))return start+(dy>0?-W:W);
+  }
   static uint16_t queue[N],first[N];
   memset(first,255,sizeof(first));int head=0,tail=1;queue[0]=start;first[start]=start;
   int rot=roll(4);
@@ -141,7 +149,7 @@ struct World {
    p.hunger+=p.hunger<98?3:0;
    if(p.hunger>=98)p.health=p.health>4?p.health-4:0;
    else if(p.hunger<50&&p.health<100)p.health++;
-   if(p.health&&p.ageDays>360*65&&roll(p.ageDays>360*100?700:5000)==0){p.health=0;remember(p,1);return;}
+   if(p.health&&p.ageDays>=360*65&&roll(1000000)<ageRisk(p,pop)){p.health=0;remember(p,1);return;}
    if(!p.health){remember(p,2);return;}
   }
   if(p.id==age.leader)return;
@@ -153,6 +161,7 @@ struct World {
     int soil=temperament(0);
     if(roll(100)<unsigned(abs(soil)*harvest))harvest+=soil<0?-1:1;
     if(known(0)&&roll(100)<12)harvest++;
+    harvest+=fieldLevel(0)/3+(tech.craft[&p-people]==1)+(pop>70?pop/24:0);
     food=food>65535-harvest?65535:food+harvest;
     if(work.food>=40)ideas|=1;
    }
@@ -162,6 +171,7 @@ struct World {
     int timber=temperament(1);
     if(roll(100)<unsigned(abs(timber)*3))total=timber<0?total-1:total+1;
     if(known(1)&&roll(100)<10)total++;
+    total+=fieldLevel(2)/3+(tech.craft[&p-people]==2);
     wood=total>65535?65535:total;
     if(work.wood>=40)ideas|=2;
    }
@@ -199,9 +209,9 @@ struct World {
   bool low=food<pop;
   for(auto &p:people)act(p,pop);
   if(wood>=12&&huts*4<pop&&tick%60==0){
-   for(int r=1;r<=5;r++){
+   for(int r=1;r<=9;r++){
     bool built=false;
-    for(int i=0;i<N;i++)if(abs(i%W-20)+abs(i/W-11)==r&&map[i]==Grass){
+    for(int i=0;i<N;i++)if(abs(i%W-20)+abs(i/W-11)==r&&map[i]==Grass&&!(i>=home+6*W-1&&i<=home+6*W+1)){
      map[i]=Hut;wood-=12;huts++;log(Build,huts);built=true;break;
     }
     if(built)break;
@@ -213,7 +223,7 @@ struct World {
     if((map[i]==Grass||(map[i]==Tree&&wood>=pop*8))&&abs(i%W-20)+abs(i/W-11)>4)
      map[i]=roll(3)==0?Tree:Berry;
    }
-   if(day()%90==0&&roll(100)<unsigned(47+temperament(8))&&pop<limit&&food>pop*3&&huts*4>=pop){
+   if(day()%(tech.era>=3?45:90)==0&&roll(100)<unsigned(47+temperament(8)+(tech.era>=2?16:0))&&unsigned(pop)<capacity()&&food>pop*3&&huts*4>=pop){
     // Pick a family, then a parent. A big household cannot monopolize
     // births simply because it occupies the first slots in the array.
     uint8_t candidates[13]={},houses[13]={};
@@ -236,9 +246,10 @@ struct World {
     }
    }
   }
-  if(tick%10==0&&count()){seasonEvents();ocean();traditions();}
+  if(tick%10==0&&count()){seasonEvents();ocean();traditions();progress();}
   if(uint32_t(count())>peak)peak=count();
   if(tick%300==0)series[samples++%24]={food,wood,uint8_t(count())};
+  if(!low&&food<pop)tech.shortages++;
   if(low!=(food<pop))log(low?Recovery:Lean);
  }
 };
@@ -249,69 +260,76 @@ inline uint32_t checksum(const Snapshot &s){
  return v;
 }
 inline bool valid(const Snapshot &s){
- if(s.magic!=0x474e0500||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ if(s.magic!=0x474e0600||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ auto &t=s.world.tech;
+ if(t.era>4||t.compact>1||t.extra[2]>>23||t.buildings>2047)return false;
+ for(auto v:t.craft)if(v>13)return false;
  if(s.world.registry.customs>63)return false;
  for(auto &l:s.world.lineage)if(l.house>12||l.nature>3)return false;
  for(auto &m:s.world.registry.recent)if(m.house>12||m.honor>2||m.nature>3)return false;
  if(s.world.met>24)return false;
- for(unsigned i=0;i<s.world.met;i++)if(s.world.story[i]>7||s.world.gift[i]>13)return false;
- for(auto &e:s.world.journal)if(e.kind>Payout)return false;
- for(auto &e:s.world.age.records)if(e.kind>Payout)return false;
+ for(unsigned i=0;i<s.world.met;i++)if(s.world.story[i]>7||s.world.gift[i]>100)return false;
+ for(auto &e:s.world.journal)if(e.kind>Construct)return false;
+ for(auto &e:s.world.age.records)if(e.kind>Construct)return false;
  if(s.world.age.quarry>4||s.world.age.discoveries>8191)return false;
  for(auto &p:s.world.people)if(p.health&&(p.pos>=N||p.job>Explore))return false;
  return true;
 }
 
-constexpr size_t v4Bytes=2900;
-static_assert(offsetof(World,lineage)==v4Bytes-12,"v4 world prefix changed");
-inline bool fromV4(const void* raw,size_t length,Snapshot& out){
- if(length!=v4Bytes)return false;
+// Old ABI offsets include the snapshot header. Expand blocks in reverse so
+// scratch can double as the read buffer. Preserve padding and all legacy bytes.
+constexpr size_t v5Bytes=4360,v4Bytes=2900,v3Bytes=2844,previousBytes=2516,legacyBytes=2064;
+constexpr size_t delta7=150*(sizeof(Person)+sizeof(World::Work)+sizeof(World::Line));
+static_assert(sizeof(Person)==20&&offsetof(World,tech)==4348+delta7,"save layout changed");
+static_assert(offsetof(Snapshot,check)==sizeof(Snapshot)-4,"checksum alignment");
+constexpr size_t smallSize=sizeof(Snapshot)-delta7-300;
+inline void expand7(Snapshot &out){
+ auto b=(uint8_t*)&out;
+ memmove(b+3096+4200,b+3096,1260);
+ memset(b+3096+3600,0,600);
+ memmove(b+2260+3600,b+2260,836);
+ memset(b+2260+3000,0,600);
+ memmove(b+1916+3000,b+1916,344);
+ memset(b+1916,0,3000);
+}
+inline void packSmall(Snapshot &s){
+ auto b=(uint8_t*)&s;
+ memmove(b+1916,b+4916,344);
+ memmove(b+2260,b+5860,836);
+ memmove(b+3096,b+7296,1260);
+ size_t end=offsetof(Snapshot,world)+offsetof(World,tech)+offsetof(World::Progress,craft);
+ memmove(b+4356,b+8556,end-8556+50);
+ memmove(b+end-4200+50,b+end+200,50);
+ memcpy(b+smallSize-4,&s.check,4);
+}
+inline bool unpackSmall(Snapshot &s){
+ auto b=(uint8_t*)&s;
+ size_t end=offsetof(Snapshot,world)+offsetof(World,tech)+offsetof(World::Progress,craft);
+ memcpy(&s.check,b+smallSize-4,4);
+ memset(b+8556,0,sizeof(World::Progress));
+ memmove(b+end+200,b+end-4200+50,50);
+ memmove(b+8556,b+4356,end-8556+50);
+ expand7(s);return s.world.tech.compact&&valid(s);
+}
+inline bool migrate7(const void *raw,size_t length,Snapshot &out,unsigned version){
+ const size_t sizes[]={0,legacyBytes,previousBytes,v3Bytes,v4Bytes,v5Bytes};
+ if(version<1||version>5||length!=sizes[version])return false;
  auto b=(const uint8_t*)raw;
  uint32_t hash=2166136261u,expected,magic;
  memcpy(&magic,b,4);memcpy(&expected,b+length-4,4);
  for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
- if(magic!=0x474e0400||hash!=expected)return false;
- memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0500;out.world.buildLines();out.check=checksum(out);
- return valid(out);
+ if(magic!=0x474e0000+version*256||hash!=expected)return false;
+ memmove(&out,raw,length-4);
+ memset((uint8_t*)&out+length-4,0,sizeof out-length+4);
+ expand7(out);
+ out.magic=0x474e0600;
+ if(version==1)out.world.peak=out.world.count();
+ if(version<5)out.world.buildLines();
+ out.check=checksum(out);return valid(out);
 }
-constexpr size_t v3Bytes=2844;
-static_assert(offsetof(World,story)==v3Bytes-12,"v3 world prefix changed");
-inline bool fromV3(const void* raw,size_t length,Snapshot& out){
- if(length!=v3Bytes)return false;
- auto b=(const uint8_t*)raw;
- uint32_t hash=2166136261u,expected,magic;
- memcpy(&magic,b,4);memcpy(&expected,b+length-4,4);
- for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
- if(magic!=0x474e0300||hash!=expected)return false;
- memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0500;out.world.buildLines();out.check=checksum(out);
- return valid(out);
-}
-constexpr size_t previousBytes=2516;
-static_assert(offsetof(World,age)==previousBytes-12,"v2 world prefix changed");
-inline bool fromV2(const void* raw,size_t length,Snapshot& out){
- if(length!=previousBytes)return false;
- auto bytes=(const uint8_t*)raw;
- uint32_t magic,expected,hash=2166136261u;
- memcpy(&magic,raw,4);memcpy(&expected,bytes+length-4,4);
- for(size_t i=0;i<length-4;i++)hash=(hash^bytes[i])*16777619u;
- if(magic!=0x474e0200||hash!=expected)return false;
- memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0500;out.world.buildLines();out.check=checksum(out);
- return valid(out);
-}
-constexpr size_t legacyBytes=2064;
-static_assert(offsetof(World,xp)==legacyBytes-12,"Legacy ABI mismatch");
-inline bool upgrade(const void* raw,size_t length,Snapshot& out){
- if(length!=legacyBytes)return false;
- auto b=(const uint8_t*)raw;
- uint32_t hash=2166136261u,expected=0,magic=0;
- memcpy(&magic,b,4);memcpy(&expected,b+length-4,4);
- for(size_t i=0;i<length-4;i++)hash=(hash^b[i])*16777619u;
- if(magic!=0x474e0100||hash!=expected)return false;
- memset(&out,0,sizeof out);memcpy(&out,raw,length-4);
- out.magic=0x474e0500;out.world.peak=out.world.count();
- out.world.buildLines();out.check=checksum(out);return valid(out);
-}
+inline bool upgrade(const void *r,size_t n,Snapshot &s){return migrate7(r,n,s,1);}
+inline bool fromV2(const void *r,size_t n,Snapshot &s){return migrate7(r,n,s,2);}
+inline bool fromV3(const void *r,size_t n,Snapshot &s){return migrate7(r,n,s,3);}
+inline bool fromV4(const void *r,size_t n,Snapshot &s){return migrate7(r,n,s,4);}
+inline bool fromV5(const void *r,size_t n,Snapshot &s){return migrate7(r,n,s,5);}
 }

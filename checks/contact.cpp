@@ -6,6 +6,7 @@ namespace prior {using sim::bias;}
 #include "../src/world.h"
 #include <cassert>
 #include <cstdio>
+#include "compare.h"
 int main(){
  prior::Snapshot original={};original.magic=0x474e0300;original.serial=555;
  auto &old=original.world;old.start(0x509ee113);
@@ -15,7 +16,7 @@ int main(){
  sim::Snapshot current={};
  assert(sim::fromV3(&original,sizeof original,current));
  auto &w=current.world;
- assert(!memcmp(&old,&w,sizeof old)&&current.serial==555&&sim::valid(current));
+ assert(same7(old,current)&&current.serial==555&&sim::valid(current));
  original.check++;assert(!sim::fromV3(&original,sizeof original,current));
  assert(!w.eligible(11)&&w.eligible(8));
  w.visit(77,3,4096,7);assert(w.known(12)&&w.gift[0]==13&&w.met==1);

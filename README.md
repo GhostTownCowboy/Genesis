@@ -1,10 +1,28 @@
-# Genesis v0.6.0 · Generations
+# Genesis v0.7.0 · The Age of Progress
 
 An autonomous settlement on an ESP32-2432S028 dual-USB board with an ST7789 screen, 4 MiB flash and a FAT32 microSD card. The simulation works offline. Public reporting is optional.
 
 ## New keepers
 
 For a blank board, open [Install Genesis](https://observatory.idchq.com/install) in desktop Chrome or Edge over HTTPS. Confirm the exact board and back up any data first. The factory image overwrites internal flash including settings. Use the device updater for a running Genesis world.
+
+## The Age of Progress
+
+Tap the **map header or bottom resource strip** to open Town. Trades shows the occupation census. Ideas opens the research browser. Use the Field arrows for ten branches, then tap an unlocked item for its story. Log → More topics → Discoveries also opens research. The Town label on either journal index is another shortcut.
+
+| Era | Discoveries | Historic peak | Residents with SD |
+|---|---:|---:|---:|
+| Settlement | 0 | 12 | 50 |
+| Village | 8 | 20 | 75 |
+| Township | 20 | 40 | 100 |
+| City | 38 | 65 | 150 |
+| Kingdom | 62 | 100 | 200 |
+
+Every 30 simulated days the settlement checks its peak, four-home minimum and discoveries. Only one advancement and one public building can occur per review. Public buildings use 32 wood above a reserve. They are map overlays. Housing remains four people per home. Advanced roles support the shared economy, and citizens still help gather food and wood. The counters include retirees. Clergy and politicians are currently cultural roles. Trade experience grows monthly and some apprentices follow a parent's trade.
+
+All 13 original discoveries carry forward. The 100 entries include cultural and comedic milestones, branch bonuses and individual unlocks. Raising population, meeting a peer, employing scholars and building a university can improve monthly research. A full bar waits for an eligible idea. Navigation needs eight voyages, aqueducts need two floods, and germ theory needs a fever outbreak recorded after upgrade. Diplomacy needs contact or 150 expeditions. Two of the ten final discoveries can arise locally depending on seed. The other eight require a visiting teacher, so a solo world can reach at most 92. Each visitor teaches at most one eligible discovery over its lifetime. Update both devices for advanced teaching and populations above 50.
+
+The Observatory labels first **reported** discoveries. It records the first accepted claim per idea in SQLite. On upgrade it uses the earliest retained report among existing worlds with that discovery. Historical discovery order cannot be reconstructed. Claims and names are device-reported. Projected lifespan models aging alone for a neutral family under current conditions. The mean age at death uses actual recorded deaths including illness, hunger and expedition losses.
 
 ## Generations
 
@@ -17,24 +35,24 @@ For a blank board, open [Install Genesis](https://observatory.idchq.com/install)
 
 ### Storage and sharing
 
-The new GEN05A.SAV and GEN05B.SAV snapshots alternate on the original five-minute running schedule. A verified checkpoint also flushes new deaths to F<seed>.CSV on SD. Its fixed-width rows contain the entry number, citizen and parent IDs, zero-based world day of death, lifetime in days, surname, generation, food and timber XP, distinction, cause, nature and seed. Trim the trailing spaces when importing. Copy this file with the saves. Do not edit it in place. Data from before migration cannot reconstruct every deceased person. The older G<seed>.CSV event log continues separately.
+The new GEN06A.SAV and GEN06B.SAV snapshots alternate on the original five-minute running schedule. A verified checkpoint also flushes new deaths to F<seed>.CSV on SD. Its fixed-width rows contain the entry number, citizen and parent IDs, zero-based world day of death, lifetime in days, surname, generation, food and timber XP, distinction, cause, nature and seed. Trim the trailing spaces when importing. Copy this file with the saves. Do not edit it in place. Data from before migration cannot reconstruct every deceased person. The older G<seed>.CSV event log continues separately.
 
-An incomplete final record can be retried from a valid snapshot. Diverging archives or more than 50 unflushed deaths can require manual recovery. On a Family archive error preserve the card before proceeding. Flash-only play has no CSV. Keep an SD backup for upgrades. The population cap remains 50.
+An incomplete final record can be retried from a valid snapshot. Diverging archives or more than 50 unflushed deaths can require manual recovery. On a Family archive error preserve the card before proceeding. Flash-only play has no CSV. Keep an SD backup for upgrades. Flash-only saves use a compact 50-resident layout. NVS space is limited, especially with prior snapshots. Use SD for full play.
 
-The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes six virtual-display captures from v0.6.0.
+The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes six new virtual-display captures from v0.7.0.
 
 ## Earlier discoveries
 
 
 
-- **Tap the ocean** to see Harbor. Sailing is discovery 13. Every 30 days a settlement with Sailing, four residents and at least 24 wood has a 40% chance to spend six wood on a 12-day voyage. Watch for the moving white sail. Fish bring 24 food, wrecks yield 20 wood and an old boot does absolutely nothing.
-- **Log → More topics → The guild** shows the four inventions after Insurance. Each year the guild takes two food per hut when that leaves more than four per citizen. One claim in four is denied on average. Claims adjusters and deductibles reduce damage, fine print helps against fire, and extended warranties let victorious expeditions uncover missing ideas.
+- **Tap the ocean** to see Harbor. Sailing is discovery 13. Every 30 days a settlement with Sailing, four residents and at least 24 wood has at least a 40% chance to spend six wood on a 12-day voyage. Watch for the moving white sail. Fish bring at least 24 food, wrecks yield 20 wood and an old boot does absolutely nothing.
+- **Log → More topics → The guild** shows the four inventions after Insurance. Each year the guild takes two food per hut when that leaves more than four per citizen. One claim in four is denied on average. Claims adjusters and deductibles reduce damage, fine print helps against fire, and extended warranties let victorious expeditions contribute research.
 - **Log → More topics → Visitors** retains a first story and the first eligible invention each visitor taught you. Tap the page to switch visitors. Enable BLE on two distinct worlds. The devices alternate old technique packets with compact story codes and discovery lists. Old boards still get basic skills. The stories use built-in phrases. No free text, credentials or keeper names travel by BLE. Publishing includes peer IDs, story codes and shared discoveries.
-- **New traits** adjust birth odds, the length of the growing season and expedition frequency by small amounts. Existing titles stay the same. Ruins can yield discoveries. Floods and drought reduce food, and fever affects health.
+- **New traits** adjust birth odds, the length of the growing season and expedition frequency by small amounts. Existing titles stay the same. Ruins can yield research. Floods and drought reduce food, and fever affects health.
 
 ## Existing installations
 
-Use the same repository, signing key and Docker Compose project as before. Copy the project contents including .github into the checkout, commit and push. Wait for the signed Publish artifact. Update the Observatory before publishing this firmware. The older service rejects the extended report with HTTP 400. The updated service also understands older devices.
+Use the same repository, signing key and Docker Compose project as before. Copy the project contents including .github into the checkout, commit and push. Wait for the signed Publish artifact. Update the Observatory before publishing this firmware. The older service rejects the extended report with HTTP 400 or 413. The updated service also understands older devices.
 
 On the Ubuntu host, from your existing checkout:
 
@@ -59,18 +77,18 @@ CYD_AMAZON_URL=
 
 Use the actual Amazon US product URL or SiteStripe short URL for the matching dual USB ST7789 model. Keep the entire link, including any Associates tag, on one line. Use single quotes around the URL if needed. The page shows the paid-link disclosure next to the button. Empty or invalid URLs hide the button. HTTPS on www.amazon.com, amazon.com, link.amazon, amzn.to or a.co is accepted. The operator is responsible for choosing the correct product and registering their site with Associates. Run docker compose up -d after editing .env. The links are part of the hosted dashboard. The optional offer is absent on static Pages exports.
 
-### Updating the CYD from v0.3.5 through v0.5.1
+### Updating the CYD from v0.3.5 through v0.6.0
 
 1. Hold BOOT for about two seconds. Confirm SD OK. Record the world ID, date and population. Power off and make a complete copy of the card. Reinsert it with power off.
 2. Publish the signed OTA pair as described below after upgrading the server. Keep power connected through System → Updates → Check → Install.
-3. The newest valid GEN04 slot is imported to a separate GEN05 save and read back for verification. If GEN04 is absent the loader checks GEN03, GEN02 and then GEN01. An existing invalid generation blocks fallback. Older files stay on the card. Stop and preserve the card if you see RAM LOCK, TRIAL LOCK or a failed save.
+3. The newest valid GEN05 slot is imported to a separate GEN06 save and read back for verification. If GEN05 is absent the loader checks GEN04, GEN03, GEN02 and then GEN01. An existing invalid generation blocks fallback. Older files stay on the card. Stop and preserve the card if you see RAM LOCK, TRIAL LOCK or a failed save.
 4. Verify the original ID, census, SD OK and Network → Upload OK. Checkpoint again and power-cycle. Older firmware can only use its older save generation. Going backward loses progress since conversion and the server may reject the older tick. Never delete the newer saves on the only copy of a world.
 
 ## Open Log to explore
 
 Tap Log for the topic index. Recent shows routine events. Tales opens the three history pages. Use Prev, Index and Next inside a topic. The first page shows eight recent events. World traits uses eleven fixed scores between -5 and +5, derived only from the world ID. Higher soil and forest scores improve delivery yields. Ingenuity changes discovery odds, curiosity and courage influence expeditions, resilience reduces disaster severity, luck improves victories and work ethic changes recovery at the extremes. The strongest of the original eight scores gives the settlement its title. Ties use the first matching trait.
 
-Tap a learned discovery to see its story and effect. Starting on day 90, an event check occurs every 30 simulated days. Discoveries are permanent. Quakes, wildfires and blizzards begin after a year and affect supplies or energy. Expeditions target only local monsters. They cost supplies and take an adult away from ordinary work for 6–12 simulated days. Success brings supplies, and a retreat can cause injury. A champion earns legendary status with three wins. Tales I–III retain the last 24 special events including encounters. New counters start at zero on migration. The Observatory receives counters, the latest tale and the champion with the usual opt-in reports.
+Tap a learned discovery to see its story. Starting on day 90, an event check occurs every 30 simulated days. Discoveries are permanent. Quakes, wildfires and blizzards begin after a year and affect supplies or energy. Expeditions target only local monsters. They cost supplies and take an adult away from ordinary work for 6–12 simulated days. Success brings supplies, and a retreat can cause injury. A champion earns legendary status with three wins. Tales I–III retain the last 24 special events including encounters. New counters start at zero on migration. The Observatory receives counters, the latest tale and the champion with the usual opt-in reports.
 
 
 ## First-time signing setup only
@@ -89,14 +107,14 @@ cat signing.pem
 
 Copy the entire PEM including both boundary lines into the Genesis repo under Settings → Secrets and variables → Actions → New repository secret. Name it **GENESIS_SIGNING_KEY**. Keep write access and workflow changes restricted to trusted maintainers. Clear the terminal and clipboard afterward. Every signed build embeds the corresponding public key. Changing or losing the private key requires another USB installation for existing devices unless a key transition is arranged first.
 
-Commit summary — Genesis v0.6.0 Add family lines, memorials and generation reports
+Commit summary — Genesis v0.7.0 Add five eras, 100 discoveries and kingdom growth
 
-Push and open the successful Actions run. Verify BOTH Genesis-v0.6.0-FlashDock and Genesis-v0.6.0-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
+Push and open the successful Actions run. Verify BOTH Genesis-v0.7.0-FlashDock and Genesis-v0.7.0-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
 
 ## USB installation from older single-slot versions
 
 1. On v0.2.1, v0.2.0 or v0.1.0 hold BOOT two seconds. Confirm SD OK, note world ID, date and population. If it says FLASH, stop here. The merged image erases internal settings and there is no v1 flash-only migration. Power down, remove card and copy GEN02A.SAV, GEN02B.SAV, older GEN01 files and the CSV archive (whichever exist) to a PC. Keep private. Do not format.
-2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.6.0-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.6.0-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
+2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.7.0-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.7.0-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
 3. Disconnect power after installation. Insert the original SD and reboot. Recalibrate with three separate taps. Check System for the original seed and SD OK. The first boot migrates supported older saves as explained above.
 4. Save again and reset. Check the same ID and residents. Flash-only fallback creates a separate world. It never merges with SD. Internal settings must be provisioned again after factory flashing.
 
@@ -104,7 +122,7 @@ Push and open the successful Actions run. Verify BOTH Genesis-v0.6.0-FlashDock a
 
 Tap a resident or People. Use Prev and Next to cycle through residents. Tap Parent to jump to a living parent or Oldest to find the oldest surviving resident when that parent is unavailable. System groups Network, Updates, Trends and Diagnostics. Hardy citizens tire more slowly, Curious citizens roam more, Thrifty citizens favor food and Crafty citizens favor timber. One delivery earns one XP. The dominant skill names the occupation. A skill yields an extra unit after 12 deliveries. At 40, the world gains a shared Harvest or Timber technique. The first implementation shares these automatically with nearby worlds when BLE is enabled. No full text story transfer yet.
 
-Map uses revised shoreline, mountain, tree and cottage tiles. Log shows eight recent entries plus 24 special events. Tap System → Trends for actual people, food and wood totals. Each chart scales independently and shows up to 24 samples every 30 game days plus the current value. Speed cycles 1x/6x/24x/pause. Tap BOOT to change screens, hold two seconds to save and pause, four to recalibrate. Year length 360 days. Up to 50 residents.
+Map uses revised shoreline, mountain, tree and cottage tiles. Log shows eight recent entries plus 24 special events. Tap System → Trends for actual people, food and wood totals. Each chart scales independently and shows up to 24 samples every 30 game days plus the current value. Speed cycles 1x/6x/24x/pause. Tap BOOT to change screens, hold two seconds to save and pause, four to recalibrate. Year length 360 days. Up to 200 residents with SD.
 
 SD autosave every five real minutes while running. Flash-only every 15 minutes. The CSV archive G<seed>.CSV appends event number, zero-based day, event code, subject ID, population, food and wood at logging. Codes 0–7 are founding, shelter, birth, death, shortage, recovery, encounter and learning. Code 8 is a discovery, 9–11 disasters, 12–15 departures, 16–19 victories, 20–23 retreats, 24 hero and 25 legend. Subject is decimal, including foreign seeds (hex on screen). Import can retain only the last 12 existing notes. The archive is best effort. A reset between event logging and checkpoint can repeat numbers. No import of unrecorded events.
 
@@ -141,7 +159,7 @@ The factory cache lasts five minutes in memory. Failed downloads retry on demand
 
 ## Publishing updates
 
-On GitHub, extract the Genesis-v0.6.0-Publish artifact. Create a stable release from that exact commit tagged v0.6.0. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.6.0-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
+On GitHub, extract the Genesis-v0.7.0-Publish artifact. Create a stable release from that exact commit tagged v0.7.0. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.7.0-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
 
 For subsequent versions increase both VERSION and BUILD in release.py (for example 0.6.1 and 601). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
 

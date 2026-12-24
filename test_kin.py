@@ -25,7 +25,7 @@ int main(){
         exe=tmp+'/report'
         subprocess.run(['g++','-std=c++11','-x','c++','-','-o',exe],input=runner.encode(),check=True)
         wire=subprocess.check_output([exe]).strip()
-        self.assertLessEqual(len(wire),768)
+        self.assertLessEqual(len(wire),1280)
         doc=json.loads(wire)
         self.assertEqual(doc['kin'][10],1)
         self.assertEqual(srv.store('a'*64,doc),200)

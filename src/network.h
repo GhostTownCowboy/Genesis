@@ -23,7 +23,7 @@ class Listener:public NimBLEAdvertisedDeviceCallbacks{
   auto data=d->getServiceData(NimBLEUUID(serviceID));
   if(data.size()!=sizeof(Beacon))return;
   Beacon b;memcpy(&b,data.data(),sizeof b);
-  if(b.seed&&b.pop&&b.pop<=50&&(b.ideas<=3||((b.ideas&0xe0)==0x80&&b.year<=8191)))xQueueSend(inbox,&b,0);
+  if(b.seed&&b.pop&&b.pop<=200&&((b.ideas==0xc0&&b.year>=13&&b.year<100)||b.ideas<=3||((b.ideas&0xe0)==0x80&&b.year<=8191)))xQueueSend(inbox,&b,0);
  }
 };
 static Listener listener;
@@ -32,7 +32,24 @@ void advertise(){
  a->stop();a->setScanResponse(false);a->setAdvertisementType(BLE_HCI_ADV_TYPE_ADV_NONCONN_IND);
  Beacon b={w.seed,uint16_t(1+w.day()/360),uint8_t(w.count()),w.ideas};
  // Alternate legacy and lore packets. Both fit the 31-byte advertisement.
- static bool lore=false;lore=!lore;
+ static unsigned phase=0,cursor=0;
+ phase=(phase+1)%3;
+ bool lore=phase==1;
+ if(phase==2){
+  // Alternate advanced subjects with a native specialty when available.
+  static bool rare=false;rare=!rare;
+  if(rare){
+   unsigned column=esp_random()%10;
+   for(int j=0;j<10;j++){
+    unsigned k=order7[((column+j)%10)*10+9];
+    if(w.known(k)){b.ideas=0xc0;b.year=k;break;}
+   }
+  }
+  for(unsigned j=0;b.ideas!=0xc0&&j<87;j++){
+   unsigned k=13+cursor;cursor=(cursor+1)%87;
+   if(w.known(k)){b.ideas=0xc0;b.year=k;break;}
+  }
+ }
  if(lore){b.year=uint16_t(w.age.discoveries);b.ideas=0x80|(w.taleCode()<<2)|w.ideas;}
  NimBLEAdvertisementData data;
  data.setFlags(6);
@@ -132,7 +149,8 @@ void serviceNetwork(){
  if(inbox){
   Beacon peer;
   for(int n=0;n<8&&xQueueReceive(inbox,&peer,0);n++)if(w.count()){
-   if(peer.ideas&128)w.visit(peer.seed,peer.ideas&3,peer.year,(peer.ideas>>2)&7);
+   if(peer.ideas==0xc0)w.studyVisitor(peer.seed,peer.year);
+   else if(peer.ideas&128)w.visit(peer.seed,peer.ideas&3,peer.year,(peer.ideas>>2)&7);
    else w.meet(peer.seed,peer.ideas);
   }
   if(int32_t(now-nextScan)>=0){
@@ -163,7 +181,7 @@ void serviceNetwork(){
  report+=",\"lore\":[";
  for(unsigned i=0;i<w.met;i++){
   if(i)report+=",";
-  report+=String(unsigned(w.story[i]*16+w.gift[i]));
+  report+=String(unsigned(w.story[i]*16+(w.gift[i]<=13?w.gift[i]:0)));
  }
  report+="],\"voyages\":"+String(w.voyages)+",\"kin\":[";
  const auto c=w.census();
@@ -172,6 +190,17 @@ void serviceNetwork(){
    unsigned(c.eldestDays/360),r.total?r.yearsSum/r.total:0u,r.record.id,unsigned(r.record.days/360),
    r.legend.id,r.legend.date/360,r.customs,r.total};
  for(unsigned i=0;i<14;i++){if(i)report+=",";report+=String(values[i]);}
+ report+="],\"progress\":[";
+ const auto &g=w.tech;
+ uint32_t fields[]={g.era,w.capacity(),g.buildings,g.extra[0],g.extra[1],g.extra[2],
+   g.since[0],g.since[1],g.since[2],g.since[3],g.points*100u/w.cost()};
+ for(unsigned i=0;i<11;i++){if(i)report+=",";report+=String(fields[i]);}
+ unsigned roles[14]={};
+ for(int i=0;i<limit;i++)if(w.people[i].health)roles[g.craft[i]]++;
+ for(auto n:roles){report+=",";report+=String(n);}
+ report+="],\"lifespan\":";report+=String(w.projectedLife());
+ report+=",\"gifts\":[";
+ for(int i=0;i<w.met;i++){if(i)report+=",";report+=String(w.gift[i]);}
  report+="]}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);

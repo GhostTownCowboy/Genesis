@@ -33,3 +33,14 @@ setImmediate(async()=>{
  assert.equal(ids.rows.children[0].children[1].children[0].textContent,'Foxreach')
  console.log('Dashboard checks passed')
 })
+setImmediate(async()=>{
+ w.progress=[4,200,2047,4294967295,4294967295,8388607,30,60,90,120,47,31,...Array(13).fill(0)];
+ w.firsts=[0,99];w.gifts=[100];w.age[6]=46;w.age[7]=8;
+ ids.filter.value='All worlds';ids.sort.value='research';ids.sort.oninput();
+ await ids.rows.children[0].children[1].children[0].onclick()
+ assert(ids.culture.children.some(e=>e.textContent.includes('100 of 100')))
+ assert(ids.culture.children.some(e=>e.textContent.includes('Kingdom')))
+ assert(ids.culture.children.at(-1).textContent.includes('Castle'))
+ assert(ids.contacts.children.at(-1).children.at(-1).textContent.includes('AI lawyers'))
+ console.log('Progress dashboard passed')
+})

@@ -66,7 +66,7 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN05B.SAV":"/GEN05A.SAV"):(slot?"v5B":"v5A");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN06B.SAV":"/GEN06A.SAV"):(slot?"v6B":"v6A");}
 uint32_t archived=0;
 bool archiveOK=true;
 void archiveLog(){
@@ -96,13 +96,13 @@ void saveRegistry(){
  if(registryOK)recorded=w.registry.total;
 }
 bool oldPresent=false;
-static uint8_t migrationBuffer[v4Bytes];
+static uint8_t *const migrationBuffer=(uint8_t*)&scratch;
 bool importPrevious(int version){
 
  auto raw=migrationBuffer;
- const size_t bytes=version==4?v4Bytes:version==3?v3Bytes:previousBytes;
+ const size_t bytes=version==5?v5Bytes:version==4?v4Bytes:version==3?v3Bytes:previousBytes;
  for(int i=0;i<2;i++){
-  const char* path=version==4?(mounted?(i?"/GEN04B.SAV":"/GEN04A.SAV"):(i?"v4B":"v4A")):version==3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
+  const char* path=version==5?(mounted?(i?"/GEN05B.SAV":"/GEN05A.SAV"):(i?"v5B":"v5A")):version==4?(mounted?(i?"/GEN04B.SAV":"/GEN04A.SAV"):(i?"v4B":"v4A")):version==3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
   bool ok=false;
   if(mounted){
    if(!disk.exists(path))continue;
@@ -113,7 +113,7 @@ bool importPrevious(int version){
    oldPresent=true;
    ok=prefs.getBytesLength(path)==bytes&&prefs.getBytes(path,raw,bytes)==bytes;
   }
-  if(ok&&(version==4?fromV4(raw,bytes,scratch):version==3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
+  if(ok&&(version==5?fromV5(raw,bytes,scratch):version==4?fromV4(raw,bytes,scratch):version==3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
  }
  return live.serial!=0;
 }
@@ -136,7 +136,7 @@ bool readSlot(int slot){
   if(!f.open(key,O_RDONLY))return false;
   bool ok=f.fileSize()==sizeof scratch&&f.read(&scratch,sizeof scratch)==sizeof scratch;
   f.close();if(!ok)return false;
- }else if(!havePrefs||prefs.getBytesLength(key)!=sizeof scratch||prefs.getBytes(key,&scratch,sizeof scratch)!=sizeof scratch)return false;
+ }else return havePrefs&&prefs.getBytesLength(key)==smallSize&&prefs.getBytes(key,&scratch,smallSize)==smallSize&&unpackSmall(scratch);
  return valid(scratch);
 }
 void checkpoint(){
@@ -151,7 +151,7 @@ void checkpoint(){
   if(f.open(key,O_CREAT|O_TRUNC|O_WRONLY)){
    ok=f.write(&live,sizeof live)==sizeof live&&f.sync();f.close();
   }
- }else ok=prefs.putBytes(key,&live,sizeof live)==sizeof live;
+ }else {scratch=live;packSmall(scratch);ok=prefs.putBytes(key,&scratch,smallSize)==smallSize;}
  saveOK=ok&&readSlot(slot)&&!memcmp(&scratch,&live,sizeof live);
  if(saveOK){active=slot;saveRegistry();}else live.serial--;
  Serial.printf("Save %s %u: %s\n",key,live.serial,saveOK?"verified":"failed");
@@ -169,7 +169,8 @@ void loadWorld(){
  }
  bool migrated=false;
  if(active<0&&!existing){
-  migrated=importPrevious(4);
+  migrated=importPrevious(5);
+  if(!migrated&&!oldPresent)migrated=importPrevious(4);
   if(!migrated&&!oldPresent)migrated=importPrevious(3);
   if(!migrated&&!oldPresent)migrated=importPrevious(2);
   if(!migrated&&!oldPresent&&mounted)migrated=importOld();
@@ -179,18 +180,18 @@ void loadWorld(){
   canWrite=false;saveOK=false;device="TRIAL LOCK";return;
  }
  if(migrated){
-  archived=w.events;
+  archived=w.events;w.tech.compact=!mounted;
   checkpoint();
  }else if(active<0){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&mounted&&havePrefs;
-  live.magic=0x474e0500;w.start(esp_random());checkpoint();
+  live.magic=0x474e0600;w.start(esp_random());w.tech.compact=!mounted;checkpoint();
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.6.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.7.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -199,7 +200,32 @@ String personById(uint32_t id){
 String citizenName(const Person &p){return personById(p.id);}
 GFXcanvas16 tile(8,8);
 uint32_t cacheTile[N];
-int8_t occupied[N];
+int16_t occupied[N];
+// Landmark sprites are visual overlays. Keep the underlying terrain traversable.
+int landmark(int i){
+ int x=i%W,y=i/W;
+ if(y==11&&w.built(2)&&x>0&&w.map[i]!=Sea&&w.map[i-1]==Sea)return 2;
+ if(x>=16&&x<=24&&(y==4||y==18)&&!(x%2)){
+  const uint8_t ids[]={0,1,3,4,6,7,8,9,10,0};
+  int j=ids[(x-16)/2+(y==18?5:0)];
+  if(w.built(j)&&w.map[i]!=Hut)return j;
+ }
+ return w.built(5)&&((y==11&&x<30&&x>9)||(x==20&&y>4&&y<18))&&w.map[i]==Grass?5:-1;
+}
+void civic(int j,bool night){
+ uint16_t stone=night?0x73af:0xdf3a,roof=night?0x8250:0xc207;
+ if(j==5){tile.fillRect(0,2,8,4,stone);tile.drawFastHLine(1,4,3,grey);return;}
+ if(j==0){for(int x=0;x<8;x+=2){tile.drawFastVLine(x,1,7,0x9322);tile.drawFastVLine(x,2,4,0xff05);}return;}
+ if(j==2){for(int y=1;y<7;y+=2)tile.drawFastHLine(0,y,8,0xbca9);tile.drawFastVLine(2,0,8,0x6204);return;}
+ if(j==1){tile.fillCircle(4,4,3,stone);tile.fillCircle(4,4,2,0x24be);return;}
+ if(j==10){tile.fillRect(3,1,2,6,stone);tile.fillRect(1,6,6,2,grey);tile.drawPixel(3,0,0xff05);return;}
+ tile.fillRect(1,3,6,5,stone);tile.fillTriangle(0,3,4,0,7,3,j==9?0x42bf:roof);
+ tile.fillRect(3,5,2,3,0x3104);
+ if(j==6){tile.fillRect(1,3,6,5,white);tile.drawFastVLine(4,3,5,0xf800);tile.drawFastHLine(2,5,5,0xf800);}
+ if(j==4||j==9)for(int x=1;x<8;x+=2)tile.drawFastVLine(x,3,j==4?2:5,white);
+ if(j==8)for(int x=0;x<8;x+=6){tile.fillRect(x,1,2,7,stone);tile.drawPixel(x,0,stone);}
+ if(j==3)tile.fillRect(1,0,2,4,grey);
+}
 void landscape(){
  memset(occupied,-1,sizeof occupied);
  for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
@@ -209,7 +235,9 @@ void landscape(){
   int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
   int phase=k>=0?w.stageOf(w.people[k]):0;
   bool grave=w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1;
-  uint32_t code=1+8192*phase+32768*grave+4096*(i==boat)+kind+16*(k+1)+1024*night+2048*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0);
+  int site=landmark(i);
+  uint32_t code=1+kind+16*(k+1)+4096*night+8192*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0)
+    +16384*phase+65536*grave+131072*(i==boat)+262144*(site+1)+4194304*w.tech.era;
   if(cacheTile[i]==code)continue;
   cacheTile[i]=code;
   uint32_t h=(i*2654435761u)^w.seed;
@@ -239,6 +267,12 @@ void landscape(){
   }else if(kind==Camp){
    tile.fillCircle(4,4,3,0x6204);tile.fillTriangle(2,5,4,frame,6,5,0xfa20);tile.fillRect(3,4,2,2,0xffc0);
   }
+  if(kind==Hut&&w.tech.era){
+   tile.fillRect(1,4,6,4,w.tech.era>=3?0xbdf6:0xff32);
+   tile.fillRect(3,5,2,3,0x3104);tile.drawPixel(5,5,night?0xff20:0x2cfc);
+   if(w.tech.era>=2)tile.fillTriangle(0,3,4,0,7,3,w.tech.era==4?0x4258:0xf262);
+  }
+  if(site>=0)civic(site,night);
   if(grave){
    tile.fillRect(0,0,8,8,night?0x1127:0x42e7);
    tile.fillRect(1,6,6,1,grey);tile.fillRect(2,2,4,4,0xc618);
@@ -280,7 +314,7 @@ void render(){
   }
   if(screen==0){
    st.fillRect(0,200,320,40,bg);
-   label(6,205,pop?"People "+String(pop)+"   Food "+String(w.food)+"   Wood "+String(w.wood)+"   Huts "+String(w.huts):String("Civilization extinct"),white,1);
+   label(6,205,pop?String(eras7[w.tech.era])+" "+String(pop)+"/"+String(w.capacity())+"  Food "+String(w.food)+"  Wood "+String(w.wood)+"  H "+String(w.huts):String("Civilization extinct"),white,1);
   }else{
    st.fillRect(0,24,320,196,bg);
    if(screen==1){
@@ -295,7 +329,7 @@ void render(){
      const char* traits[]={"Hardy","Curious","Thrifty","Crafty"};
      auto &skill=w.xp[selected];
      String job=p.id==w.age.leader?"Away":p.ageDays>=25200&&w.custom(World::Retirement)&&p.job==Rest?"Retired":jobs[p.job];
-     label(10,56,job+"  /  "+traits[w.trait(p)]+"  /  "+(skill.food==skill.wood?"Generalist":skill.food>skill.wood?"Forager":"Logger"),grey,1);
+     label(10,56,job+"  /  "+traits[w.trait(p)]+"  /  "+(w.tech.craft[selected]?roles7[w.tech.craft[selected]-1]:"Apprentice"),grey,1);
      int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
      for(int i=0;i<3;i++){
       int y=76+18*i;label(10,y,keys[i],white,1);st.fillRect(70,y,200,8,blue);
@@ -305,7 +339,7 @@ void render(){
      label(10,135,String(stages[w.stageOf(p)])+" #"+String(p.id)+"  Gen "+(w.lineage[selected].generation?String(w.lineage[selected].generation):String("?"))+"  Children "+String(w.children(p.id)),grey,1);
      label(232,149,"Tap: Tree",mint,1);
      label(10,149,p.parent?"Parent: "+personById(p.parent):String("Founding citizen"),white,1);
-     label(10,162,"Food XP "+String(skill.food)+"   Wood XP "+String(skill.wood),grey,1);
+     label(10,162,"Food XP "+String(skill.food)+"  Wood XP "+String(skill.wood)+"  Trade XP "+String(w.tech.practice[selected]),grey,1);
      menuButton(6,177,94,"Prev");
      menuButton(107,177,106,w.living(p.parent)?"Parent":"Oldest");
      menuButton(220,177,94,"Next");
@@ -382,6 +416,7 @@ void tap(Point q){
   if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
   else{screen=q.x/64;if(screen==2){bookPage=indexPage;storyChoice=-1;}}
  }else if(screen==0){
+  if(q.y>=200||q.y<24){screen=2;bookPage=16;dirty=true;return;}
   if(w.registry.total&&q.y>=152&&q.y<174&&q.x>=145&&q.x<183){screen=2;bookPage=12;stoneOffset=0;dirty=true;return;}
   if(q.y>=24&&q.y<200&&w.map[((q.y-24)/8)*W+q.x/8]==Sea){screen=2;bookPage=9;storyChoice=-1;dirty=true;return;}
   int best=17*17;

@@ -12,20 +12,31 @@ def accepting():
 assert all(re.fullmatch('[a-f0-9]{64}',k) for k in keys)
 db=os.getenv('GENESIS_DB','/data/worlds.sqlite')
 names='Alderbay Rillhaven Westmere Oakhollow Foxreach Greywater Highfern Dawnmarsh'.split()
-limits=dict(tick=4294967295,population=50,wood=65535,food=65535,huts=50,births=4294967295,met=24,peak=50,ideas=3)
+limits=dict(tick=4294967295,population=200,wood=65535,food=65535,huts=50,births=4294967295,met=24,peak=200,ideas=3)
 with sqlite3.connect(db) as conn:
     conn.execute('CREATE TABLE IF NOT EXISTS worlds(id TEXT PRIMARY KEY,owner TEXT,tick INTEGER,body TEXT)')
     conn.execute("CREATE TABLE IF NOT EXISTS trend(id TEXT,bucket INTEGER,pop INTEGER,tick INTEGER,PRIMARY KEY(id,bucket))")
     conn.execute("CREATE TABLE IF NOT EXISTS vital(id TEXT,bucket INTEGER,births INTEGER,deaths INTEGER,PRIMARY KEY(id,bucket))")
+    conn.execute("CREATE TABLE IF NOT EXISTS pioneers(idea INTEGER PRIMARY KEY,id TEXT,seen INTEGER)")
+    # Only the earliest retained report can be credited on an older installation.
+    for uid,body in conn.execute("SELECT id,body FROM worlds ORDER BY json_extract(body,'$.seen'),id"):
+        past=json.loads(body)
+        mask=past.get('age',[0])[0]
+        for k in range(13):
+            if mask>>k&1:conn.execute("INSERT OR IGNORE INTO pioneers VALUES(?,?,?)",(k,uid,past['seen']))
 def store(key,data):
     if not isinstance(data,dict):return 400
+    lifespan=data.pop("lifespan",None)
+    progress=data.pop("progress",None)
+    gifts=data.pop("gifts",None)
     age=data.pop("age",None)
     if age is not None:
         if not isinstance(age,list) or len(age)!=9:return 400
         if any(type(v)!=int or v<0 or v>4294967295 for v in age):return 400
         found,storms,trips,wins,hero,deeds,kind,subject,day=age
-        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,45)):return 400
-        if kind==8 and subject>12:return 400
+        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,47)):return 400
+        if kind==8 and subject>(99 if progress is not None else 12):return 400
+        if (kind==45 and not 1<=subject<=4) or (kind==46 and subject>10):return 400
     lore=data.pop("lore",None)
     voyages=data.pop("voyages",None)
     if voyages is not None and (type(voyages)!=int or not 0<=voyages<=4294967295):return 400
@@ -50,7 +61,7 @@ def store(key,data):
     if kin is not None:
         maximum_id=data['births']+12
         losses=maximum_id-data['population']
-        caps=(65535,12,50,12,65535,maximum_id,182,182,maximum_id,182,maximum_id,data['tick']//3600,63,losses)
+        caps=(65535,12,200,12,65535,maximum_id,182,182,maximum_id,182,maximum_id,data['tick']//3600,63,losses)
         if not isinstance(kin,list) or len(kin)!=len(caps) or age is None:return 400
         if any(type(v)!=int or not 0<=v<=cap for v,cap in zip(kin,caps)):return 400
         if kin[2]>data['population'] or kin[4]>kin[0] or bool(kin[5])!=bool(data['population']):return 400
@@ -62,6 +73,28 @@ def store(key,data):
             if type(item)!=int or not 0<=item<=125 or item%16>13:return 400
             if item%16 and (item<16 or not found&(1<<((item%16)-1))):return 400
         public['lore']=lore
+    mask=found if age is not None else 0
+    if progress is not None:
+        if age is None or not isinstance(progress,list) or len(progress)!=25:return 400
+        caps=[4,200,2047,0xffffffff,0xffffffff,0x7fffff]+[data['tick']//10]*4+[100]+[200]*14
+        if any(type(x)!=int or not 0<=x<=m for x,m in zip(progress,caps)):return 400
+        era,cap,sites,a,b,c=progress[:6]
+        if cap not in (50,[50,75,100,150,200][era]) or data['peak']>cap:return 400
+        dates=progress[6:10]
+        if any(dates[era:]) or any(not d for d in dates[:era]) or dates[:era]!=sorted(dates[:era]):return 400
+        if sum(progress[11:])!=data['population']:return 400
+        mask|=(a<<13)|(b<<45)|(c<<77)
+        public['progress']=progress
+    elif data['peak']>50 or (age is not None and kind>=45):return 400
+    if lifespan is not None:
+        if progress is None or type(lifespan)!=int or not 65<=lifespan<=145:return 400
+        public['lifespan']=lifespan
+    if gifts is not None:
+        if progress is None or lore is None or not isinstance(gifts,list) or len(gifts)!=len(lore):return 400
+        for g,item in zip(gifts,lore):
+            if type(g)!=int or not 0<=g<=100 or (g and (item<16 or not mask>>(g-1)&1)):return 400
+            if item%16!=(g if g<=13 else 0):return 400
+        public['gifts']=gifts
     if voyages is not None:public['voyages']=voyages
     if keeper.strip():public['keeper']=keeper.strip()
     if peers is not None:public['peers']=peers
@@ -74,6 +107,8 @@ def store(key,data):
         else:
             if key not in keys and not accepting():return 403
             if con.execute("SELECT count(*) FROM worlds").fetchone()[0]>=maximum:return 503
+        for k in range(100):
+            if mask>>k&1:con.execute("INSERT OR IGNORE INTO pioneers VALUES(?,?,?)",(k,uid,public['seen']))
         bucket=public['seen']//900
         con.execute("INSERT OR REPLACE INTO trend VALUES(?,?,?,?)",(uid,bucket,data['population'],data['tick']))
         con.execute("DELETE FROM trend WHERE id=? AND bucket<?",(uid,bucket-2879))
@@ -152,6 +187,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path!='/stats.json' :return self.reply(404)
         with sqlite3.connect(db) as con:
             data=[json.loads(r[0]) for r in con.execute('SELECT body FROM worlds ORDER BY tick DESC')]
+            pioneers=dict(con.execute("SELECT idea,id FROM pioneers"))
+            for item in data:
+                if 'age' in item:item['firsts']=[i for i,uid in pioneers.items() if uid==item['id']]
         self.reply(200,json.dumps(dict(worlds=data,exported=int(time.time()))).encode())
     def do_POST(self):
         if self.path!='/api/report':return self.reply(404)
@@ -162,7 +200,7 @@ class Handler(BaseHTTPRequestHandler):
             key=auth[7:].decode()
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=768:return self.reply(413)
+            if not 0<size<=1280:return self.reply(413)
             code=store(key,json.loads(self.rfile.read(size)))
         except (ValueError,TypeError,RecursionError):code=400
         self.reply(code)

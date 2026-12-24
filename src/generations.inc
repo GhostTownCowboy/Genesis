@@ -1,4 +1,4 @@
- // GEN05 extension. The first 2888 bytes are the complete GEN04 world.
+ // GEN05 introduced the lineage and registry. GEN06 expands the living slots.
  struct Line {uint16_t generation;uint8_t house,nature;} lineage[limit];
  struct Memorial {
   uint32_t id,parent,date;

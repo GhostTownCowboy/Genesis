@@ -1,22 +1,23 @@
-Git summary
-Genesis v0.6.0 - Add family lines, aging, memorials and Observatory generation reports
+GitHub Desktop summary
+Genesis v0.7.0 - Add five eras, 100 discoveries and a 200-citizen kingdom
 
 Tag
-v0.6.0
+v0.7.0
 
 Release title
-Genesis v0.6.0 — Generations
+Genesis v0.7.0 — The Age of Progress
 
 Release description
-The founders are getting older. Their children have inherited the family business. Unfortunately, the family business is insurance.
+Oakhollow has spent decades perfecting insurance. Someone has finally suggested clean drinking water.
 
-- Follow a citizen’s recorded ancestors and living children in People → Tree.
-- Browse twelve founding families, the census and memorials under Log.
-- Watch the young grow up, elders mentor teenagers and older citizens retire when supplies allow.
-- Tap the cemetery south of camp to remember fallen citizens, heroes and legends.
-- Discover six customs, including nepotism, midlife crises and life insurance.
-- Follow family records and birth and death trends from the Observatory.
+- Watch settlements grow into villages, townships, cities and kingdoms with up to 200 residents on SD.
+- Follow 100 discoveries across ten branches. Expeditions contribute research, and a few breakthroughs need the right experiences or a visit from another world.
+- Tap the map header to browse public buildings, 13 occupations and current research. Open Ideas to browse fields and tap a discovery to read its story.
+- Families share longevity traits. Housing, food, medical knowledge and physicians influence aging. Fever and expeditions can now leave their own memorials.
+- Rank worlds by discoveries in the Observatory. Explore era dates, occupations, first reports and six new screenshots.
 
-Back up your entire SD card before updating. Existing keepers should use System → Updates → Check → Install. Previous save files are preserved separately. Older missing ancestors stay unknown. Memorial records start with this update.
+Existing keepers should back up their entire SD card and use System → Updates → Check → Install. Genesis imports previous saves separately and keeps existing discoveries, family lines and memorials. Allow up to 30 simulated days for the first era review.
+
+Self-hosters should update the Observatory before updating devices. Keep the existing database and .env. Update both boards for advanced BLE exchanges.
 
 https://observatory.idchq.com/screenshots

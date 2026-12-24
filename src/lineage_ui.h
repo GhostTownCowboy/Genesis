@@ -47,7 +47,7 @@ void drawLineage(){
   const auto &m=r.recent[(r.total-1-stoneOffset%shown)%World::stones];
   label(10,55,shortName(m.id)+" "+w.surname(m.house),white);
   label(10,78,"#"+String(m.id)+"   Age "+String(m.days/360)+"   Y"+String(m.date/360+1)+" D"+String(m.date%360+1),grey,1);
-  label(10,95,String(m.honor==2?"Legend":m.honor?"Hero":m.id<=12?"Founder":"Citizen")+"   "+(m.cause==1?"Old age":"Hunger")+"   Gen "+(m.generation?String(m.generation):String("?")),0xff92,1);
+  label(10,95,String(m.honor==2?"Legend":m.honor?"Hero":m.id<=12?"Founder":"Citizen")+"   "+(m.cause==1?"Old age":m.cause==3?"Fever":m.cause==4?"Expedition":"Hunger")+"   Gen "+(m.generation?String(m.generation):String("?")),0xff92,1);
   label(10,112,"Food XP "+String(m.foodXP)+"    Wood XP "+String(m.woodXP),white,1);
   label(10,129,"Living children "+String(w.children(m.id))+(m.parent?"   Parent #"+String(m.parent):String("")),grey,1);
   label(10,154,"Tap left / right    "+String(stoneOffset%shown+1)+" of "+String(shown),mint,1);

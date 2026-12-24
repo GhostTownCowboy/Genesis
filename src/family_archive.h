@@ -12,7 +12,7 @@ inline bool registryRow(const World &w,uint32_t index,char *buf){
   n=snprintf(buf,rowBytes,"%u,%u,%u,%u,%u,%s,%u,%u,%u,%s,%s,%s,%08X",
     unsigned(index),unsigned(m.id),unsigned(m.parent),unsigned(m.date),unsigned(m.days),
     w.surname(m.house),unsigned(m.generation),unsigned(m.foodXP),unsigned(m.woodXP),
-    m.honor==2?"Legend":m.honor?"Hero":"Citizen",m.cause==1?"Age":"Hunger",traits[m.nature],unsigned(w.seed));
+    m.honor==2?"Legend":m.honor?"Hero":"Citizen",m.cause==1?"Age":m.cause==3?"Fever":m.cause==4?"Expedition":"Hunger",traits[m.nature],unsigned(w.seed));
  }
  if(n<=0||n>int(rowBytes-2))return false;
  memset(buf+n,' ',rowBytes-2-n);buf[rowBytes-2]='\r';buf[rowBytes-1]='\n';return true;
