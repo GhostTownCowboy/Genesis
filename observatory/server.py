@@ -174,6 +174,17 @@ def home_page():
     text=text.replace("<!--GALLERY-->",'<a href="/screenshots">Screenshots</a>')
     return text.replace("<!--INSTALL-->",'<a class="shop" href="/install">Install Genesis</a>').replace("<!--CYD_OFFER-->",offer).encode("utf-8")
 
+def analytics_id():
+    value=os.getenv("GA4_MEASUREMENT_ID","").strip()
+    return value if re.fullmatch(r"G-[A-Z0-9]{6,20}",value) else ""
+
+def analytics_page(body,measurement):
+    path=Path(__file__).with_name("analytics.html")
+    if not path.exists():path=path.resolve().parents[1]/"docs/analytics.html"
+    fragment=path.read_bytes().replace(b'__MEASUREMENT__',measurement.encode('ascii'))
+    end=b'</body>' if b'</body>' in body else b'</html>'
+    return body.replace(end,fragment+end,1)
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -182,7 +193,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header('Content-Type',mime)
         self.send_header('X-Content-Type-Options','nosniff')
-        if self.path=='/install':
+        route=self.path.partition('?')[0]
+        measurement=analytics_id() if status==200 and mime.startswith('text/html') and route!='/install' else ''
+        if measurement:
+            body=analytics_page(body,measurement)
+            self.send_header('Referrer-Policy','strict-origin')
+            self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline' https://www.googletagmanager.com; style-src 'unsafe-inline'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'none'")
+        elif route=='/install':
             self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com; style-src 'unsafe-inline'; connect-src 'self' blob: https://unpkg.com; worker-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'")
         else:self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
         self.send_header('Cache-Control','public, max-age=86400' if mime=='image/png' else 'no-store')
@@ -215,9 +232,9 @@ class Handler(BaseHTTPRequestHandler):
                 if not asset.is_file():return self.reply(404)
                 return self.reply(200,asset.read_bytes(),'image/png')
             return self.reply(200,(pages/'screenshots.html').read_bytes(),'text/html; charset=utf-8')
-        if self.path in ('/','/index.html'):
+        if route in ('/','/index.html'):
             return self.reply(200,home_page(),'text/html; charset=utf-8')
-        if self.path=='/install':
+        if route=='/install':
             path=Path(__file__).with_name('install.html')
             if not path.exists():path=Path(__file__).resolve().parents[1]/'docs/install.html'
             return self.reply(200,path.read_bytes(),'text/html; charset=utf-8')

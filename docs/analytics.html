@@ -1,0 +1,62 @@
+<style>
+#usageChoice{display:block;margin:18px auto;font:14px system-ui;color:#9cebd4;background:none;border:none;text-decoration:underline;cursor:pointer}
+#usagePanel{box-sizing:border-box;position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:50;width:min(540px,94vw);max-height:90vh;overflow:auto;padding:18px;background:#103039;color:#f4f2de;border:1px solid #457173;border-radius:14px;box-shadow:0 5px 26px #0006;font:15px/1.5 system-ui;text-align:left}
+#usagePanel[hidden]{display:none}
+#usagePanel p{margin:5px 0 12px;color:#c6dbdc;font:14px/1.5 system-ui}
+#usagePanel div{display:flex;gap:10px}
+#usagePanel button{flex:1;background:#193f48;color:#aaf5df;padding:10px 4px;border:1px solid #548580;border-radius:8px;font:600 14px system-ui;cursor:pointer}
+#usagePanel button:hover{background:#24535d}
+</style>
+<button type="button" id="usageChoice" aria-controls="usagePanel">Analytics preferences</button>
+<section id="usagePanel" role="region" aria-label="Analytics preferences" hidden>
+<strong>Help improve Genesis?</strong>
+<p>With your permission, Google Analytics uses cookies to measure page visits and clicks on the installer and Ko-fi links. You can change your choice below at any time.</p>
+<div><button type="button" id="usageNo">No thanks</button><button type="button" id="usageYes">Allow analytics</button></div>
+</section>
+<script>
+(()=>{
+ const id='__MEASUREMENT__',key='genesis.analytics.v1',el=n=>document.getElementById('usage'+n);
+ let choice='',started=false;
+ try{choice=localStorage.getItem(key)}catch{}
+ function start(){
+  if(started)return;
+  started=true;
+  window.dataLayer=window.dataLayer||[];
+  function tag(){window.dataLayer.push(arguments)}
+  tag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+  tag('js',new Date());
+  let ref='';
+  try{ref=new URL(document.referrer).origin+'/'}catch{}
+  tag('config',id,{page_location:location.origin+location.pathname,page_referrer:ref,
+   page_title:document.title,allow_google_signals:false,allow_ad_personalization_signals:false,
+   cookie_domain:'none',cookie_prefix:'genesis'});
+  document.addEventListener('click',event=>{
+   const a=event.target.closest('a[href]');
+   if(!a||choice!=='yes')return;
+   if(a.origin===location.origin&&a.pathname==='/install')tag('event','install_click');
+   if(a.href==='https://ko-fi.com/ghosttowncowboy')tag('event','kofi_click');
+  },true);
+  const script=document.createElement('script');
+  script.async=true;script.src='https://www.googletagmanager.com/gtag/js?id='+id;
+  document.head.appendChild(script);
+ }
+ function choose(value){
+  choice=value;
+  try{localStorage.setItem(key,value)}catch{}
+  el('Panel').hidden=true;
+  if(value==='yes'){start();return}
+  window['ga-disable-'+id]=true;
+  for(const item of document.cookie.split(';')){
+   const name=item.trim().split('=')[0];
+   if(name.startsWith('genesis_ga'))document.cookie=name+'=; Max-Age=0; Path=/';
+  }
+  if(started)location.reload();
+ }
+ el('Choice').onclick=()=>{el('Panel').hidden=false;el('No').focus()};
+ el('Yes').onclick=()=>choose('yes');
+ el('No').onclick=()=>choose('no');
+ window.addEventListener('storage',e=>{if(e.key===key||e.key===null)location.reload()});
+ if(choice==='yes')start();
+ else if(choice!=='no')el('Panel').hidden=false;
+})();
+</script>
