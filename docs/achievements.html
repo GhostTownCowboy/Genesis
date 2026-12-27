@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Achievements · Genesis Observatory</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:0 5% 50px;max-width:1300px;background:#081b21;color:#f5f2de;font:16px/1.5 system-ui}a{color:#9ceccd;text-decoration:none}a:hover{text-decoration:underline}
+header,.row,nav,.tools,summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{padding:22px 0;border-bottom:1px solid #26424a;font-size:14px}
+.brand,.eyebrow,.meta{font:600 12px/1.5 monospace;letter-spacing:2px;text-transform:uppercase;color:#95edcd}
+h1,h2,h3,p{margin:0}h1,h2{font:normal clamp(36px,6vw,62px)/1.12 Georgia;letter-spacing:-1px}
+h1{margin:8px 0 14px}h2{font-size:28px}h3{font-size:17px;line-height:1.25}
+.hero{margin:24px 0;padding:clamp(20px,4vw,38px);border-radius:17px;display:flex;align-items:center;gap:24px;justify-content:space-between;background:radial-gradient(ellipse at 85% 110%,#245856,transparent 60%),linear-gradient(125deg,#163749,#103039);border:1px solid #28515b}
+#cup{width:180px;max-width:23%;image-rendering:pixelated}
+.hero>div{flex:1;min-width:0}.hero b{font-size:18px;color:#ffcf89}
+small,.muted,time{font-size:13px;color:#accace}small{display:block}
+input,select,button{color:#eaf4e5;background:#102f37;font:inherit;font-size:14px;padding:11px 13px;border:1px solid #34565e;border-radius:8px;max-width:100%;min-width:0}
+button,select,summary{cursor:pointer}button:hover,select:hover{border-color:#9beccd}
+button[aria-pressed=true]{color:#09252b;background:#9cedd1;border-color:#9cedd1;font-weight:650}
+nav{justify-content:flex-start;gap:6px}nav button{padding:8px 12px}
+#world{max-width:min(100%,430px)}#world option{background:#102f37}
+input{flex:1;min-width:170px}.tools{margin:12px 0 20px}
+#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-top:14px}
+article{border-radius:13px;background:#0d262e;border:1px solid #28434b;padding:18px;display:flex;flex-direction:column;gap:12px}
+article.won{background:linear-gradient(135deg,#19373a,#102c34);border-color:#49605a}
+article p{font-size:14px;color:#c6dada;flex:1}
+article .row{flex-wrap:nowrap;justify-content:start;gap:14px}
+article canvas{width:48px;image-rendering:pixelated;flex:none}
+.meta{font-size:11px;letter-spacing:1px;color:#98b4bc;margin-bottom:4px}
+.won .meta{color:#ffce88}
+.track{height:6px;background:#061c23;border-radius:9px;overflow:hidden;margin:7px 0}
+.hero .track{max-width:520px;height:9px;margin:13px 0}
+.track i{display:block;height:100%;background:#70c7bd;border-radius:8px}
+.hero i,.won i{background:#ffca7a}
+article footer{font-size:12px;color:#a2c1c8}footer b{color:#a1dfd2;font-weight:550}
+#message{margin:15px 0;font-size:14px;color:#abd5d7}details{margin:20px 0;font-size:14px;color:#abc7cd}summary{color:#9ceccd;justify-content:start}summary:before{content:'+'}details[open] summary:before{content:'−'}
+details p{max-width:780px;margin-top:8px}
+#top{display:block;padding:22px 0}#latest{color:#ffcf89;font-size:14px;margin:6px 0 18px}
+[hidden]{display:none!important}
+@media(max-width:970px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{gap:8px}}
+@media(max-width:640px){body{padding:0 4% 25px}#grid{grid-template-columns:1fr}#world{width:100%}#cup{width:78px}.hero{gap:6px;padding:15px}.hero h1{font-size:31px}.hero b{font-size:15px}.hero .eyebrow{letter-spacing:1px;font-size:10px}input{flex-basis:100%}.tools select{flex:1}nav button{font-size:13px;padding:8px}header{padding:15px 0}.hero{margin:15px 0}article{gap:10px}}
+</style>
+<header><a class="brand" href="/">✦ Genesis</a><a href="/">← Observatory</a></header>
+<div class="hero"><div><div class="eyebrow" id="eyebrow">Keeper’s collection</div>
+<h1>Achievements</h1><b id="amount">Loading records…</b>
+<div class="track"><i id="fill" style="width:0%"></i></div>
+<small id="report"></small></div><canvas id="cup" width="76" height="64" aria-hidden="true"></canvas></div>
+<div class="row"><select id="world" aria-label="Choose a civilization"></select><button id="copy">Copy world link</button></div>
+<details><summary>How do I earn these?</summary>
+<p>Each world has its own record. The Observatory checks accepted reports, including the latest saved report at installation. Awards stay earned even if stores fall or a hero retires. Locked bars reflect the most recent report. Dates show the first report that proved an achievement here, which can be later than the event.</p>
+<p>Sightings are fleeting. The board reports its latest notable event, so a moment between uploads may go unseen. Visitor tales credit the listener. Some discoveries require a teacher from another world. World counts include offline civilizations.</p></details>
+<main hidden id="content">
+<div id="latest"></div>
+<nav aria-label="Filter achievements"><button id="all">All</button><button id="earned">Earned</button><button id="locked">Locked</button><button id="near">Almost there</button></nav>
+<div class="tools"><input type="search" id="find" placeholder="Search titles or requirements" aria-label="Search achievements">
+<select id="group" aria-label="Category"></select>
+<select id="sort" aria-label="Sort achievements"><option value="recent">Latest earned</option><option value="close">Closest first</option><option value="rare">Rarest first</option><option value="category">Category</option><option value="name">A to Z</option></select></div>
+<div class="row"><h2 id="heading">All achievements</h2><small id="count" aria-live="polite"></small></div>
+<div id="grid"></div></main>
+<div id="message" role="status"></div>
+<a id="top" href="#">Back to top ↑</a>
+<script>
+const $=id=>document.getElementById(id);
+function el(parent,tag,text='',cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;parent.append(n);return n}
+const gold='#ffce7e',mint='#8beaca',ice='#ffecc5',shadow='#c47b48';
+function trophy(){
+ const c=$('cup').getContext('2d');
+ function box(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+ for(let i=1;i<31;i++)box(i*19%73,i*i*3%60,1,1,'#6faba8')
+ for(const [x,y] of [[8,26],[59,3],[68,30],[17,10],[62,48],[30,1]]){
+  box(x-2,y,5,1,mint);box(x,y-2,1,5,mint);box(x,y,1,1,ice)
+ }
+ for(let j=0;j<2;j++){
+  c.save();if(j){c.translate(76,0);c.scale(-1,1)}
+  box(16,16,15,3,gold);box(16,19,3,9,shadow);box(19,27,3,4,gold);box(22,30,8,3,shadow)
+  for(let i=0;i<6;i++){box(5+3*i,38+i*3,3,4,'#4ba28f');box(9+3*i,37+i*3,2,5,mint)}
+  c.restore()
+ }
+ box(34,36,8,11,shadow);box(34,38,4,9,gold);box(29,46,18,3,gold)
+ for(let i=0;i<6;i++){let d=i<3?0:(i-2)*3;box(23+d,14+i*4,30-2*d,4,shadow);box(23+d,14+i*4,25-2*d,4,gold);box(25+d,14+i*4,2,4,ice)}
+ box(21,11,34,4,ice);box(22,15,32,2,shadow)
+ box(31,51,14,6,shadow);box(25,49,26,9,'#603f38');box(31,51,14,5,gold);box(22,58,32,2,ice)
+ box(37,20,2,12,'#99603b');box(32,25,12,2,'#99603b');box(35,23,6,6,'#99603b')
+}
+trophy();
+const sprites={
+ 'Legacy':['0011100','0112110','0102010','0102210','0100010','0111110','0011100'],
+ 'Home & harvest':['0002000','0022200','0222220','2222222','0111110','0110110','0110110'],
+ 'First contact':['0001000','0101010','1002001','1022201','1002001','0101010','0002000'],
+ 'Bright ideas':['0011100','0100010','1002001','1022201','1002001','0100010','0011100'],
+ 'Discovery':['0011100','0122210','0121210','0111110','0011100','0022200','0002000'],
+ 'Family':['0110110','1221221','1222211','1111111','0111110','0011100','0001000'],
+ 'Adventures':['0002000','0012100','0112110','1112111','0002000','2111112','0222220'],
+ 'Society':['0002000','0222220','2222222','0101010','0101010','0101010','2222222'],
+ 'Sightings':['0000000','0011100','0102010','1022201','0102010','0011100','0000000']
+};
+function medal(parent,r){
+ const n=el(parent,'canvas');n.width=n.height=24;n.setAttribute('aria-hidden','true');
+ const c=n.getContext('2d'),win=r.seen!=null;
+ function b(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
+ const rim=win?'#d89d56':'#40636d',hi=win?ice:'#85a5aa',lo=win?mint:'#597a82';
+ b(5,16,5,7,rim);b(14,16,5,7,rim);b(7,16,2,6,hi);b(15,16,2,6,hi);
+ for(let y=0;y<20;y++){let dx=Math.round(Math.sqrt(100-(y-9.5)**2));b(12-dx,y,dx*2,1,y<8?hi:rim);if(dx>4&&y>1&&y<18)b(14-dx,y,dx*2-4,1,'#09242b')}
+ const pattern=r.key==='story1'?['0100010','0010100','0001000','0222220','0222220','0022200','0002000']:sprites[r.category];
+ pattern.forEach((row,y)=>[...row].forEach((pixel,x)=>{if(pixel!=='0')b(5+x*2,3+y*2,2,2,pixel==='1'?lo:hi)}))
+}
+let items=[],filter='all',worlds=[],current='',serial=0;
+const modes=['all','earned','locked','near'],win=r=>r.seen!=null,pct=r=>r.value/r.target;
+function draw(){
+ const q=$('find').value.toLowerCase().trim(),g=$('group').value;
+ const list=items.filter(r=>(!g||r.category===g)&&[r.title,r.description,r.category].join(' ').toLowerCase().includes(q)&&
+  (filter==='all'||(filter==='earned'?win(r):!win(r)&&(filter!=='near'||pct(r)>=.7))));
+ for(let m of modes)$(m).setAttribute('aria-pressed',String(m===filter));
+ const order=$('sort').value;
+ if(order==='recent')list.sort((a,b)=>(b.seen||0)-(a.seen||0)||pct(b)-pct(a));
+ if(order==='close')list.sort((a,b)=>win(a)-win(b)||pct(b)-pct(a));
+ if(order==='name')list.sort((a,b)=>a.title.localeCompare(b.title));
+ if(order==='rare')list.sort((a,b)=>a.owners-b.owners);
+ $('heading').textContent=g||'All achievements';
+ $('count').textContent=list.length+' of '+items.length;
+ $('grid').replaceChildren();
+ $('message').textContent=list.length?'':'No matches. Try another category or clear your search.';
+ const frag=document.createDocumentFragment();
+ for(const r of list){
+  const earned=win(r),card=el(frag,'article','',earned?'won':'');
+  let head=el(card,'div','','row');medal(head,r);
+  const intro=el(head,'div');el(intro,'div',r.category,'meta');el(intro,'h3',r.title);
+  el(card,'p',r.description);
+  const foot=el(card,'footer'),line=el(foot,'div','','row');
+  el(line,'b',earned?'✓ Earned':'Locked');
+  el(line,'span',earned?'Y'+(1+Math.floor(r.tick/3600))+' D'+(1+Math.floor(r.tick/10)%360):r.value+' / '+r.target);
+  const bar=el(foot,'div','','track');el(bar,'i').style.width=(earned?100:100*pct(r))+'%';
+  el(foot,'div',(earned?'Recorded '+new Date(r.seen*1000).toLocaleDateString()+' · ':'')+r.owners+' of '+worlds.length+' worlds');
+ }
+ $('grid').append(frag)
+}
+async function read(path){let r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error();return r.json()}
+async function load(live=false){
+ const token=++serial;
+ if(!live){$('content').hidden=true;$('message').textContent='Loading collection…';$('report').textContent='';$('amount').textContent='Loading…';$('fill').style.width='0%'}
+ try{
+  const data=await read('/stats.json');if(token!==serial)return;
+  const list=data.worlds,uid=new URLSearchParams(location.search).get('world')?.toUpperCase();
+  $('world').replaceChildren();
+  for(const w of list)el($('world'),'option',w.name+' · '+(w.keeper||'Anonymous')+' · '+w.id).value=w.id;
+  const w=uid?list.find(w=>w.id===uid):list[0];
+  $('copy').disabled=!w;
+  if(!w){
+   $('content').hidden=true;$('amount').textContent=uid?'World unavailable':'No worlds yet';
+   $('message').textContent=uid?'Choose a world from the list.':'Publish a report to begin collecting achievements.';
+   $('world').selectedIndex=-1;return;
+  }
+  $('world').value=w.id;
+  if(!uid)history.replaceState(null,'','?world='+w.id);
+  const gallery=await read('/api/achievements/'+w.id);if(token!==serial)return;
+  const unchanged=live&&current===w.id&&JSON.stringify(items)===JSON.stringify(gallery.items)&&list.length===worlds.length;
+  worlds=list;current=w.id;items=gallery.items;
+  const won=items.filter(win).sort((a,b)=>b.seen-a.seen);
+  $('eyebrow').textContent=w.name+'  /  '+w.id;
+  $('report').textContent='Last report · '+new Date(gallery.seen*1000).toLocaleString();
+  $('amount').textContent=won.length+' of '+items.length+' earned · '+Math.floor(won.length*100/items.length)+'%';
+  $('fill').style.width=(100*won.length/items.length)+'%';
+  const recent=won.filter(r=>r.seen===won[0]?.seen);
+  $('latest').textContent=recent.length===won.length&&won.length>2?'✦ First collection · '+won.length+' achievements credited from a single report':recent.length?'✦ Latest recorded · '+recent.slice(0,2).map(r=>r.title).join(' · ')+(recent.length>2?' and '+(recent.length-2)+' more':''):'';
+  $('content').hidden=false;
+  if(!unchanged){
+   const prior=$('group').value;$('group').replaceChildren();el($('group'),'option','All categories').value='';
+   for(const category of new Set(items.map(r=>r.category))){
+    const here=items.filter(r=>r.category===category);
+    el($('group'),'option',category+' · '+here.filter(win).length+'/'+here.length).value=category;
+   }
+   $('group').value=prior;draw();
+  }else if($('message').textContent.startsWith('Connection'))draw()
+ }catch{if(token===serial){if(!live)$('amount').textContent='Records unavailable';$('message').textContent='Connection lost. Retrying in a minute.'}}
+}
+$('world').onchange=()=>{history.pushState(null,'','?world='+$('world').value);load()};
+window.onpopstate=()=>load();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('copy').textContent='Link copied';setTimeout(()=>$('copy').textContent='Copy world link',1800)}catch{window.prompt('Copy this link',location.href)}};
+for(const id of modes)$(id).onclick=()=>{filter=id;draw()};
+for(const id of ['find','group','sort'])$(id).oninput=draw;
+load();setInterval(()=>load(true),60000);
+</script></html>

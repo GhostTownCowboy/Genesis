@@ -22,7 +22,7 @@ setImmediate(async()=>{
  w.age=[8191,2,4,3,2,3,39,0,360];w.peers=["00000004"];w.met=1;w.lore=[125];w.voyages=3;
  await ids.rows.children[0].children[1].children[0].onclick()
  assert(ids.culture.children.at(-1).textContent.includes("boot"))
- assert(ids.contacts.children.at(-1).children.at(-1).textContent.includes("Sailing"))
+ assert(ids.contacts.children.at(-1).children.at(-1).children.at(-1).textContent.includes("Sailing"))
  w.kin=[3,1,4,1,3,4,75,71,3,78,3,10,63,1];w.age[6]=40;w.age[7]=1;
  await ids.rows.children[0].children[1].children[0].onclick()
  assert(ids.culture.children.some(e=>e.textContent.includes('Oakhand')))
@@ -41,7 +41,7 @@ setImmediate(async()=>{
  assert(ids.culture.children.some(e=>e.textContent.includes('100 of 100')))
  assert(ids.culture.children.some(e=>e.textContent.includes('Kingdom')))
  assert(ids.culture.children.at(-1).textContent.includes('Castle'))
- assert(ids.contacts.children.at(-1).children.at(-1).textContent.includes('AI lawyers'))
+ assert(ids.contacts.children.at(-1).children.at(-1).children.at(-1).textContent.includes('AI lawyers'))
  console.log('Progress dashboard passed')
 })
 setImmediate(async()=>{

@@ -24,6 +24,11 @@ class EndToEnd(unittest.TestCase):
             world=dict(id='00000003',tick=38130,population=31,peak=31,met=24,peers=['%08X'%i for i in range(10,34)],huts=8,births=19,food=315,wood=4363,ideas=3,keeper='GhostTownCowboy')
             self.assertEqual(call('/api/report',world)[0],200)
             self.assertEqual(json.loads(call('/api/history/00000003')[1]),[[38130,31]])
+            self.assertIn(b'Keeper',call('/achievements?world=00000003')[1])
+            self.assertEqual(call('/api/achievements/FFFFFFFF')[0],404)
+            page=json.loads(call('/api/achievements/00000003')[1])
+            self.assertEqual(len(page['items']),233)
+            self.assertNotIn('owner',page)
             data=call('/stats.json')[1]
             self.assertNotIn(b'a'*64,data)
             self.assertIn(b'GhostTownCowboy',data)

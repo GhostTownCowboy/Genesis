@@ -3,8 +3,8 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 from html import escape
-if __package__:from . import factory
-else:import factory
+if __package__:from . import factory,awards
+else:import factory,awards
 keys=list(filter(None,os.getenv('GENESIS_KEYS','').split(',')))
 maximum=int(os.getenv('WORLD_LIMIT','500'))
 def accepting():
@@ -24,6 +24,7 @@ with sqlite3.connect(db) as conn:
         mask=past.get('age',[0])[0]
         for k in range(13):
             if mask>>k&1:conn.execute("INSERT OR IGNORE INTO pioneers VALUES(?,?,?)",(k,uid,past['seen']))
+    awards.initialize(conn)
 def store(key,data):
     if not isinstance(data,dict):return 400
     society=data.pop("society",None)
@@ -126,6 +127,7 @@ def store(key,data):
         cur=con.execute('''INSERT INTO worlds VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE
           SET tick=excluded.tick,body=excluded.body WHERE worlds.owner=excluded.owner AND excluded.tick>=worlds.tick''',
           (uid,owner,data['tick'],json.dumps(public)))
+        if cur.rowcount:awards.record(con,public)
         return 200 if cur.rowcount else 409
 def home_page():
     path=Path(__file__).with_name("index.html")
@@ -164,6 +166,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         route=self.path.partition('?')[0]
+        if route in ('/achievements','/achievements/','/achievements.html'):
+            page=Path(__file__).with_name('achievements.html')
+            if not page.exists():page=page.resolve().parents[1]/'docs/achievements.html'
+            return self.reply(200,page.read_bytes(),'text/html; charset=utf-8')
+        match=re.fullmatch('/api/achievements/([0-9A-F]{8})',route)
+        if match:
+            with sqlite3.connect(db) as con:
+                con.execute('BEGIN')
+                gallery=awards.gallery(con,match[1])
+            if gallery is None:return self.reply(404,b'{}')
+            return self.reply(200,json.dumps(gallery).encode())
         if route in ('/guide','/guide/','/guide.html','/guide-icons.png'):
             asset='guide-icons.png' if route.endswith('.png') else 'guide.html'
             path=Path(__file__).with_name(asset)
@@ -204,7 +217,8 @@ class Handler(BaseHTTPRequestHandler):
             pioneers=dict(con.execute("SELECT idea,id FROM pioneers"))
             for item in data:
                 if 'age' in item:item['firsts']=[i for i,uid in pioneers.items() if uid==item['id']]
-        self.reply(200,json.dumps(dict(worlds=data,exported=int(time.time()))).encode())
+            counts=dict(con.execute('SELECT id,count(*) FROM achievements GROUP BY id'))
+        self.reply(200,json.dumps(dict(worlds=data,exported=int(time.time()),earned=counts)).encode())
     def do_POST(self):
         if self.path!='/api/report':return self.reply(404)
         auth=self.headers.get('Authorization','').encode()

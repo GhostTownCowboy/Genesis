@@ -16,14 +16,38 @@ aside h2{font-size:27px}aside p{color:#b4cbcb;font-size:14px;margin:6px 0 13px}.
 #culture details{border-bottom:1px solid #284a50;padding:5px 0}
 #culture summary{cursor:pointer;color:#94edd0;padding:4px 0}
 #culture details p{margin:.25em 0 .65em}
+td a.founder{font-size:12px}#awards{display:block;margin:12px 0;font-size:14px}dialog{padding:0;width:min(620px,95%);max-height:90dvh;scrollbar-color:#42757b #102c34}
+.profilehead{padding:18px 22px 0;position:sticky;top:0;background:#102c34;z-index:2;border-bottom:1px solid #34565d}
+#profile main{padding:0 22px 18px}
+#profile nav{margin:0;gap:6px;justify-content:start;flex-wrap:nowrap}
+#profile nav button{font-size:14px;padding:10px 12px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:#bfd6d8}
+#profile nav button.active{color:#98efd1;border-color:#98efd1}
+#profile nav button:hover{color:#ffce88}
+#stats div{background:#0b2229;border-radius:9px;padding:10px;color:#a4c3c5;font-size:13px}
+#stats b{color:#fff3d8;font-variant-numeric:tabular-nums}
+#contacts article{margin:14px 0;border:1px solid #335b63;background:#0a2129;border-radius:12px;padding:16px}
+#contacts button{font:bold 18px system-ui;color:#98efd1;background:none;border:none;padding:0}
+#contacts button:hover{text-decoration:underline}
+#contacts small{display:block;font:12px/1.6 monospace}
+#contacts .state{color:#ffce88;font:13px system-ui}
+#contacts blockquote{font:italic 19px/1.45 Georgia;margin:16px 0;padding:0 0 0 12px;border-left:2px solid #ffce88;color:#fff1d4}
+#contacts .exchange{padding:9px 0;border-top:1px solid #26434b;font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;color:#b9d4d7}
+#contacts .exchange b{color:#9beaca}
+#contacts h3{font:24px Georgia;margin:22px 0 6px}
+#skills{color:#b9d4d7}
+#culture{border:0;margin:0}
+#history{padding-top:18px}
+@media(max-width:520px){.profilehead{padding:12px 12px 0}#profile main{padding:0 12px 12px}#profile nav button{font-size:13px;padding:9px 4px}#stats{gap:6px}#culture .traits{gap:5px}.traits span{font-size:12px;padding:6px}}
 </style>
-<header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><a href="/guide">Field guide</a><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
+<header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><a href="/achievements">Achievements</a><a href="/guide">Field guide</a><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
 <section><canvas id=vista width=240 height=84 aria-hidden=true></canvas><h1>Observatory</h1><div id=counts>Listening for civilizations…</div></section>
 <div id=records></div>
-<nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=research>Discoveries</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
+<nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=awards>Achievements</option><option value=research>Discoveries</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
 <div id=board><table><thead><tr><th>#</th><th>World / Keeper</th><th>Status</th><th>Age</th><th>People</th><th>Peak</th><th>Food</th><th>Wood</th><th>Met</th></tr></thead><tbody id=rows></tbody></table></div><div id=empty></div>
-<dialog id=profile><div class=line><h2 id=name></h2><button id=close>Close</button></div><small id=by></small><div id=stats></div><div id=culture></div>
-<strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=vitals></p><p id=skills></p><div id=contacts></div><p><small id=seen></small></p></dialog>
+<dialog id=profile><div class=profilehead><div class=line><h2 id=name></h2><button id=close>Close</button></div><small id=by></small><a class=founder id=awards href="/achievements">Achievements →</a><nav aria-label="World profile"><button id=tab0 class=active>Overview</button><button id=tab1>Encounters</button><button id=tab2>History</button></nav></div>
+<main><div id=overview><div id=stats></div><div id=culture></div></div>
+<div id=contacts hidden></div><div id=history hidden>
+<strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=vitals></p><p id=skills></p></div><p><small id=seen></small></p></main></dialog>
 <aside><div><h2>Start a civilization</h2><p>Genesis supports 2.8″ ESP32-2432S028 boards with single Micro-USB or dual USB, 4 MiB flash and an ILI9341 or ST7789 display.</p>
 <div class=links><!--INSTALL--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis#readme">Setup guide ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases">All releases ↗</a></div></div><!--CYD_OFFER--></aside>
 <footer>Device-reported totals · Online within 35 minutes · 360 days per year · Select a world to see its history. Display names are unverified.</footer>
@@ -38,12 +62,12 @@ for(let x=0;x<240;x++){
 }
 for(let i=0;i<23;i++){let x=i*39%240,y=69+i%9;for(let j=0;j<10;j++)block(x-(j>>1),y+j-10,1+(j>>1)*2,2,'#0b272e')}
 for(let x of [128,143,164,199]){let y=63+x%11;block(x,y,10,7,'#87564a');for(let j=0;j<7;j++)block(x+5-j,y-6+j,j*2+1,1,'#ec965e');block(x+2,y+2,2,2,'#ffdb8c');block(x+7,y+3,2,4,'#112936')}
-let worlds=[],now=0,selected;
+let worlds=[],now=0,selected,earned={};
 const age=t=>'Y'+(1+Math.floor(t/3600))+' D'+(1+Math.floor(t/10)%360);
 const statusOf=w=>!w.population?'Extinct':now-w.seen<=2100?'Online':'Offline';
 function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function draw(){
- const rank=w=>$('sort').value==='research'?score(w):w[$('sort').value];
+ const rank=w=>$('sort').value==='awards'?(earned[w.id]||0):$('sort').value==='research'?score(w):w[$('sort').value];
  let list=[...worlds].sort((a,b)=>rank(b)-rank(a)||a.id.localeCompare(b.id));
  let q=$('query').value.trim().toLowerCase(),filter=$('filter').value;
  $('rows').replaceChildren();
@@ -55,6 +79,7 @@ function draw(){
  if(w.id==='509EE113')add(who,'small','✦ Founding Civilization').className='founder';
  if(w.age)add(who,'small',personality(w.id).title+' · '+(w.progress?eras7[w.progress[0]]+' · ':'')+score(w)+' discoveries');
  add(who,'small',(w.keeper||'Anonymous')+' · '+w.id);
+ if(earned[w.id]){const link=add(who,'a','✦ '+earned[w.id]+' earned');link.href='/achievements?world='+w.id;link.className='founder'}
  add(tr,'td',status).className=status;for(let v of [age(w.tick),w.population,w.peak,w.food,w.wood,w.met])add(tr,'td',v)
  });
  $('empty').textContent=$('rows').children.length?'':worlds.length?'No matching worlds.':'No reports yet. Enable Publish under System → Network → Observatory.';
@@ -174,22 +199,52 @@ function showCulture(w){
  }
  if(k&&k<47)add(root,'blockquote' ,age(d*10)+' · '+tale(w,k,id))
 }
-async function openWorld(w){
+function showTab(n){
+ ['overview','contacts','history'].forEach((key,i)=>{
+  $(key).hidden=i!==n;
+  $('tab'+i).className=i===n?'active':'';
+  $('tab'+i).setAttribute?.('aria-pressed',String(i===n));
+ });
+ $('profile').scrollTop=0;
+}
+for(let i=0;i<3;i++)$('tab'+i).onclick=()=>showTab(i);
+let profileRequest=0;
+async function openWorld(w,live=false){
+ const request=++profileRequest;
+ const expanded=live?Array.from($('culture').querySelectorAll('details'),e=>e.open):[];
+ if(!live)showTab(0);
+ $('tab1').textContent='Encounters · '+w.met;
  showCulture(w);
+ if(live)$('culture').querySelectorAll('details').forEach((e,i)=>e.open=!!expanded[i]);
+ $('awards').href='/achievements?world='+w.id;
+ $('awards').textContent='✦ '+(earned[w.id]??0)+' achievements earned · View all →';
  selected=w.id;$('name').textContent=w.name;$('by').textContent=(w.keeper||'Anonymous')+' · '+w.id+' · '+age(w.tick);
  $('stats').replaceChildren();for(let [k,v] of Object.entries({People:w.population,Births:w.births,Deaths:12+w.births-w.population,Huts:w.huts,Food:w.food,Wood:w.wood}))add(add($('stats'),'div',k),'b',v)
  $('skills').textContent='Techniques · '+([w.ideas&1?'Harvest':'',w.ideas&2?'Timber':''].filter(Boolean).join(', ')||'None yet');
- $('contacts').textContent='Encounters · '+w.met+' ';
+ const box=$('contacts');box.replaceChildren();
+ add(box,'h3',w.met===1?'1 civilization met':w.met+' civilizations met');
+ add(box,'small',w.met?'Each side reports independently. A return report can take another upload cycle.':'No visitors yet. Enable BLE on both boards and keep them nearby.');
  const stories=['','They named a turnip mayor.','They chased a monster out of town.','They rebuilt after disaster.','Their guild excludes dragons.','A legend walks among them.','They sell extended hut warranties.','Their sailors charted the coast.'];
  (w.peers||[]).forEach((id,i)=>{
-  const other=worlds.find(x=>x.id===id),line=add($('contacts'),'p',''),code=w.lore?.[i]||0;
-  if(other)add(line,'button',other.name+' · '+id).onclick=()=>openWorld(other);
-  else add(line,'strong',id);
-  const gift=w.gifts?.[i]??(code%16);if(code)add(line,'small',stories[code>>4]+(gift?' Taught us '+inventions[gift-1]+'.':''));
+  const other=worlds.find(x=>x.id===id),card=add(box,'article',''),code=w.lore?.[i]||0;
+  const header=add(card,'div','');header.className='line';
+  const title=add(header,'div','');
+  if(other)add(title,'button',other.name+' ↗').onclick=()=>openWorld(other);
+  else add(title,'strong','Visiting world');
+  add(title,'small',(other?.keeper?other.keeper+' · ':'')+id);
+  const j=other?.peers?.indexOf(w.id)??-1;
+  add(header,'span',j>=0?'✓ Both reported':other?'One side reported':'Unlisted visitor').className='state';
+  if(code>>4)add(card,'blockquote','“'+stories[code>>4]+'”');
+  else add(card,'p','Waiting for a story from this visitor.');
+  const gift=w.gifts?.[i]??(code%16);
+  const sent=j>=0?(other.gifts?.[j]??((other.lore?.[j]||0)%16)):0;
+  function exchange(label,g){const r=add(card,'div','');r.className='exchange';add(r,'span',label);add(r,'b',g?inventions[g-1]:'None reported')}
+  if(j>=0)exchange(other.name+' learned',sent);
+  exchange(w.name+' learned',gift);
  });
  $('seen').textContent='Last report '+new Date(1000*w.seen).toLocaleString();
  $('vitals').textContent='';let c=$('chart').getContext('2d');c.clearRect(0,0,480,130);$('range').textContent='Loading…';if(!$('profile').open)$('profile').showModal();
- try{let data=await (await fetch('api/history/'+w.id+'?v=2')).json();if(selected!=w.id)return;
+ try{let data=await (await fetch('api/history/'+w.id+'?v=2')).json();if(request!==profileRequest)return;
  if(data.length<2){$('range').textContent='Waiting for a second 15-minute sample.';return}
  const v=data.filter(row=>Number.isInteger(row[2]));
  if(v.length>1){
@@ -199,9 +254,11 @@ async function openWorld(w){
  const top=Math.max(50,Math.ceil(Math.max(...data.map(r=>r[1]))/25)*25);
  c.strokeStyle='#88e4bf';c.lineWidth=3;c.beginPath();data.forEach(([t,p],i)=>c.lineTo(8+i*464/(data.length-1),120-p*110/top));c.stroke();
  $('range').textContent=age(data[0][0])+' → '+age(data.at(-1)[0])+' · '+data.length+' reports · scale 0–'+top
- }catch{if(selected==w.id)$('range').textContent='History unavailable'}
+ }catch{if(request===profileRequest)$('range').textContent='History unavailable'}
 }
 $('close').onclick=()=>$('profile').close();for(let id of ['sort','filter','query'])$(id).oninput=draw;
-async function refresh(){try{let r=await fetch('stats.json');if(!r.ok)throw Error();let data=await r.json();now=data.exported;worlds=data.worlds;draw();$('sync').textContent='Updated '+new Date(now*1000).toLocaleTimeString()}catch{$('sync').textContent='Connection lost · retrying';$('counts').textContent='Reports unavailable'}}
+async function refresh(){try{let r=await fetch('stats.json');if(!r.ok)throw Error();let data=await r.json();now=data.exported;worlds=data.worlds;earned=data.earned||{};draw();
+ if($('profile').open){const current=worlds.find(w=>w.id===selected);if(current)openWorld(current,true)}
+ $('sync').textContent='Updated '+new Date(now*1000).toLocaleTimeString()}catch{$('sync').textContent='Connection lost · retrying';$('counts').textContent='Reports unavailable'}}
 refresh();setInterval(refresh,60000);
 </script></html>
