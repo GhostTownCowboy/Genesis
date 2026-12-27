@@ -77,7 +77,7 @@ void startNetwork(){
 }
 #include "fields.h"
 void menuButton(int x,int y,int width,String title){
- st.fillRoundRect(x,y,width,36,6,blue);
+ lcd->fillRoundRect(x,y,width,36,6,blue);
  label(x+(width-int(title.length())*12)/2,y+10,title,mint);
 }
 #include "portal.h"

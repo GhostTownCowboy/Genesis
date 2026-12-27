@@ -5,11 +5,19 @@
 a,b{color:#97edce}h1{font:clamp(38px,8vw,62px) Georgia;color:#fff5d8;margin:22px 0}section{padding:24px;background:#102f38;border:1px solid #285057;border-radius:16px}
 label{display:block;color:#ffd08b;padding:16px 0}input{width:18px;height:18px;vertical-align:middle}button{font:inherit;background:#95eacb;color:#06252a;border:0;font-weight:bold;padding:12px 20px;border-radius:9px;cursor:pointer}
 small{display:block;overflow-wrap:anywhere;color:#abc6cc}li{margin:10px 0}#status{color:#a8f4da}
+select{font:inherit;width:100%;padding:12px;border:1px solid #518083;border-radius:9px;background:#071b21;color:#daedeb}
+#tips{margin:14px 0}#bars{display:flex;gap:5px;margin:12px 0 18px}#bars span{flex:1;border-top:22px solid var(--swatch);text-align:center;font:12px/2 monospace}
+[hidden]{display:none!important}
 </style>
 <a href="/">← Genesis Observatory</a>
 <h1>Start a civilization</h1>
-<p>First installation for the <b>ESP32-2432S028 dual USB</b> with ST7789 display and 4 MiB flash. Already running Genesis? Use Updates on the device to keep your settings.</p>
+<p>For the <b>ESP32-2432S028</b> with 4 MiB flash, 2.8″ resistive touch and a 320 × 240 ILI9341 or ST7789 display. Already running Genesis? Use Updates on the device to keep your settings.</p>
 <section>
+<label for="board">Which USB ports are on your board?</label>
+<select id="board"><option value="">Choose your board…</option><option value="micro">Micro-USB only</option><option value="dual">Dual USB</option></select>
+<p id="tips" aria-live="polite">Both variants share one firmware image. Select the display on the device after installation.</p>
+<div id="preview" hidden><div id="bars" aria-label="Color test reference"><span style="--swatch:#f00">RED</span><span style="--swatch:#0f0">GREEN</span><span style="--swatch:#00f">BLUE</span><span style="--swatch:white">WHITE</span><span style="--swatch:black">BLACK</span></div>
+<small>After flashing, look for a dark background and these colors. Tap BOOT even if the screen is blank. Wait a second between taps. Hold BOOT for 2 seconds and release to save. <a href="/guide#display">Display help</a></small></div>
 <ol><li>Back up your saves. With the board powered off, insert a FAT32 microSD card.</li>
 <li>Connect the board to your computer with a USB data cable. Close any serial monitor.</li>
 <li>Choose the board’s serial port and select Install Genesis. Leave it plugged in until complete.</li></ol>
@@ -41,9 +49,24 @@ async function prepare(){
   el('mount').append(tool);
   el('status').textContent='Genesis v'+info.version+' · Factory checksum matched';
   el('hash').textContent='SHA-256 '+sum;
-  el('agree').checked=false;
-  el('agree').onchange=()=>el('mount').hidden=!el('agree').checked;
-  el('confirm').hidden=false;
+  const board=el('board');
+  board.value='';
+  function selectBoard(){
+   el('agree').checked=false;
+   el('mount').hidden=true;
+   const micro=board.value==='micro', both=info.universal===true;
+   const allowed=board.value==='dual'||(micro&&both);
+   el('confirm').hidden=!allowed;
+   el('preview').hidden=!allowed||!both;
+   el('tips').textContent=!board.value?'Choose a board to see installation instructions.':
+    !both?(micro?'Micro-USB requires Genesis v0.8.1 or later. This installer still has the older dual-USB release.':'This older release supports ST7789 normal only.'):
+    micro?'On first boot, try one BOOT tap for ILI9341 normal or two for ILI9341 inverted. Three taps selects ST7789 inverted. Four returns to ST7789 normal.':
+    'Start with ST7789 normal. If the bars look wrong, tap BOOT to try ILI9341 normal, ILI9341 inverted, then ST7789 inverted.';
+  }
+  board.onchange=selectBoard;
+  selectBoard();
+  el('agree').onchange=()=>el('mount').hidden=el('confirm').hidden||!el('agree').checked;
+
  }catch{el('status').textContent='Installer unavailable. Check your connection or retry after the factory release is published.'}
 }
 prepare()

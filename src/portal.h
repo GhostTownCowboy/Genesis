@@ -75,7 +75,7 @@ void portalSave(){
 }
 void openPortal(){
  checkpoint();if(!saveOK||!havePrefs||!canWrite){reportStatus="Save failed";return;}
- st.fillScreen(bg);label(10,20,"Starting setup...",mint);
+ lcd->fillScreen(bg);label(10,20,"Starting setup...",mint);
  WiFi.persistent(false);WiFi.setAutoReconnect(false);WiFi.mode(WIFI_OFF);delay(150);
  if(!WiFi.mode(WIFI_AP)){label(10,80,"AP failed");delay(1800);ESP.restart();return;}
  char secret[13],nonce[33];
@@ -91,7 +91,7 @@ void openPortal(){
  });
  portal.on("/save",HTTP_POST,portalSave);
  portal.begin();inPortal=true;portalStart=millis();
- st.fillScreen(bg);
+ lcd->fillScreen(bg);
  label(10,9,"Phone setup",mint);
  label(10,42,"1. Join this Wi-Fi on your phone",grey,1);
  label(10,59,ap);label(10,85,String("Key: ")+secret,mint);

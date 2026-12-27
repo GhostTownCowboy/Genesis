@@ -1,4 +1,4 @@
-Genesis v0.8.0 acceptance checks
+Genesis v0.8.1 acceptance checks
 
 Automated
 - python -m unittest
@@ -17,3 +17,9 @@ Hardware and deployment
 4. Repeat a short outage. Turn Wi-Fi off deliberately and verify it stays off after reboot. Test canceling a network change and leaving phone setup. Check Diagnostics before and after several reconnections.
 5. Open Log → Society after a monthly review. Cross-check the next report. Browse all legend pages. Inspect the camp and shore, then verify Map cancels and ordinary taps work.
 6. Check free heap, lowest free heap and largest free block during a real OTA check with both radios enabled.
+
+v0.8.1 display checks
+- Run checks/display.cpp with C++11. On the Observatory try both board choices and verify switching clears consent. Check that an older release blocks the Micro-USB option.
+- With a spare FAT32 card and an unconfigured Micro-USB CYD verify each mode using BOOT. Confirm the full screen, bar order, text and touch corners. Check after power cycling. Record which panel and polarity worked.
+- Repeat on the dual-USB board or check that OTA retains ST7789 normal, the existing world and touch calibration. Reopen Display, preview a different mode and wait 60 seconds to check restoration.
+- Test eight-second recovery from calibration and the map. Confirm two-second checkpoint and four-second recalibration on the map still work. Test OTA again with a saved inverted profile when a newer signed version exists.

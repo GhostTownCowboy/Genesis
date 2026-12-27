@@ -57,8 +57,8 @@ void drawBook(){
   const char* titles[]={"Happiness","Trust","Faith","Crime","Corruption"};
   int values[]={c.happiness,c.trust,c.faith,c.crime,c.corruption};
   for(int j=0;j<5;j++){
-   int y=71+j*13;label(10,y,titles[j],grey,1);st.fillRect(95,y,174,7,blue);
-   st.fillRect(95,y,values[j]*174/100,7,j<3?mint:0xfba6);label(282,y,String(values[j]),white,1);
+   int y=71+j*13;label(10,y,titles[j],grey,1);lcd->fillRect(95,y,174,7,blue);
+   lcd->fillRect(95,y,values[j]*174/100,7,j<3?mint:0xfba6);label(282,y,String(values[j]),white,1);
   }
   label(10,141,"Votes "+String(c.elections)+"  Thefts "+String(c.thefts)+"  Protests "+String(c.protests),grey,1);
   if(c.last)label(10,157,eventLine({c.lastDay,c.subject,uint8_t(CouncilNews+c.last-1)}).substring(0,48),0xff92,1);
@@ -86,7 +86,7 @@ void drawBook(){
    label(10,57,"Buildings  /  "+String(w.huts)+" homes",white,1);
    for(int i=0;i<11;i++)label(10+i%3*102,76+16*(i/3),sites7[i],w.built(i)?mint:grey,1);
    label(10,146,"Learned "+String(w.inventions())+"/100    Research "+String(w.tech.points*100/w.cost())+"%",0xff92,1);
-   st.fillRect(10,161,298,5,blue);st.fillRect(10,161,298*w.tech.points/w.cost(),5,mint);
+   lcd->fillRect(10,161,298,5,blue);lcd->fillRect(10,161,298*w.tech.points/w.cost(),5,mint);
   }else{
    int roles[14]={};for(int i=0;i<limit;i++)if(w.people[i].health)roles[w.tech.craft[i]]++;
    for(int i=0;i<14;i++){
@@ -125,7 +125,7 @@ void drawBook(){
    int x=10+(i/6)*155,y=76+16*(i%6),b=w.temperament(i);
    label(x,y,traits[i],grey,1);
    label(x+105,y,String(b>0?"+":"")+String(b),b<0?0xfba6:mint,1);
-   st.fillRect(x,y+12,130,3,blue);st.fillRect(x+65+(b<0?b*12:0),y+12,abs(b)*12+1,3,b<0?0xfba6:mint);
+   lcd->fillRect(x,y+12,130,3,blue);lcd->fillRect(x+65+(b<0?b*12:0),y+12,abs(b)*12+1,3,b<0?0xfba6:mint);
   }
  }else if(bookPage==7){
   for(unsigned j=0;j<4;j++){
@@ -180,7 +180,7 @@ void drawBook(){
 void chronicle(){
  drawBook();
  if(bookPage==7&&storyChoice>=8&&storyChoice<12&&w.known(storyChoice)){
-  st.fillRect(0,132,320,43,bg);
+  lcd->fillRect(0,132,320,43,bg);
   label(10,135,stories7[storyChoice],0xff92,1);
   const char* effects[]={"Occasional bonus food","Occasional bonus wood","Smaller losses. Costs 2 food/hut in good years.","Better expedition odds","Lower food cost","Lower timber cost","Recover energy faster","Better expedition odds","Reduces disaster losses","Reduces disaster losses again","Extra wildfire protection","Victories help fund research"};
   label(10,154,effects[storyChoice],mint,1);

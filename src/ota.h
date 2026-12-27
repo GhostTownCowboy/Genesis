@@ -61,7 +61,7 @@ void installRelease(){
  const esp_partition_t* slot=esp_ota_get_next_update_partition(nullptr);
  if(!slot||slot->size<candidate.bytes||!mounted||!canWrite){updateStatus="Need SD and OTA slot";return;}
  checkpoint();if(!saveOK){updateStatus="Save failed";return;}
- st.fillScreen(bg);label(12,52,"Updating Genesis",mint);label(12,90,"Keep power connected",white);
+ lcd->fillScreen(bg);label(12,52,"Updating Genesis",mint);label(12,90,"Keep power connected",white);
  // Erase the inactive slot before starting the HTTPS response.
  esp_ota_handle_t handle;
  esp_err_t err=esp_ota_begin(slot,candidate.bytes,&handle);
@@ -76,11 +76,11 @@ void installRelease(){
   if(rc!=ESP_OK){updateStatus="Flash write "+String(rc)+" at "+String(done);return false;}
   if(mbedtls_sha256_update_ret(&hash,data,len)){updateStatus="Hash update failed";return false;}
   uint32_t pixels=(done+len)*296/candidate.bytes;
-  if(pixels>painted){st.fillRect(12+painted,145,pixels-painted,10,mint);painted=pixels;}
+  if(pixels>painted){lcd->fillRect(12+painted,145,pixels-painted,10,mint);painted=pixels;}
   return true;
  };
  for(unsigned attempt=1;attempt<=4&&!fatal&&done<candidate.bytes;attempt++){
-  st.fillRect(12,170,300,24,bg);
+  lcd->fillRect(12,170,300,24,bg);
   label(12,174,"Attempt "+String(attempt)+"/4  from "+String(done/1024)+" KiB",white,1);
   if(attempt>1)delay(1000*(attempt-1));
   WiFiClientSecure tls;HTTPClient http;

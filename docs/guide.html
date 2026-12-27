@@ -22,10 +22,13 @@ article,details{border:1px solid #25464c;background:#0d2830;border-radius:12px;p
 <body id="top">
 <header><a class="brand" href="/">✦ Genesis</a><nav><a href="/">Observatory</a><a href="/screenshots">Screenshots</a><a href="/install">Install Genesis ↗</a></nav></header>
 <main>
-<div class="hero"><div><div class="eyebrow">Keeper’s handbook &nbsp; / &nbsp; v0.8.0</div>
+<div class="hero"><div><div class="eyebrow">Keeper’s handbook &nbsp; / &nbsp; v0.8.1</div>
 <h1>Field guide</h1><p>What’s that little cluster of stones? Where did the sail go? Match the icons on your CYD to the tiles below.</p>
 <p>On the device, open <b>Log → Legend → Inspect</b>, then tap a tile. Tap Map to cancel.</p></div><div id="mosaic" class="mosaic" aria-hidden="true"></div></div>
-<nav><a href="#map">Map legend ↓</a><a href="#status">Status indicators ↓</a><a href="#life">Life in Genesis ↓</a></nav>
+<nav><a href="#map">Map legend ↓</a><a href="#status">Status indicators ↓</a><a href="#life">Life in Genesis ↓</a><a href="#display">Display setup ↓</a></nav>
+<details id="display"><summary>Display setup · blank screen or reversed colors</summary>
+<p>On a fresh v0.8.1 installation, compare the five bars with their labels. Look for white text on a dark screen. Tap BOOT to cycle through ST7789 normal, ILI9341 normal, ILI9341 inverted and ST7789 inverted. Wait a second between taps. Hold BOOT for two seconds and release to save. Then tap the calibration targets.</p>
+<p>Later, open System → Diagnostics → Display. With an unreadable screen, let Genesis finish starting, hold BOOT for eight seconds and release, then tap to cycle. Never hold BOOT during power-up. A four-second hold from the map restarts touch calibration.</p></details>
 <div class="row" id="map"><h2>Map legend</h2><small id="count" aria-live="polite"></small></div>
 <div class="tools"><input type="search" id="query" placeholder="Find a tile, color or resource" aria-label="Search the legend">
 <div class="switches"><button id="night" aria-pressed="false">Night colors</button><label><input type="checkbox" id="spoilers">Reveal unlocks</label></div></div>

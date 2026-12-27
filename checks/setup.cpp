@@ -35,7 +35,7 @@ struct Display{
  void fillScreen(int){}
  void fillRect(int,int,int,int,int){}
  void fillRoundRect(int x,int y,int a,int b,int,int){assert(x>=0&&y>=0&&x+a<=320&&y+b<=240);}
-}st;
+}st; auto *lcd=&st;
 std::vector<String> shown;
 void label(int x,int y,String text,int=white,int size=2){
  assert(x>=0&&y>=0&&x+int(text.size())*6*size<=320&&y+size*8<=240);

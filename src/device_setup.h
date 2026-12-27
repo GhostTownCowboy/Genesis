@@ -13,7 +13,7 @@ uint32_t started=0;
 bool active(){return screen>=Welcome&&screen<=Power;}
 void go(View v,String info=""){screen=v;message=info;dirty=true;}
 void tileButton(int x,int y,int width,int height,String title,bool highlight=false,int size=2){
- st.fillRoundRect(x+1,y+1,width-3,height-3,5,highlight?mint:blue);
+ lcd->fillRoundRect(x+1,y+1,width-3,height-3,5,highlight?mint:blue);
  label(x+(width-6*size*int(title.length()))/2,y+(height-8*size)/2,title,highlight?bg:white,size);
 }
 void title(String name){
@@ -46,7 +46,7 @@ bool saveFirst(){
 }
 void scan(){
  restore();clearDraft();
- st.fillScreen(bg);label(10,65,"Scanning 2.4 GHz...",mint);
+ lcd->fillScreen(bg);label(10,65,"Scanning 2.4 GHz...",mint);
  WiFi.persistent(false);WiFi.mode(WIFI_STA);
  WiFi.scanDelete();count=WiFi.scanNetworks(false,false);page=0;
  go(Networks,count<0?"Scan failed. Retry or enter manually.":!count?"No networks found. Try Manual.":String(count)+" results   /   "+String(1+page/4)+" of "+String((count+3)/4));
@@ -70,7 +70,7 @@ void probe(){
  if(wifiOff||WiFi.status()!=WL_CONNECTED){message="Connect Wi-Fi first";return;}
  if(time(nullptr)<1700000000){message="Waiting for network clock";return;}
  if(ESP.getFreeHeap()<62000){message="Low RAM. Try disabling BLE.";return;}
- st.fillScreen(bg);label(12,88,"Testing HTTPS...",mint);
+ lcd->fillScreen(bg);label(12,88,"Testing HTTPS...",mint);
  IPAddress ip;
  if(WiFi.hostByName(host.c_str(),ip)!=1){message="DNS lookup failed";return;}
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
@@ -138,7 +138,7 @@ void commitWiFi(){
  clearDraft();ESP.restart();
 }
 void keyLine(){
- st.fillRect(0,0,320,59,bg);
+ lcd->fillRect(0,0,320,59,bg);
  label(6,5,field==Name?"Wi-Fi name":field==Password?"Password":field==Keeper?"Keeper":"Hostname",mint);
  label(139,10,String(edit.length())+"/"+String(field==Name?32:field==Password?63:field==Keeper?24:96),grey,1);
  if(field!=Password)tileButton(185,0,64,29,"Clear",false,1);
@@ -185,7 +185,7 @@ void keyTap(int x,int y){
  keyLine();
 }
 void draw(){
- st.fillScreen(bg);
+ lcd->fillScreen(bg);
  switch(screen){
  case Keys: drawKeys();break;
  case Welcome:
@@ -199,7 +199,7 @@ void draw(){
   tileButton(223,3,94,30,"Rescan",false,1);
   for(int i=0;i<4&&page+i<count;i++){
    int j=page+i,y=48+37*i;
-   st.fillRoundRect(5,y,310,34,5,blue);
+   lcd->fillRoundRect(5,y,310,34,5,blue);
    label(11,y+9,shorten(WiFi.SSID(j),18));
    label(236,y+5,WiFi.encryptionType(j)==WIFI_AUTH_OPEN?"Open":"Secured",mint,1);
    label(236,y+18,String(WiFi.RSSI(j))+" dBm",grey,1);

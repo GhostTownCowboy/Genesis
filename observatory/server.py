@@ -188,7 +188,7 @@ class Handler(BaseHTTPRequestHandler):
             item=factory.current()
             if not item:return self.reply(503,b'{}')
             version,digest,image=item
-            if not match:return self.reply(200,json.dumps(dict(version=version,sha256=digest)).encode())
+            if not match:return self.reply(200,json.dumps(dict(version=version,sha256=digest,universal=factory.universal(version))).encode())
             if match[1]!=digest:return self.reply(404)
             return self.reply(200,image,'application/octet-stream')
         match=re.fullmatch('/api/history/([A-F0-9]{8})',route)

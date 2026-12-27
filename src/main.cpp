@@ -1,12 +1,14 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include <Adafruit_ST7789.h>
+#include <Adafruit_ILI9341.h>
 #include <SdFat.h>
 #include <Preferences.h>
 
 SPIClass lcdBus(HSPI);
-Adafruit_ST7789 st(&lcdBus, 15, 2, -1);
-Adafruit_GFX *lcd;
+Adafruit_ST7789 stPanel(&lcdBus, 15, 2, -1);
+Adafruit_ILI9341 iliPanel(&lcdBus, 2, 15, -1);
+Adafruit_SPITFT *lcd;
 Preferences prefs;
 constexpr int BL=21, LEDS[]={4,16,17}, CS=33, CLK=25, DIN=32, DOUT=39;
 constexpr uint16_t bg=0x08e4, mint=0x5718, white=0xffff, grey=0xad97, blue=0x19cb;
@@ -192,7 +194,7 @@ void loadWorld(){
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.8.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.8.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -283,7 +285,7 @@ void sampleTile(int id,bool night=false){
 }
 void icon8(int id,int x,int y,int scale){
  sampleTile(id);
- for(int r=0;r<8;r++)for(int c=0;c<8;c++)st.fillRect(x+c*scale,y+r*scale,scale,scale,tile.getBuffer()[8*r+c]);
+ for(int r=0;r<8;r++)for(int c=0;c<8;c++)lcd->fillRect(x+c*scale,y+r*scale,scale,scale,tile.getBuffer()[8*r+c]);
 }
 int tileInfo(int i){
  if(w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1)return 23;
@@ -310,38 +312,39 @@ void landscape(){
   if(cacheTile[i]==code)continue;
   cacheTile[i]=code;
   paintTile(i,kind,frame,night,i%W<39&&w.map[i+1]!=Sea,i==boat,grave,site,k>=0?phase:-1,k>=0&&w.people[k].skill,w.tech.era);
-  st.drawRGBBitmap((i%W)*8,24+(i/W)*8,tile.getBuffer(),8,8);
+  lcd->drawRGBBitmap((i%W)*8,24+(i/W)*8,tile.getBuffer(),8,8);
  }
 }
 const char* jobs[]={"Idle","Foraging","Logging","Returning","Resting","Exploring"};
 const char* seasons[]={"Spring","Summer","Autumn","Winter"};
 String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
+#include "display_ui.h"
 #include "network.h"
 #include "chronicle.h"
 constexpr int diagnosticsPage=18;
 void render(){
- if(dirty){st.fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
+ if(dirty){lcd->fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
  int pop=w.count();
  digitalWrite(4,pop&&w.food>=pop);digitalWrite(16,!pop||w.food<pop);
  if(!pop)digitalWrite(4,HIGH);
  if(screen==0)landscape();
  if(dirty||millis()-last>950){
   last=millis();
-  st.fillRect(0,0,320,24,bg);
+  lcd->fillRect(0,0,320,24,bg);
   label(5,4,worldName,mint);
   label(134,8,"Y"+String(w.day()/360+1)+" D"+String(w.day()%360+1)+" "+seasons[(w.day()/90)%4],white,1);
   label(236,8,saveText(),saveOK?mint:0xfba6,1);
   if(screen==0){
    uint16_t wc=WiFi.status()==WL_CONNECTED?mint:cfg.ssid[0]&&!wifiOff?0xff92:blue;
-   for(int k=0;k<3;k++)st.fillRect(289+3*k,14-3*k,2,3+3*k,wc);
+   for(int k=0;k<3;k++)lcd->fillRect(289+3*k,14-3*k,2,3+3*k,wc);
    label(300,8,"B",advertising?mint:cfg.ble?0xff92:blue,1);
    if(offered)label(311,8,"!",0xff92,1);
   }
   if(screen==0){
-   st.fillRect(0,200,320,40,bg);
+   lcd->fillRect(0,200,320,40,bg);
    label(6,205,inspectMode?String("INSPECT  Tap a tile  /  Map cancels"):pop?String(eras7[w.tech.era])+" "+String(pop)+"/"+String(w.capacity())+"  Food "+String(w.food)+"  Wood "+String(w.wood)+"  H "+String(w.huts):String("Civilization extinct"),white,1);
   }else{
-   st.fillRect(0,24,320,196,bg);
+   lcd->fillRect(0,24,320,196,bg);
    if(screen==1){
     if(selected<0||!w.people[selected].health){
      selected=-1;for(int i=0;i<limit;i++)if(w.people[i].health){selected=i;break;}
@@ -357,8 +360,8 @@ void render(){
      label(10,56,job+"  /  "+traits[w.trait(p)]+"  /  "+(w.tech.craft[selected]?roles7[w.tech.craft[selected]-1]:"Apprentice"),grey,1);
      int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
      for(int i=0;i<3;i++){
-      int y=76+18*i;label(10,y,keys[i],white,1);st.fillRect(70,y,200,8,blue);
-      st.fillRect(70,y,values[i]*2,8,i==2?0xfba6:mint);label(280,y,String(values[i]),white,1);
+      int y=76+18*i;label(10,y,keys[i],white,1);lcd->fillRect(70,y,200,8,blue);
+      lcd->fillRect(70,y,values[i]*2,8,i==2?0xfba6:mint);label(280,y,String(values[i]),white,1);
      }
      const char* stages[]={"Child","Teen","Adult","Elder"};
      label(10,135,String(stages[w.stageOf(p)])+" #"+String(p.id)+"  Gen "+(w.lineage[selected].generation?String(w.lineage[selected].generation):String("?"))+"  Children "+String(w.children(p.id)),grey,1);
@@ -393,7 +396,8 @@ void render(){
      label(182,58+i*25,String(sizes[i]/1024)+" KiB",white);
     }
     label(10,143,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
-    menuButton(6,177,308,"Back");
+    menuButton(6,177,151,"Back");menuButton(163,177,151,"Display");
+    label(10,160,displayNames[displayMode],mint,1);
    }
   }
   if(screen==4){
@@ -412,10 +416,10 @@ void render(){
      vals[i]=i==n?values[k]:k==0?v.pop:k==1?v.food:v.wood;
      if(vals[i]>high)high=vals[i];
     }
-    st.drawFastHLine(87,y+26,222,blue);
+    lcd->drawFastHLine(87,y+26,222,blue);
     for(int i=0;i<=n;i++){
      int height=(vals[i]*25+high-1)/high;
-     if(height)st.fillRect(302-(n-i)*9,y+26-height,6,height,colors[k]);
+     if(height)lcd->fillRect(302-(n-i)*9,y+26-height,6,height,colors[k]);
     }
    }
    label(10,191,n?"30-day history + now | Each row scaled":"First sample after 30 days",grey,1);
@@ -425,7 +429,7 @@ void render(){
   if(screen==6||screen==7)confirmPanel();
   const char* tabs[]={"Map","People","Log","System"};
   for(int i=0;i<5;i++){
-   st.fillRect(i*64,220,63,20,i==screen?mint:blue);
+   lcd->fillRect(i*64,220,63,20,i==screen?mint:blue);
    String t=i==4?(rate?String(rate)+"x":String("Pause")):String(i==3&&offered?"Update":tabs[i]);
    label(i*64+32-3*t.length(),226,t,i==screen?bg:white,1);
   }
@@ -480,8 +484,8 @@ void tap(Point q){
   if(q.y>=126&&q.y<162)screen=q.x<160?5:8;
   if(q.y>=173&&q.y<209)screen=q.x<160?4:diagnosticsPage;
  }
- else if(screen==diagnosticsPage){if(q.y>=175)screen=3;}
- else if(screen==8){if(q.y>=162&&q.y<=198){if(q.x<160){st.fillScreen(bg);label(12,90,"Checking...",mint);checkRelease();}else if(offered)installRelease();else screen=3;}}
+ else if(screen==diagnosticsPage){if(q.y>=177){if(q.x<160)screen=3;else chooseDisplay();}}
+ else if(screen==8){if(q.y>=162&&q.y<=198){if(q.x<160){lcd->fillScreen(bg);label(12,90,"Checking...",mint);checkRelease();}else if(offered)installRelease();else screen=3;}}
 
  else if(screen==4)screen=3;
  else if(screen==5){
@@ -499,10 +503,17 @@ void setup(){
  for(int pin:LEDS){pinMode(pin,OUTPUT);digitalWrite(pin,HIGH);}
  pinMode(BL,OUTPUT);pinMode(CS,OUTPUT);digitalWrite(CS,HIGH);
  pinMode(CLK,OUTPUT);digitalWrite(CLK,LOW);pinMode(DIN,OUTPUT);digitalWrite(DIN,LOW);pinMode(DOUT,INPUT);
- lcdBus.begin(14,12,13,15);st.init(240,320);st.setRotation(1);st.invertDisplay(false);
- lcd=&st;st.setTextWrap(false);st.fillScreen(bg);digitalWrite(BL,HIGH);
- label(88,89,"G E N E S I S",mint);label(98,122,"Opening world...",grey,1);
+ lcdBus.begin(14,12,13,15);
  havePrefs=prefs.begin("genesis01",false);
+ uint8_t stored=havePrefs?prefs.getUChar("lcdMode",255):255;
+ displayMode=cyd::selected(stored);
+ bool existing=havePrefs&&(prefs.isKey("touch")||prefs.isKey("trial"));
+ if(cyd::firstRun(stored,existing))chooseDisplay(true);
+ else{
+  beginDisplay(displayMode);
+  if(havePrefs&&stored>=cyd::Count)prefs.putUChar("lcdMode",uint8_t(displayMode));
+ }
+ label(88,89,"G E N E S I S",mint);label(98,122,"Opening world...",grey,1);
  checkTrial(false);
  loadWorld();
  checkTrial(true);
@@ -510,16 +521,27 @@ void setup(){
  if(newWorld&&saveOK&&!cfg.ssid[0])screen=panel::Welcome;
  calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
  if(!digitalRead(0))calibrated=false;
- if(!calibrated){st.fillScreen(bg);label(10,8,"Touch setup",mint);target();label(14,213,"BOOT skips touch setup",grey,1);}
+ if(!calibrated){lcd->fillScreen(bg);label(10,8,"Touch setup",mint);target();label(14,213,"BOOT skips touch setup",grey,1);}
  lastTick=lastSave=millis();
 }
 void loop(){
  if(inPortal){portalLoop();return;}
+ static bool skip=false,pressedBoot=false;
  static uint32_t touched=0;
+ // Recovery also works during initial touch calibration and setup dialogs.
+ static uint32_t heldSince=0;
+ if(digitalRead(0))heldSince=0;
+ else if(!heldSince)heldSince=millis();
+ else if(millis()-heldSince>=7000){
+  downAt=heldSince=0;pressedBoot=false;
+  chooseDisplay();
+  if(!calibrated){skip=false;stage=0;label(10,8,"Touch setup",mint);target();}
+  touched=millis();return;
+ }
  if(panel::active()&&calibrated){
   static bool locked=true;
   static uint32_t released=0;
-  static bool pressedBoot=false;
+
   static uint32_t interaction=0;
   if(!interaction)interaction=millis();
   if(millis()-interaction>=300000UL){
@@ -545,13 +567,13 @@ void loop(){
  serviceNetwork();archiveLog();
  if(!wifiOff&&updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
  delay(8);uint32_t now=millis();
- static bool skip=false;
+
  if(!digitalRead(0)){if(!downAt)downAt=now;return;}
  if(downAt){
   uint32_t duration=now-downAt;downAt=0;
   if(duration>=35){
    if(!calibrated&&!skip){skip=true;screen=0;}
-   else if(duration>=4000){calibrated=false;skip=false;stage=0;st.fillScreen(bg);target();return;}
+   else if(duration>=4000){calibrated=false;skip=false;stage=0;lcd->fillScreen(bg);target();return;}
    else if(duration>=1300){rate=0;checkpoint();screen=3;}
    else {inspectMode=false;screen=(screen+1)%4;}
    dirty=true;lastTick=now;

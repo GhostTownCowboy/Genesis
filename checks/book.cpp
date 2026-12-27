@@ -4,7 +4,7 @@
 using namespace sim;
 World w;
 constexpr int HEX=16,DEC=10,grey=1,mint=2,white=3,blue=4,bg=5;
-struct Paint{void fillRect(int x,int y,int width,int height,int){assert(x>=0&&x+width<=320&&y+height<=215);}} st;
+struct Paint{void fillRect(int x,int y,int width,int height,int){assert(x>=0&&x+width<=320&&y+height<=215);}} st; auto *lcd=&st;
 void label(int x,int y,String text,int=white,int size=2){
  assert(x>=0&&y>=0&&x+int(text.length())*6*size<=320&&y+8*size<=215);
 }

@@ -14,6 +14,10 @@ class FirstContact(unittest.TestCase):
         with patch.object(factory,'download',side_effect=[json.dumps([record]).encode(),binary]):
             return factory.fetch()
     self.assertEqual(attempt(row,image),('0.5.0',digest,image))
+    both=dict(row,version='0.8.1',file='Genesis-v0.8.1-factory.bin',board='ESP32-2432S028 universal')
+    self.assertEqual(attempt(both,image),('0.8.1',digest,image))
+    for mismatch in [dict(both,board=row['board']),dict(row,board=both['board'])]:
+        with self.assertRaises(ValueError):attempt(mismatch,image)
     for bad in [dict(row,file='../other.bin'),dict(row,version='0.5.1'),dict(row,chip='ESP8266'),dict(row,sha256='0'*64)]:
         with self.assertRaises(ValueError):attempt(bad,image)
     with self.assertRaises(ValueError):attempt(row,image+b'x')

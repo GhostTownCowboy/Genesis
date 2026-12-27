@@ -10,6 +10,9 @@ def download(url,limit):
         if len(body)>limit:raise ValueError('oversize')
         return body
 
+def universal(version):
+    return tuple(map(int,version.split('.'))) >= (0,8,1)
+
 def fetch():
     repo=os.getenv('GENESIS_REPO','GhostTownCowboy/Genesis').strip()
     if not re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+',repo) or repo.split('/')[-1] in ('.','..'):
@@ -21,7 +24,8 @@ def fetch():
     v=entry.get('version')
     if not isinstance(v,str) or not re.fullmatch(r'[0-9]{1,5}\.[0-9]{1,5}\.[0-9]{1,5}',v):raise ValueError('version')
     name='Genesis-v'+v+'-factory.bin'
-    if (entry.get('file'),entry.get('name'),entry.get('chip'),entry.get('board'))!=(name,'Genesis','ESP32','ESP32-2432S028 dual USB'):
+    board='ESP32-2432S028 universal' if universal(v) else 'ESP32-2432S028 dual USB'
+    if (entry.get('file'),entry.get('name'),entry.get('chip'),entry.get('board'))!=(name,'Genesis','ESP32',board):
         raise ValueError('board')
     image=download(base+name,0x200000)
     digest=hashlib.sha256(image).hexdigest()
