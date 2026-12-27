@@ -1,22 +1,18 @@
 # Genesis Observatory · The Trophy Room
 
-This is a server and site update for the Genesis v0.8.2 repository. Merge the files at the repository root, including .dockerignore. The CYD firmware and public factory assets stay on v0.8.2.
-
-Suggested commit summary
-
-    Add 233 Observatory achievements and redesign civilization encounters
+Deploy this server before the v0.9.0 device release. It accepts old reports and adds 17 achievements to the original 233. The denominator changes to 250. Existing credits remain. Allow authenticated POST to /api/archive through the same proxy as /api/report. Keep registration open when starting a new town so its new ID can register.
 
 ## Deployment
 
 Keep the existing Compose project, database volume and .env. Before deploying, back up the SQLite database on the Docker host from /opt/stacks/genesis. This produces a consistent snapshot even while the server accepts reports.
 
     cd /opt/stacks/genesis
-    docker compose exec -T observatory python -c 'import os,sqlite3; src=sqlite3.connect(os.getenv("GENESIS_DB","/data/worlds.sqlite")); dst=sqlite3.connect("/data/before-awards.sqlite"); src.backup(dst); print(dst.execute("PRAGMA quick_check").fetchone())'
+    docker compose exec -T observatory python -c 'import os,sqlite3; src=sqlite3.connect(os.getenv("GENESIS_DB","/data/worlds.sqlite")); dst=sqlite3.connect("/data/before-v090.sqlite"); src.backup(dst); print(dst.execute("PRAGMA quick_check").fetchone())'
     git pull --ff-only
     docker compose up -d --build observatory
     docker compose logs --tail=20 observatory
 
-Check /achievements, /api/achievements/509EE113 and the existing /stats.json over HTTPS. The new routes need the same GET access as the dashboard. No OTA, credentials or new firmware release are needed. To roll back, rebuild the prior server revision with the same volume. Earlier builds ignore the new table.
+Check /achievements, /api/achievements/509EE113 and the existing /stats.json over HTTPS. The new routes need the same GET access as the dashboard. Only upgraded firmware sends Keeper data. Older servers may reject those reports. No new environment variables are required.
 
 ## Recording rules
 

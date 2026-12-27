@@ -38,11 +38,11 @@ td a.founder{font-size:12px}#awards{display:block;margin:12px 0;font-size:14px}d
 #culture{border:0;margin:0}
 #history{padding-top:18px}
 @media(max-width:520px){.profilehead{padding:12px 12px 0}#profile main{padding:0 12px 12px}#profile nav button{font-size:13px;padding:9px 4px}#stats{gap:6px}#culture .traits{gap:5px}.traits span{font-size:12px;padding:6px}}
-</style>
+.Archived{color:#e7b785}#culture .trail{background:#10232c;border:1px solid #395863;border-radius:10px;padding:16px;margin:15px 0}</style>
 <header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><a href="/achievements">Achievements</a><a href="/guide">Field guide</a><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
 <section><canvas id=vista width=240 height=84 aria-hidden=true></canvas><h1>Observatory</h1><div id=counts>Listening for civilizations…</div></section>
 <div id=records></div>
-<nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=awards>Achievements</option><option value=research>Discoveries</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
+<nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option>Archived</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=awards>Achievements</option><option value=research>Discoveries</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
 <div id=board><table><thead><tr><th>#</th><th>World / Keeper</th><th>Status</th><th>Age</th><th>People</th><th>Peak</th><th>Food</th><th>Wood</th><th>Met</th></tr></thead><tbody id=rows></tbody></table></div><div id=empty></div>
 <dialog id=profile><div class=profilehead><div class=line><h2 id=name></h2><button id=close>Close</button></div><small id=by></small><a class=founder id=awards href="/achievements">Achievements →</a><nav aria-label="World profile"><button id=tab0 class=active>Overview</button><button id=tab1>Encounters</button><button id=tab2>History</button></nav></div>
 <main><div id=overview><div id=stats></div><div id=culture></div></div>
@@ -64,7 +64,7 @@ for(let i=0;i<23;i++){let x=i*39%240,y=69+i%9;for(let j=0;j<10;j++)block(x-(j>>1
 for(let x of [128,143,164,199]){let y=63+x%11;block(x,y,10,7,'#87564a');for(let j=0;j<7;j++)block(x+5-j,y-6+j,j*2+1,1,'#ec965e');block(x+2,y+2,2,2,'#ffdb8c');block(x+7,y+3,2,4,'#112936')}
 let worlds=[],now=0,selected,earned={};
 const age=t=>'Y'+(1+Math.floor(t/3600))+' D'+(1+Math.floor(t/10)%360);
-const statusOf=w=>!w.population?'Extinct':now-w.seen<=2100?'Online':'Offline';
+const statusOf=w=>w.archived?'Archived':!w.population?'Extinct':now-w.seen<=2100?'Online':'Offline';
 function add(parent,tag,text){let e=document.createElement(tag);e.textContent=text;parent.append(e);return e}
 function draw(){
  const rank=w=>$('sort').value==='awards'?(earned[w.id]||0):$('sort').value==='research'?score(w):w[$('sort').value];
@@ -83,7 +83,7 @@ function draw(){
  add(tr,'td',status).className=status;for(let v of [age(w.tick),w.population,w.peak,w.food,w.wood,w.met])add(tr,'td',v)
  });
  $('empty').textContent=$('rows').children.length?'':worlds.length?'No matching worlds.':'No reports yet. Enable Publish under System → Network → Observatory.';
- $('counts').textContent=worlds.length+(worlds.length===1?' world  ·  ':' worlds  ·  ')+worlds.filter(w=>statusOf(w)=='Online').length+' online  ·  '+worlds.reduce((a,w)=>a+w.population,0)+' citizens';
+ $('counts').textContent=worlds.length+(worlds.length===1?' world  ·  ':' worlds  ·  ')+worlds.filter(w=>statusOf(w)=='Online').length+' online  ·  '+worlds.reduce((a,w)=>a+(w.archived?0:w.population),0)+' citizens';
  $('records').textContent=worlds.length?[['Oldest','tick'],['Largest peak','peak'],['Most encounters','met']].map(([label,k])=>{let w=worlds.reduce((a,b)=>a[k]>=b[k]?a:b);return label+' · '+w.name+' ('+(k=='tick'?age(w[k]):w[k])+')'}).join('     /     '):'';
 }
 const axes=['Soil quality','Forest yield','Ingenuity','Curiosity','Resilience','Courage','Luck','Work ethic','Fertility','Climate','Aggression'];
@@ -161,12 +161,23 @@ function tale(w,k,id){
  if(k>=12&&k<=23)return person(w,id)+(k<16?' set out to face ':k<20?' defeated ':' retreated from ')+monsters[(k-12)%4];
  return person(w,id)+(k===24?' was named a hero.':' entered the legends.')
 }
+const regions9=['Original coast','Pine coast','Meadow bay','Highland sound','Orchard cove','Broken headlands'];
+const events9=['','A raven brought a farming page.','A cart lost a sack of grain.','A carpenter donated boards.','A traveling healer opened a tent.','A stranger repaired the water wheel.','A giant turnip rolled into the square.','A stranger started a pantry fire.','Termites claimed some planks.','Geese ate the research notes.','Midnight drums kept the town awake.','A broken wheel cost the town food.','An audit cost a few boards.','A bear walked through town.','A flock crossed the rooftops.','A butterfly visited the camp.','A merchant offered one spoon.','Distant campfires lit the hills.','A fox vanished into the trees.','A traveler left a brass key.','A caravan passed on the horizon.'];
 function showCulture(w){
  const root=$('culture');root.replaceChildren();
  const dna=personality(w.id);
  add(root,'strong',dna.title+(w.id==='509EE113'?' · ✦ Founding Civilization':''));
  const grid=add(root,'div','');grid.className='traits';
  dna.traits.forEach((v,i)=>add(add(grid,'span',axes[i]),'b',(v>0?'+':'')+v));
+ if(w.archived)add(root,'p','Archived · '+new Date(w.archived*1000).toLocaleDateString()).className='founder';
+ if(w.beyond){
+  const [aid,harm,last,e,visits,animals,land,recent,when]=w.beyond;
+  const trail=add(root,'section','');trail.className='trail';
+  add(trail,'strong','The World Beyond · '+regions9[land]);
+  add(trail,'p',visits+' sightings · '+animals+' wildlife · '+aid+' assistance · '+harm+' adversity');
+  if(recent)add(trail,'blockquote',age(when*10)+' · '+events9[recent]);
+  if(e&&e!==recent)add(trail,'p','Keeper · '+age(last*10)+' · '+events9[e]);
+ }
  if(!w.age){add(root,'small','Seed profile preview · waiting for a v0.4 report');return}
  const [mask,storms,trips,wins,hero,deeds,k,id,d]=w.age;
  if(w.society){

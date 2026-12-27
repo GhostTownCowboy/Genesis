@@ -4,6 +4,7 @@
 #include <HTTPClient.h>
 #include <NimBLEDevice.h>
 #include "roots.h"
+#include "scenery.h"
 
 struct RadioSettings {
  char ssid[33],pass[64],host[97],token[65];
@@ -32,6 +33,7 @@ static_assert(sizeof(Beacon)==8,"beacon size");
 class Listener:public NimBLEAdvertisedDeviceCallbacks{
  void onResult(NimBLEAdvertisedDevice* d) override{
   auto data=d->getServiceData(NimBLEUUID(serviceID));
+  if(data.empty()){scenery::heard(d);return;}
   if(data.size()!=sizeof(Beacon))return;
   Beacon b;memcpy(&b,data.data(),sizeof b);
   if(b.seed&&b.pop&&b.pop<=200&&((b.ideas==0xc0&&b.year>=13&&b.year<100)||b.ideas<=3||((b.ideas&0xe0)==0x80&&b.year<=8191)))xQueueSend(inbox,&b,0);
@@ -189,6 +191,12 @@ void serviceNetwork(){
  }
  uint32_t now=millis();
  maintainStation(now);
+ bool roam=!wifiOff&&!stationReady()&&(cfg.ssid[0]||scenery::standalone);
+ bool gap=!station.cycling&&(!station.down||int32_t(station.due-now)>4000);
+ bool radioGap=!inbox||(!NimBLEDevice::getScan()->isScanning()&&int32_t(nextScan-now)>2400);
+ bool scanningBefore=scenery::scanning;
+ scenery::poll(now,roam,gap&&radioGap);
+ if(scanningBefore&&!scenery::scanning&&!cfg.ssid[0]&&(!scenery::standalone||!scenery::enabled))WiFi.mode(WIFI_OFF);
  if(inbox){
   Beacon peer;
   for(int n=0;n<8&&xQueueReceive(inbox,&peer,0);n++)if(w.count()){
@@ -253,6 +261,9 @@ void serviceNetwork(){
    soc.elections,soc.thefts,soc.scandals,soc.protests,soc.festivals,soc.last,soc.subject,soc.lastDay};
  report+="],\"society\":[";
  for(unsigned i=0;i<17;i++){if(i)report+=",";report+=String(town[i]);}
+ report+="],\"beyond\":[";
+ unsigned extra[]={journey.assists,journey.setbacks,journey.lastDay,journey.lastEffect,journey.visits,journey.animals,journey.terrain,journey.recent[0],journey.days[0]};
+ for(int i=0;i<9;i++){if(i)report+=",";report+=String(extra[i]);}
  report+="]}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);

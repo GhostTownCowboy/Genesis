@@ -1,10 +1,20 @@
-# Genesis v0.8.2 · First Contact
+# Genesis v0.9.0 · The World Beyond
 
 An autonomous settlement on an ESP32-2432S028 single Micro-USB or dual-USB board with XPT2046 touch and an ILI9341 or ST7789 screen, 4 MiB flash and a FAT32 microSD card. The simulation works offline. Public reporting is optional.
 
+## The World Beyond
+
+Upgrade the Observatory first using [the deployment steps](OBSERVATORY-ACHIEVEMENTS.md). Back up each SD before OTA. Never use reset or the factory image to update a running civilization.
+
+Open **System → Keeper**. Menus pause the simulation and return to the map after two minutes of inactivity. Assistance and Adversity require confirmation and share a 360-day cooldown. Assistance favors food when stores are low. Adversity can reduce supplies, energy or research. Neither action directly kills a resident. The intervention is saved immediately. The Journal holds the latest six events, including harmless sightings.
+
+Sightings use existing passive BLE scans and optional passive Wi-Fi scans while disconnected. The Wi-Fi target interval is 30 seconds when memory, reconnection and BLE activity allow. If no network is configured, enable Offline Wi-Fi in Sightings to scan without joining. Turning effects off stops scenery scans. BLE meetings still follow the BLE setting. Sightings use a 96-entry temporary cache and at most one event per minute. Rotating addresses, cache eviction and restarts can produce repeats. No device names or radio addresses enter the save or Observatory. The optional report includes the terrain, totals, latest sighting or intervention and most recent intervention. Expect extra battery use from scanning.
+
+**Reset is permanent.** New civilization replaces the active town, assigns a fresh ID and keeps settings. Full factory reset also clears Genesis settings, calibration and flash fallback saves. Neither formats the card or erases firmware. Only attached storage can be cleared. Both remove older Genesis fallback saves on the active medium. Back up the card first. Select an option, verify the name, hold BOOT for three seconds and release before seven seconds. Cancel or wait 30 seconds to leave without confirming. Keep power and the original storage connected. A paused reset requires the original medium. If online the board attempts to archive its last published report before rotating credentials. If this fails the old profile stays public and eventually appears offline. Archiving retains achievements. Valid reporting from the old identity reactivates its profile.
+
 ## First contact
 
-Install v0.8.2 on both boards using OTA. Under System → Network, the button shows the action available. “BLE off?” means BLE is already enabled. On the map, a mint B means advertising started, peach means enabled without a successful start, and blue means disabled.
+Install v0.9.0 on both boards using OTA. Under System → Network, the button shows the action available. “BLE off?” means BLE is already enabled. On the map, a mint B means advertising started, peach means enabled without a successful start, and blue means disabled.
 
 Open Log → More → Visitors or System → Diagnostics. TX on means NimBLE reports advertising active. Scans counts successful scan starts, RX counts valid beacons processed from other worlds, including repeats. Both counters restart at boot. A visitor entry confirms contact on that device. Check the other device separately. The two directions can arrive at different times.
 
@@ -27,7 +37,7 @@ On a fresh installation the display test comes before calibration. Tap BOOT once
 
 Match red, green, blue, white and black from left to right on a dark background. Hold BOOT for two seconds and release to save locally. Revisit System → Diagnostics → Display. If the screen is unreadable, wait for startup to finish and hold BOOT for eight seconds, then release. Never press it during power-up. A later preview reverts after a minute of inactivity. On the map a four-second hold and release restarts calibration.
 
-Existing OTA installs keep ST7789 normal until explicitly changed. Deploy the updated Observatory before publishing the new catalog. The updated installer still handles older dual-USB images and disables Micro-USB for those releases.
+OTA retains the saved display selection. Deploy the updated Observatory before publishing the new catalog. The updated installer still handles older dual-USB images and disables Micro-USB for those releases.
 
 ## The Age of Society
 
@@ -67,11 +77,11 @@ The Observatory labels first **reported** discoveries. It records the first acce
 
 ### Storage and sharing
 
-The new GEN07A.SAV and GEN07B.SAV snapshots alternate on the original five-minute running schedule. A verified checkpoint also flushes new deaths to F<seed>.CSV on SD. Its fixed-width rows contain the entry number, citizen and parent IDs, zero-based world day of death, lifetime in days, surname, generation, food and timber XP, distinction, cause, nature and seed. Trim the trailing spaces when importing. Copy this file with the saves. Do not edit it in place. Data from before migration cannot reconstruct every deceased person. The older G<seed>.CSV event log continues separately.
+The GEN09A.SAV and GEN09B.SAV snapshots alternate on the original five-minute running schedule. A verified checkpoint also flushes new deaths to F<seed>.CSV on SD. Its fixed-width rows contain the entry number, citizen and parent IDs, zero-based world day of death, lifetime in days, surname, generation, food and timber XP, distinction, cause, nature and seed. Trim the trailing spaces when importing. Copy this file with the saves. Do not edit it in place. Data from before migration cannot reconstruct every deceased person. The older G<seed>.CSV event log continues separately.
 
 An incomplete final record can be retried from a valid snapshot. Diverging archives or more than 50 unflushed deaths can require manual recovery. On a Family archive error preserve the card before proceeding. Flash-only play has no CSV. Keep an SD backup for upgrades. Flash-only saves use a compact 50-resident layout. NVS space is limited, especially with prior snapshots. Use SD for full play.
 
-The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes four new virtual-display captures from v0.8.2.
+The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes virtual-display captures.
 
 ## Earlier discoveries
 
@@ -109,11 +119,11 @@ CYD_AMAZON_URL=
 
 Use the actual Amazon US product URL or SiteStripe short URL for the matching dual USB ST7789 model. Keep the entire link, including any Associates tag, on one line. Use single quotes around the URL if needed. The page shows the paid-link disclosure next to the button. Empty or invalid URLs hide the button. HTTPS on www.amazon.com, amazon.com, link.amazon, amzn.to or a.co is accepted. The operator is responsible for choosing the correct product and registering their site with Associates. Run docker compose up -d after editing .env. The links are part of the hosted dashboard. The optional offer is absent on static Pages exports.
 
-### Updating the CYD from v0.3.5 through v0.7.0
+### Updating the CYD from v0.3.5 through v0.8.2
 
 1. Hold BOOT for about two seconds. Confirm SD OK. Record the world ID, date and population. Power off and make a complete copy of the card. Reinsert it with power off.
 2. Publish the signed OTA pair as described below after upgrading the server. Keep power connected through System → Updates → Check → Install.
-3. The newest valid GEN06 slot is imported to a separate GEN07 save and read back for verification. If GEN06 is absent the loader checks GEN05, GEN04, GEN03, GEN02 and then GEN01. An existing invalid generation blocks fallback. Older files stay on the card. Stop and preserve the card if you see RAM LOCK, TRIAL LOCK or a failed save.
+3. The newest valid GEN07 SD slot is imported to a separate GEN09 save and read back for verification. If GEN07 is absent the loader checks GEN06, GEN05, GEN04, GEN03, GEN02 and then GEN01. An existing invalid generation blocks fallback. Older files stay on the card. Stop and preserve the card if you see RAM LOCK, TRIAL LOCK or a failed save.
 4. Verify the original ID, census, SD OK and Network → Upload OK. Checkpoint again and power-cycle. Older firmware can only use its older save generation. Going backward loses progress since conversion and the server may reject the older tick. Never delete the newer saves on the only copy of a world.
 
 ## Open Log to explore
@@ -139,14 +149,14 @@ cat signing.pem
 
 Copy the entire PEM including both boundary lines into the Genesis repo under Settings → Secrets and variables → Actions → New repository secret. Name it **GENESIS_SIGNING_KEY**. Keep write access and workflow changes restricted to trusted maintainers. Clear the terminal and clipboard afterward. Every signed build embeds the corresponding public key. Changing or losing the private key requires another USB installation for existing devices unless a key transition is arranged first.
 
-Commit summary — Genesis v0.8.2 Fix BLE advertising and improve menu response
+Commit summary — Genesis v0.9.0 Add Keeper events, sightings, seeded coasts and safe town resets
 
-Push and open the successful Actions run. Verify BOTH Genesis-v0.8.2-FlashDock and Genesis-v0.8.2-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
+Push and open the successful Actions run. Verify BOTH Genesis-v0.9.0-FlashDock and Genesis-v0.9.0-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
 
 ## USB installation from older single-slot versions
 
 1. On v0.2.1, v0.2.0 or v0.1.0 hold BOOT two seconds. Confirm SD OK, note world ID, date and population. If it says FLASH, stop here. The merged image erases internal settings and there is no v1 flash-only migration. Power down, remove card and copy GEN02A.SAV, GEN02B.SAV, older GEN01 files and the CSV archive (whichever exist) to a PC. Keep private. Do not format.
-2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.8.2-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.8.2-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
+2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.9.0-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.9.0-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
 3. Disconnect power after installation. Insert the original SD and reboot. Recalibrate with three separate taps. Check System for the original seed and SD OK. The first boot migrates supported older saves as explained above.
 4. Save again and reset. Check the same ID and residents. Flash-only fallback creates a separate world. It never merges with SD. Internal settings must be provisioned again after factory flashing.
 
@@ -191,7 +201,7 @@ The factory cache lasts five minutes in memory. Failed downloads retry on demand
 
 ## Publishing updates
 
-On GitHub, extract the Genesis-v0.8.2-Publish artifact. Create a stable release from that exact commit tagged v0.8.2. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.8.2-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
+On GitHub, extract the Genesis-v0.9.0-Publish artifact. Create a stable release from that exact commit tagged v0.9.0. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.9.0-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
 
 For subsequent versions increase both VERSION and BUILD in release.py (for example 0.6.1 and 601). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
 

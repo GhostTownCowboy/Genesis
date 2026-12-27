@@ -10,7 +10,8 @@ class Kin(unittest.TestCase):
         source=Path('src/network.h').read_text()
         block=source[source.index(' char payload['):source.index(' WiFiClientSecure tls;',source.index(' char payload['))]
         runner='''#include "checks/mock_string.h"
-#include "src/world.h"
+#include "src/beyond.h"
+beyond::Record journey={};
 using namespace sim;
 int main(){
  World w={};w.start(0x509ee113);w.age.discoveries=8191;w.registry.customs=63;

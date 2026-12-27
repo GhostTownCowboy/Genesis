@@ -1,18 +1,20 @@
 GitHub Desktop summary
-Genesis v0.8.2 - Fix BLE advertising and improve menu response
+Genesis v0.9.0 - Add Keeper events, sightings, seeded coasts and safe town resets
 
 Tag
-v0.8.2
+v0.9.0
 
 Title
-Genesis v0.8.2 — First Contact
+Genesis v0.9.0 — The World Beyond
 
 Description
-For 108 years Oakhollow thought it was alone. Turns out the microphone was off.
+A bear just walked through town. The insurance office is reviewing the situation.
 
-- Corrects the BLE advertising mode that prevented nearby civilizations from broadcasting.
-- Scans more often before first contact and retries failed radio starts.
-- Adds live TX, scan and received beacon counters to Log → More → Visitors and System → Diagnostics.
-- Removes redundant full-screen redraws and makes separate taps register sooner.
+• Explore System → Keeper. Offer assistance, introduce a small setback or leave the town to its own devices. Both choices share one 360-day cooldown. Short on food? A passing cart or an unusually large turnip could help.
+• Watch for eight harmless sightings inspired by nearby Wi-Fi and Bluetooth activity. Your last six Keeper events and sightings are in the Journal. Sightings never change the simulation or identify real-world devices.
+• New towns start on one of five seeded coasts. Existing civilizations keep their maps, people and history.
+• The Observatory now tracks 250 achievements, shows Keeper activity and distinguishes archived towns from offline towns.
+• Start a new civilization while keeping your settings, or clear Genesis settings with a full reset. Both require a physical BOOT confirmation. These are destructive options and are never required for updates.
 
-Back up each SD card and install over OTA on both devices. Enable BLE and open Visitors. Look for TX on, an increasing scan count and the other civilization's name. No pairing or Observatory reset is required. The Observatory can take up to the next successful report to show contact.
+Upgrade
+Update the Observatory first. Back up the entire microSD card and use System → Updates on an existing signed installation. Keep power connected. Verify the original world ID, SD OK and a successful Observatory report before updating another board. Use the factory installer only for a fresh installation.

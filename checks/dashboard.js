@@ -51,3 +51,14 @@ setImmediate(async()=>{
  assert(ids.culture.children.some(e=>e.textContent.includes('Elected')))
  console.log('Society profile passed')
 })
+setImmediate(async()=>{
+ w.archived=3600;w.beyond=[1,0,20,1,3,1,4,13,28];
+ ids.filter.value='Archived';ids.filter.oninput()
+ assert.equal(ids.rows.children.length,1)
+ await ids.rows.children[0].children[1].children[0].onclick()
+ const trail=ids.culture.children.find(e=>e.className==='trail')
+ assert(trail.children[0].textContent.includes('Orchard cove'))
+ assert(trail.children[1].textContent.includes('3 sightings'))
+ assert(trail.children[2].textContent.includes('bear'))
+ console.log('Archived world and Keeper profile passed')
+})

@@ -25,6 +25,7 @@ struct NimBLEAdvertisementData{
  std::string getServiceData(NimBLEUUID){return bytes;}
 };
 using NimBLEAdvertisedDevice=NimBLEAdvertisementData;
+namespace scenery{void heard(NimBLEAdvertisedDevice*){}}
 struct NimBLEAdvertisedDeviceCallbacks{virtual void onResult(NimBLEAdvertisedDevice*)=0;};
 struct NimBLEScanResults{};
 struct Stack{

@@ -24,9 +24,22 @@ with sqlite3.connect(db) as conn:
         mask=past.get('age',[0])[0]
         for k in range(13):
             if mask>>k&1:conn.execute("INSERT OR IGNORE INTO pioneers VALUES(?,?,?)",(k,uid,past['seen']))
+    conn.execute("CREATE TABLE IF NOT EXISTS retired(id TEXT PRIMARY KEY, seen INTEGER)")
     awards.initialize(conn)
+
+def archive(key,data):
+    if not isinstance(data,dict) or set(data)!={'id'} or not isinstance(data['id'],str) or not re.fullmatch('[A-F0-9]{8}',data['id']):return 400
+    uid=data['id']
+    with sqlite3.connect(db) as con:
+        con.execute("BEGIN IMMEDIATE")
+        row=con.execute("SELECT owner FROM worlds WHERE id=?",(uid,)).fetchone()
+        if not row or not hmac.compare_digest(row[0],hashlib.sha256(key.encode()).hexdigest()):return 403
+        con.execute("INSERT OR IGNORE INTO retired VALUES(?,?)",(uid,int(time.time())))
+    return 200
+
 def store(key,data):
     if not isinstance(data,dict):return 400
+    beyond=data.pop("beyond",None)
     society=data.pop("society",None)
     lifespan=data.pop("lifespan",None)
     progress=data.pop("progress",None)
@@ -96,6 +109,16 @@ def store(key,data):
         if kind>=47 and (kind-46!=society[14] or subject!=society[15] or day!=society[16]):return 400
         public['society']=society
     elif age is not None and kind>=47:return 400
+    if beyond is not None:
+        if society is None or not isinstance(beyond,list) or len(beyond)!=9:return 400
+        caps=[today//360+1,today//360+1,today,12,0xffffffff,0xffffffff,5,20,today]
+        if any(type(x)!=int or x<0 or x>m for x,m in zip(beyond,caps)):return 400
+        aid,harm,last,e,visits,animals,terrain,recent,when=beyond
+        if aid+harm>last//360+1 or animals>visits or bool(aid+harm)!=bool(e):return 400
+        if (not e and last) or (e and not (aid if e<=6 else harm)):return 400
+        if when<last or bool(recent)!=bool(visits+aid+harm) or (not recent and when):return 400
+        if recent and (not visits if recent>12 else recent!=e or when!=last):return 400
+        public['beyond']=beyond
     if lifespan is not None:
         if progress is None or type(lifespan)!=int or not 65<=lifespan<=145:return 400
         public['lifespan']=lifespan
@@ -127,7 +150,9 @@ def store(key,data):
         cur=con.execute('''INSERT INTO worlds VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE
           SET tick=excluded.tick,body=excluded.body WHERE worlds.owner=excluded.owner AND excluded.tick>=worlds.tick''',
           (uid,owner,data['tick'],json.dumps(public)))
-        if cur.rowcount:awards.record(con,public)
+        if cur.rowcount:
+            con.execute("DELETE FROM retired WHERE id=?",(uid,))
+            awards.record(con,public)
         return 200 if cur.rowcount else 409
 def home_page():
     path=Path(__file__).with_name("index.html")
@@ -214,13 +239,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.path!='/stats.json' :return self.reply(404)
         with sqlite3.connect(db) as con:
             data=[json.loads(r[0]) for r in con.execute('SELECT body FROM worlds ORDER BY tick DESC')]
+            retired=dict(con.execute("SELECT id,seen FROM retired"))
             pioneers=dict(con.execute("SELECT idea,id FROM pioneers"))
             for item in data:
+                if item['id'] in retired:item['archived']=retired[item['id']]
                 if 'age' in item:item['firsts']=[i for i,uid in pioneers.items() if uid==item['id']]
             counts=dict(con.execute('SELECT id,count(*) FROM achievements GROUP BY id'))
         self.reply(200,json.dumps(dict(worlds=data,exported=int(time.time()),earned=counts)).encode())
     def do_POST(self):
-        if self.path!='/api/report':return self.reply(404)
+        if self.path not in ('/api/report','/api/archive'):return self.reply(404)
         auth=self.headers.get('Authorization','').encode()
         key=next((k for k in keys if hmac.compare_digest(auth,('Bearer '+k).encode())),None)
         if not key:
@@ -229,7 +256,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=1536:return self.reply(413)
-            code=store(key,json.loads(self.rfile.read(size)))
+            code=(archive if self.path=='/api/archive' else store)(key,json.loads(self.rfile.read(size)))
         except (ValueError,TypeError,RecursionError):code=400
         self.reply(code)
 import threading

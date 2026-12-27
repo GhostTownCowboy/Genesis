@@ -20,14 +20,19 @@ article,details{border:1px solid #25464c;background:#0d2830;border-radius:12px;p
 @media(max-width:810px){.mosaic{display:none}nav{gap:14px}.switches{width:100%}input[type=search]{width:100%}header{gap:12px}.hero{margin-top:14px}article{padding:16px}}
 </style></head>
 <body id="top">
-<header><a class="brand" href="/">✦ Genesis</a><nav><a href="/">Observatory</a><a href="/screenshots">Screenshots</a><a href="/install">Install Genesis ↗</a></nav></header>
+<header><a class="brand" href="/">✦ Genesis</a><nav><a href="/">Observatory</a><a href="/screenshots">Screenshots</a><a href="/install">Install Genesis ↗</a><a href="#keeper">Keeper ↓</a></nav></header>
 <main>
-<div class="hero"><div><div class="eyebrow">Keeper’s handbook &nbsp; / &nbsp; v0.8.1</div>
+<div class="hero"><div><div class="eyebrow">Keeper’s handbook &nbsp; / &nbsp; v0.9.0</div>
 <h1>Field guide</h1><p>What’s that little cluster of stones? Where did the sail go? Match the icons on your CYD to the tiles below.</p>
 <p>On the device, open <b>Log → Legend → Inspect</b>, then tap a tile. Tap Map to cancel.</p></div><div id="mosaic" class="mosaic" aria-hidden="true"></div></div>
 <nav><a href="#map">Map legend ↓</a><a href="#status">Status indicators ↓</a><a href="#life">Life in Genesis ↓</a><a href="#display">Display setup ↓</a></nav>
+<details id="keeper"><summary>Keeper · sightings, interventions and resets</summary>
+<p>Open <b>System → Keeper → Journal</b> to read your six most recent events. New towns have five possible coast types. Towns founded on older firmware keep their original coast.</p>
+<p>Nearby wireless activity can bring a bear, birds, a butterfly, a fox, campfires or a passing cart. These sightings leave supplies and research untouched. They do not identify any particular device. BLE follows your network settings. Wi-Fi looks for signals only while disconnected. With no network configured, enable Offline Wi-Fi under Sightings to join in.</p>
+<p>Choose <b>Intervention</b> for a little assistance or a minor setback. Either choice starts the same 360-day wait. Cancel to keep watching.</p>
+<p><b>Reset permanently replaces your town.</b> Back up the card first. New civilization keeps settings. Full factory reset also clears Genesis settings. Both require holding BOOT for three seconds and releasing before seven. An online reset tries to archive your last published report. No reset is needed for updates.</p></details>
 <details id="display"><summary>Display setup · blank screen or reversed colors</summary>
-<p>On a fresh v0.8.1 installation, compare the five bars with their labels. Look for white text on a dark screen. Tap BOOT to cycle through ST7789 normal, ILI9341 normal, ILI9341 inverted and ST7789 inverted. Wait a second between taps. Hold BOOT for two seconds and release to save. Then tap the calibration targets.</p>
+<p>On a fresh v0.9.0 installation, compare the five bars with their labels. Look for white text on a dark screen. Tap BOOT to cycle through ST7789 normal, ILI9341 normal, ILI9341 inverted and ST7789 inverted. Wait a second between taps. Hold BOOT for two seconds and release to save. Then tap the calibration targets.</p>
 <p>Later, open System → Diagnostics → Display. With an unreadable screen, let Genesis finish starting, hold BOOT for eight seconds and release, then tap to cycle. Never hold BOOT during power-up. A four-second hold from the map restarts touch calibration.</p></details>
 <div class="row" id="map"><h2>Map legend</h2><small id="count" aria-live="polite"></small></div>
 <div class="tools"><input type="search" id="query" placeholder="Find a tile, color or resource" aria-label="Search the legend">

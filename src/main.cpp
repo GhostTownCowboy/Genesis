@@ -19,6 +19,7 @@ void label(int x,int y,String s,uint16_t c=white,int size=2){
 }
 int stage=0;
 #include "world.h"
+#include "beyond.h"
 #include "family_archive.h"
 using namespace sim;
 // Independent software SPI for the XPT2046 keeps the two hardware buses free.
@@ -62,13 +63,14 @@ void target(){
  label(52,124,"Lift between taps",grey);
 }
 Snapshot live={},scratch={};
+beyond::Record journey={},candidateRecord={};
 World &w=live.world;
 SdFs disk;
 bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN07B.SAV":"/GEN07A.SAV"):(slot?"v7B":"v7A");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN09B.SAV":"/GEN09A.SAV"):(slot?"v7B":"v7A");}
 uint32_t archived=0;
 bool archiveOK=true;
 void archiveLog(){
@@ -131,32 +133,44 @@ bool importOld(){
  }
  return live.serial!=0;
 }
-bool readSlot(int slot){
- const char *key=pathFor(slot);
+constexpr size_t flashBytes=smallSize+sizeof(beyond::Record);
+static_assert(flashBytes<sizeof scratch,"compact record size");
+bool readSlot(int slot,bool old=false){
+ const char *key=old?(slot?"/GEN07B.SAV":"/GEN07A.SAV"):pathFor(slot);
+ candidateRecord={};
  if(mounted){
-  FsFile f;
-  if(!f.open(key,O_RDONLY))return false;
-  bool ok=f.fileSize()==sizeof scratch&&f.read(&scratch,sizeof scratch)==sizeof scratch;
+  FsFile f;if(!f.open(key,O_RDONLY))return false;
+  bool ok=f.fileSize()==sizeof scratch+(old?0:sizeof candidateRecord)&&f.read(&scratch,sizeof scratch)==sizeof scratch;
+  if(ok&&!old)ok=f.read(&candidateRecord,sizeof candidateRecord)==sizeof candidateRecord;
   f.close();if(!ok)return false;
- }else return havePrefs&&prefs.getBytesLength(key)==smallSize&&prefs.getBytes(key,&scratch,smallSize)==smallSize&&unpackSmall(scratch);
- return valid(scratch);
+ }else{
+  if(!havePrefs)return false;
+  size_t len=prefs.getBytesLength(key);old=len==smallSize;
+  if((!old&&len!=flashBytes)||prefs.getBytes(key,&scratch,len)!=len)return false;
+  if(!old)memcpy(&candidateRecord,(uint8_t*)&scratch+smallSize,sizeof candidateRecord);
+  if(!unpackSmall(scratch))return false;
+ }
+ return valid(scratch)&&(old||candidateRecord.validFor(scratch));
 }
 void checkpoint(){
  lastSave=millis();
- if(!canWrite)return;
+ if(!canWrite){saveOK=false;return;}
  int slot=active==0?1:0;
- live.serial++;live.check=checksum(live);
+ live.serial++;live.check=checksum(live);journey.seal(live);
  const char* key=pathFor(slot);
  bool ok=false;
  if(mounted){
   FsFile f;
   if(f.open(key,O_CREAT|O_TRUNC|O_WRONLY)){
-   ok=f.write(&live,sizeof live)==sizeof live&&f.sync();f.close();
+   ok=f.write(&live,sizeof live)==sizeof live&&f.write(&journey,sizeof journey)==sizeof journey&&f.sync();f.close();
   }
- }else {scratch=live;packSmall(scratch);ok=prefs.putBytes(key,&scratch,smallSize)==smallSize;}
- saveOK=ok&&readSlot(slot)&&!memcmp(&scratch,&live,sizeof live);
+ }else{
+  scratch=live;packSmall(scratch);
+  memcpy((uint8_t*)&scratch+smallSize,&journey,sizeof journey);
+  ok=prefs.putBytes(key,&scratch,flashBytes)==flashBytes;
+ }
+ saveOK=ok&&readSlot(slot)&&!memcmp(&scratch,&live,sizeof live)&&!memcmp(&candidateRecord,&journey,sizeof journey);
  if(saveOK){active=slot;saveRegistry();}else live.serial--;
- Serial.printf("Save %s %u: %s\n",key,live.serial,saveOK?"verified":"failed");
  dirty=true;
 }
 void loadWorld(){
@@ -167,10 +181,22 @@ void loadWorld(){
  bool existing=false;
  for(int i=0;i<2;i++){
   if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
-  if(readSlot(i)&&scratch.serial>live.serial){live=scratch;active=i;}
+  if(readSlot(i)&&scratch.serial>live.serial){live=scratch;journey=candidateRecord;active=i;}
+ }
+ const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
+ if(havePrefs&&prefs.isKey("renew")){
+  worldName=names[w.seed%8];archived=w.events;
+  saveOK=active>=0;canWrite=saveOK;
+  return; // resume verifies the original medium and seed before any writes
  }
  bool migrated=false;
- if(active<0&&!existing){
+ if(mounted&&active<0&&!existing){
+  for(int i=0;i<2;i++){
+   if(disk.exists(i?"/GEN07B.SAV":"/GEN07A.SAV"))existing=true;
+   if(readSlot(i,true)&&scratch.serial>live.serial){live=scratch;migrated=true;}
+  }
+ }
+ if(active<0&&!existing&&!migrated){
   migrated=importPrevious(6);
   if(!migrated&&!oldPresent)migrated=importPrevious(5);
   if(!migrated&&!oldPresent)migrated=importPrevious(4);
@@ -189,12 +215,11 @@ void loadWorld(){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&mounted&&havePrefs;
-  live.magic=0x474e0700;w.start(esp_random());w.tech.compact=!mounted;checkpoint();
+  live.magic=0x474e0700;w.start(esp_random());beyond::geography(w,journey);w.tech.compact=!mounted;checkpoint();
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
- const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.8.2 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.9.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -297,7 +322,9 @@ int tileInfo(int i){
  if(w.map[i]==Sea)return i%W<39&&w.map[i+1]!=Sea?1:0;
  return w.map[i]+1;
 }
+namespace scenery {void erase();void draw();}
 void landscape(){
+ scenery::erase();
  memset(occupied,-1,sizeof occupied);
  for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
  int boat=w.sailTile();
@@ -314,6 +341,7 @@ void landscape(){
   paintTile(i,kind,frame,night,i%W<39&&w.map[i+1]!=Sea,i==boat,grave,site,k>=0?phase:-1,k>=0&&w.people[k].skill,w.tech.era);
   lcd->drawRGBBitmap((i%W)*8,24+(i/W)*8,tile.getBuffer(),8,8);
  }
+ scenery::draw();
 }
 const char* jobs[]={"Idle","Foraging","Logging","Returning","Resting","Exploring"};
 const char* seasons[]={"Spring","Summer","Autumn","Winter"};
@@ -321,6 +349,8 @@ String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
 #include "display_ui.h"
 #include "network.h"
 #include "chronicle.h"
+#include "keeper_reset.h"
+#include "keeper_ui.h"
 constexpr int diagnosticsPage=18;
 void render(){
  // Every menu already clears its content area. Avoid another full-screen SPI pass.
@@ -385,8 +415,9 @@ void render(){
     label(115,80,WiFi.status()==WL_CONNECTED?"Wi-Fi online":wifiOff||!cfg.ssid[0]?"Wi-Fi off":"Wi-Fi joining",white,1);
     label(246,80,cfg.ble?"BLE on":"BLE off",white,1);
     label(10,100,!registryOK?String("Family archive error"):archiveOK?"Upload  "+reportStatus:String("SD log error"),archiveOK&&registryOK?grey:0xfba6,1);
-    menuButton(6,126,151,"Network");menuButton(163,126,151,offered?"Update!":"Updates");
-    menuButton(6,173,151,"Trends");menuButton(163,173,151,"Diagnostics");
+    panel::tileButton(5,113,151,32,"Network");panel::tileButton(163,113,151,32,offered?"Update!":"Updates");
+    panel::tileButton(5,147,151,32,"Trends");panel::tileButton(163,147,151,32,"Diagnostics");
+    panel::tileButton(5,181,309,33,"Keeper",true);
    }
    if(screen==diagnosticsPage){
     label(10,32,"Diagnostics",mint);
@@ -402,6 +433,7 @@ void render(){
     label(10,160,displayNames[displayMode],mint,1);
    }
   }
+  if(care::activePage())care::draw();
   if(screen==4){
    label(10,32,"Population & stores",mint);
    label(10,56,"Peak "+String(w.peak)+"   Births "+String(w.births())+"   Deaths "+String(w.deaths()),white,1);
@@ -484,16 +516,18 @@ void tap(Point q){
  }
  else if(screen==2){turnBook(q);if(inspectMode)screen=0;}
  else if(screen==3){
-  if(q.y>=126&&q.y<162)screen=q.x<160?5:8;
-  if(q.y>=173&&q.y<209)screen=q.x<160?4:diagnosticsPage;
+  if(q.y>=113&&q.y<145)screen=q.x<160?5:8;
+  if(q.y>=147&&q.y<179)screen=q.x<160?4:diagnosticsPage;
+  if(q.y>=181&&q.y<214)screen=care::Menu;
  }
+ else if(care::activePage())care::tapHere(q);
  else if(screen==diagnosticsPage){if(q.y>=177){if(q.x<160)screen=3;else chooseDisplay();}}
  else if(screen==8){if(q.y>=162&&q.y<=198){if(q.x<160){lcd->fillScreen(bg);label(12,90,"Checking...",mint);checkRelease();}else if(offered)installRelease();else screen=3;}}
 
  else if(screen==4)screen=3;
  else if(screen==5){
   if(q.y>=86&&q.y<122){
-   if(q.x<160||!cfg.ssid[0])panel::scan();else panel::go(panel::Power);
+   if(q.x<160||!cfg.ssid[0]){if(!scenery::scanning)panel::scan();else reportStatus="Scan busy";}else panel::go(panel::Power);
   }else if(q.y>=129&&q.y<165)panel::showObs();
   else if(q.y>=172&&q.y<208){if(q.x<160)screen=6;else panel::go(panel::Advanced);}
  }else if(screen>=6&&q.y>=162&&q.y<=198){
@@ -520,7 +554,16 @@ void setup(){
  checkTrial(false);
  loadWorld();
  checkTrial(true);
+ if(!renewal::resume()){
+  lcd->fillScreen(bg);label(10,65,"Reset paused",0xfba6);
+  label(10,104,"Check original storage and power cycle.",white,1);
+  while(true)delay(500);
+ }
+ scenery::begin();
  startNetwork();
+ if(saveOK&&havePrefs&&prefs.isKey("fresh9")&&prefs.getUInt("fresh9",0)==w.seed){
+  newWorld=true;prefs.remove("fresh9");
+ }
  if(newWorld&&saveOK&&!cfg.ssid[0])screen=panel::Welcome;
  calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
  if(!digitalRead(0))calibrated=false;
@@ -536,11 +579,32 @@ void loop(){
  static uint32_t heldSince=0;
  if(digitalRead(0))heldSince=0;
  else if(!heldSince)heldSince=millis();
- else if(millis()-heldSince>=7000){
+ else if(screen!=care::NewTown&&screen!=care::Factory&&millis()-heldSince>=7000){
   downAt=heldSince=0;pressedBoot=false;
   chooseDisplay();
   if(!calibrated){skip=false;stage=0;label(10,8,"Touch setup",mint);target();}
   touched=millis();return;
+ }
+ if(calibrated&&(screen==care::NewTown||screen==care::Factory)){
+  // Entering a confirmation screen cannot reuse a press already in progress.
+  static bool ready=false;
+  static uint32_t pressed=0,opened=0;
+  if(!opened){opened=millis();pressed=0;ready=false;downAt=heldSince=0;}
+  if(dirty)render();
+  if(!digitalRead(0)){
+   if(ready&&!pressed)pressed=millis();
+   if(pressed)lcd->fillRect(10,146,int(300u*(millis()-pressed>3000?3000:millis()-pressed)/3000),5,mint);
+  }else if(pressed){
+   uint32_t elapsed=millis()-pressed;pressed=opened=0;ready=false;heldSince=0;
+   if(elapsed>=3000&&elapsed<7000)renewal::execute(screen==care::Factory);
+   else {screen=care::Menu;dirty=true;}
+  }else{
+   Point p;
+   if(!touch(p))ready=true;
+   else if(ready&&mapPoint(p).y>=165){screen=care::Menu;dirty=true;opened=0;touchHeld=true;touched=millis();}
+  }
+  if(opened&&millis()-opened>30000){screen=care::Menu;dirty=true;opened=0;heldSince=0;}
+  lastTick=millis();delay(15);return;
  }
  if(panel::active()&&calibrated){
   static bool locked=true;
@@ -569,7 +633,7 @@ void loop(){
   delay(8);return;
  }
  serviceNetwork();archiveLog();
- if(!wifiOff&&updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
+ if(!care::activePage()&&!wifiOff&&updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
  delay(8);uint32_t now=millis();
 
  if(!digitalRead(0)){if(!downAt)downAt=now;return;}
@@ -603,6 +667,8 @@ void loop(){
  if(!calibrated&&!skip)return;
  if(panel::active())return;
  if(inPortal)return;
+ if(care::activePage()&&millis()-touched>120000){screen=0;dirty=true;}
+ if(care::activePage()){if(dirty||millis()-last>950)render();lastTick=millis();return;}
  now=millis();if(rate&&now-lastTick>=1000u/rate){lastTick=now;w.step();}
  if(rate&&canWrite&&millis()-lastSave>=(mounted?300000UL:900000UL))checkpoint();
  if(dirty||millis()-lastFrame>=100){lastFrame=now;render();}

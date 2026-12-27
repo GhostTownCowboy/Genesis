@@ -14,6 +14,7 @@ def evaluate(w):
             if n==1:
                 for plural,singular in [('years','year'),('births','birth'),('huts','hut'),('civilizations','civilization'),('inventions from 1 different visitors','an invention from 1 visitor'),('discoveries','discovery'),('lives','life'),('disasters','disaster'),('voyages','voyage'),('expeditions','expedition'),('victories','victory'),('wins','win'),('elections','election'),('thefts','theft'),('scandals','scandal'),('protests','protest'),('festivals','festival')]:
                     desc=desc.replace(plural,singular)
+            if n==1:desc=desc.replace('1 times','once').replace('1 environmental encounters','1 environmental encounter')
             grant(key+str(n),title,desc,value,n)
     pop=w['population']
     a=w.get('age',[0]*9)
@@ -132,6 +133,14 @@ def evaluate(w):
         (42,'Passing the Torch','an elder mentoring someone'),(33,'Into the Unknown','a departure for the ruins'),
         (44,'The Check Cleared','a life insurance payout'),(54,'Will Trade Wood for Food','a town food exchange')]:
         grant('event'+str(code),title,'Catch '+what+' in a report.',a[6]==code or (code==54 and s[14]==8))
+    group='The World Beyond'
+    aid,harm,last,e,visits,animals,terrain,recent,when=w.get('beyond',[0]*9)
+    ladder('assist','Offer assistance {n} times.',aid,[1,5,10,50],'A Helping Hand|Good Neighbor|The Relief Committee|A Lifetime of Care')
+    ladder('harm','Choose adversity {n} times.',harm,[1,5,10],'An Inconvenience|A String of Bad Luck|Who Keeps Doing That?')
+    ladder('sight','Witness {n} environmental encounters.',visits,[1,10,100,500,1000],'A Rustle in the Grass|Well Traveled|The World Beyond|Frequent Wanderer|Touch Grass')
+    ladder('animals','Observe wildlife {n} times.',animals,[1,25,100],'A Wild Visitor|Field Naturalist|The Wildlife Society')
+    grant('balance','Mixed Signals','Report equal, nonzero assistance and adversity totals.',aid>0 and aid==harm)
+    grant('snack','The Emergency Turnip','Report the giant turnip as the most recent intervention.',e==6)
     return rows
 
 ORDER=[0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 1, 32, 33, 34, 35, 36, 37, 38, 39, 40, 12, 41, 42, 43, 44, 45, 46, 47, 48, 49, 7, 50, 51, 52, 53, 54, 55, 56, 57, 58, 3, 59, 60, 61, 62, 63, 64, 65, 66, 67, 2, 68, 69, 70, 71, 72, 73, 74, 75, 76, 4, 6, 77, 78, 79, 80, 81, 82, 83, 84, 5, 85, 86, 87, 88, 89, 90, 91, 92, 93, 8, 9, 10, 11, 94, 95, 96, 97, 98, 99]

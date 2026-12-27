@@ -54,9 +54,9 @@ h2{margin:12px 0 2px;font:24px Georgia}
 <header><a href="/" class="brand">✦ GENESIS</a><nav><a href="/guide">Field guide</a><a href="/">Observatory</a><a href="/install" class="install">Install Genesis</a></nav></header>
 <main>
 <div class="intro">
-<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.8.0</small>
+<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.9.0</small>
 <h1>Inside Oakhollow</h1>
-<p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from a simulated world running the Genesis display code.</p>
+<p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from simulated worlds running the Genesis display code.</p>
 </div>
 <div class="bar"><div class="filters" role="group" aria-label="Choose a collection"></div><span id="count" aria-live="polite"></span></div>
 <div id="grid"></div>
@@ -70,6 +70,11 @@ h2{margin:12px 0 2px;font:24px Georgia}
 </dialog>
 <script>
 const photos=[
+ ["39-Coast", "Keeper", "A bear visits Greywater", "This new settlement drew Meadow bay. A visiting bear leaves the food supply alone."],
+ ["40-Keeper", "Keeper", "A seat by the window", "Open System → Keeper to watch, intervene or read the Journal."],
+ ["41-Choice", "Keeper", "An occasional nudge", "Assistance and Adversity share a 360-day wait. Observe leaves the town alone."],
+ ["42-Journal", "Keeper", "The merchant brought one spoon", "The Journal remembers six events. Nobody knows what the spoon was for."],
+ ["43-Settings", "Keeper", "Signs of life", "Sightings use nearby radio activity without recording device names or addresses."],
  ["29-Society", "Society", "Election season", "Follow the leader, trust, crime and the latest public event."],
  ["30-Legend", "Society", "Map legend", "Tap an icon to learn its meaning or inspect a tile on the map."],
  ["31-Inspect", "Society", "Inside the hospital", "See what a landmark does without leaving the device."],
@@ -133,7 +138,7 @@ function draw(choice){
   tile.append(image,heading,desc);$('grid').append(tile);
  });
 }
-for(const label of ['Screenshots','Society','Progress','Generations','Village','People','Stories','Journal','Slides']){
+for(const label of ['Screenshots','Keeper','Society','Progress','Generations','Village','People','Stories','Journal','Slides']){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>draw(label);document.querySelector('.filters').append(b);
 }
 $('close').onclick=()=>dialog.close();
