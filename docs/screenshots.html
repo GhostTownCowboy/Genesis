@@ -51,10 +51,10 @@ h2{margin:12px 0 2px;font:24px Georgia}
 </style>
 </head>
 <body>
-<header><a href="/" class="brand">✦ GENESIS</a><nav><a href="/">Observatory</a><a href="/install" class="install">Install Genesis</a></nav></header>
+<header><a href="/" class="brand">✦ GENESIS</a><nav><a href="/guide">Field guide</a><a href="/">Observatory</a><a href="/install" class="install">Install Genesis</a></nav></header>
 <main>
 <div class="intro">
-<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.7.0</small>
+<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.8.0</small>
 <h1>Inside Oakhollow</h1>
 <p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from a simulated world running the Genesis display code.</p>
 </div>
@@ -70,6 +70,10 @@ h2{margin:12px 0 2px;font:24px Georgia}
 </dialog>
 <script>
 const photos=[
+ ["29-Society", "Society", "Election season", "Follow the leader, trust, crime and the latest public event."],
+ ["30-Legend", "Society", "Map legend", "Tap an icon to learn its meaning or inspect a tile on the map."],
+ ["31-Inspect", "Society", "Inside the hospital", "See what a landmark does without leaving the device."],
+ ["32-Journal", "Society", "The new journal", "Society and Legend stay within reach on both index pages."],
  ["23-Map", "Progress", "The kingdom", "Two hundred citizens share fifty homes. Look for the dock on the western shore."],
  ["24-Town", "Progress", "The building register", "Tap the map header to see public buildings, available housing and research progress."],
  ["25-Trades", "Progress", "A working kingdom", "There are more claims adjusters than physicians. The guild sees no problem here."],
@@ -129,7 +133,7 @@ function draw(choice){
   tile.append(image,heading,desc);$('grid').append(tile);
  });
 }
-for(const label of ['Screenshots','Progress','Generations','Village','People','Stories','Journal','Slides']){
+for(const label of ['Screenshots','Society','Progress','Generations','Village','People','Stories','Journal','Slides']){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>draw(label);document.querySelector('.filters').append(b);
 }
 $('close').onclick=()=>dialog.close();

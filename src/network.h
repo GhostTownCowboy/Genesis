@@ -83,9 +83,36 @@ void menuButton(int x,int y,int width,String title){
 #include "portal.h"
 #include "ota.h"
 #include "device_setup.h"
+#include "recovery.h"
+StationRecovery station;
+bool stationReady(){
+ return WiFi.status()==WL_CONNECTED&&uint32_t(WiFi.localIP())!=0;
+}
+void maintainStation(uint32_t now){
+ if(inPortal||panel::active())return;
+ bool enabled=!wifiOff&&cfg.ssid[0];
+ switch(station.poll(now,enabled,enabled&&stationReady())){
+ case StationRecovery::PowerDown:
+  WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);WiFi.mode(WIFI_OFF);
+  break;
+ case StationRecovery::Rejoin:
+ case StationRecovery::PowerUp:
+  WiFi.persistent(false);WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(false);WiFi.disconnect(false,false);
+  WiFi.setAutoReconnect(true);WiFi.begin(cfg.ssid,cfg.pass);
+  break;
+ case StationRecovery::Restored:
+  configTime(0,0,"pool.ntp.org","time.cloudflare.com");
+  if(cfg.host[0]){reportStatus="Waiting";nextPost=now+3000;}
+  break;
+ default:break;
+ }
+ if(enabled&&!station.online&&cfg.host[0]&&reportStatus!="Offline")reportStatus="Offline";
+}
 void networkPanel(){
- bool online=WiFi.status()==WL_CONNECTED;
+ bool online=stationReady();
  label(8,29,online?"Wi-Fi online":wifiOff||!cfg.ssid[0]?"Wi-Fi off":"Wi-Fi waiting",mint);
+ if(!online&&station.down){int32_t left=station.due-millis();label(218,33,"Retry "+String(left>0?(left+999)/1000:0)+" s",grey,1);}
  if(online)label(223,33,String(WiFi.RSSI())+" dBm",white,1);
  label(8,53,cfg.ssid[0]?String(cfg.ssid):String("Choose Wi-Fi to get started"),white,1);
  label(8,68,"Upload "+reportStatus+"  /  Met "+String(w.met)+(w.met?"  Last #"+String(w.peers[w.met-1],HEX):String("")),grey,1);
@@ -146,6 +173,7 @@ void serviceNetwork(){
   }else if(c!='\r'&&line.length()<540)line+=c;
  }
  uint32_t now=millis();
+ maintainStation(now);
  if(inbox){
   Beacon peer;
   for(int n=0;n<8&&xQueueReceive(inbox,&peer,0);n++)if(w.count()){
@@ -159,8 +187,8 @@ void serviceNetwork(){
    nextScan=now+20000+esp_random()%5000;
   }
  }
- if(!cfg.host[0]||!saveOK||WiFi.status()!=WL_CONNECTED||int32_t(now-nextPost)<0)return;
- if(time(nullptr)<1700000000){reportStatus="Need clock";return;}
+ if(!cfg.host[0]||!saveOK||!station.online||int32_t(now-nextPost)<0)return;
+ if(time(nullptr)<1700000000){reportStatus="Need clock";nextPost=now+5000;return;}
  nextPost=now+60000;
  if(ESP.getFreeHeap()<62000||ESP.getMaxAllocHeap()<22000){reportStatus="Low heap";return;}
  char payload[224];
@@ -201,6 +229,11 @@ void serviceNetwork(){
  report+="],\"lifespan\":";report+=String(w.projectedLife());
  report+=",\"gifts\":[";
  for(int i=0;i<w.met;i++){if(i)report+=",";report+=String(w.gift[i]);}
+ const auto &soc=w.civic;
+ const uint32_t town[]={soc.regime,soc.leader,soc.since,soc.policy,soc.happiness,soc.trust,soc.faith,soc.crime,soc.corruption,
+   soc.elections,soc.thefts,soc.scandals,soc.protests,soc.festivals,soc.last,soc.subject,soc.lastDay};
+ report+="],\"society\":[";
+ for(unsigned i=0;i<17;i++){if(i)report+=",";report+=String(town[i]);}
  report+="]}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);

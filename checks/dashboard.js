@@ -44,3 +44,10 @@ setImmediate(async()=>{
  assert(ids.contacts.children.at(-1).children.at(-1).textContent.includes('AI lawyers'))
  console.log('Progress dashboard passed')
 })
+setImmediate(async()=>{
+ w.society=[3,1,30,2,70,80,0,5,9,1,0,0,0,0,3,1,30];
+ await ids.rows.children[0].children[1].children[0].onclick()
+ assert(ids.culture.children.some(e=>e.textContent.includes('Republic')))
+ assert(ids.culture.children.some(e=>e.textContent.includes('Elected')))
+ console.log('Society profile passed')
+})

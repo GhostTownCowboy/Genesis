@@ -11,7 +11,7 @@ enum Tile:uint8_t {Sea,Grass,Tree,Berry,Rock,Hut,Camp};
 enum Job:uint8_t {Seek,Forage,Chop,Carry,Rest,Explore};
 enum Event:uint8_t {Found,Build,Birth,Death,Lean,Recovery,Contact,Learn,Discovery,QuakeEvent,ForestFire,Blizzard,
  Depart0,Depart1,Depart2,Depart3,Victory0,Victory1,Victory2,Victory3,
- Retreat0,Retreat1,Retreat2,Retreat3,Hero,Legend,Flood,Drought,Fever,Denied,Premium,WarrantyCall,Visitor,Ruins,Relic,Lost,Launch,CatchFish,Salvage,BootFish,CustomFound,Farewell,Mentored,Crisis,Payout,Advance,Construct};
+ Retreat0,Retreat1,Retreat2,Retreat3,Hero,Legend,Flood,Drought,Fever,Denied,Premium,WarrantyCall,Visitor,Ruins,Relic,Lost,Launch,CatchFish,Salvage,BootFish,CustomFound,Farewell,Mentored,Crisis,Payout,Advance,Construct,CouncilNews,Succession,Elected,Theft,Scandal,Protest,Festival,Relief};
 struct Person {
  uint32_t id,parent;
  uint16_t pos,ageDays;
@@ -74,6 +74,7 @@ struct World {
  }
  #include "generations.inc"
  #include "progress.inc"
+ #include "society.inc"
  int trait(const Person &p)const{return lineage[&p-people].nature;}
  void meet(uint32_t other,uint8_t gifts){
   if(other==seed)return;
@@ -112,7 +113,7 @@ struct World {
   }
   map[home]=Camp;
   for(int i=0;i<12;i++){add(18+roll(22));people[i].pos=home+(i%4)-2+(i/4-1)*W;}
-  peak=12;log(Found);
+  peak=12;beginSociety();log(Found);
  }
  bool open(int i)const{return i>=0&&i<N&&map[i]!=Sea&&map[i]!=Rock;}
  int neighbor(int i,int d)const{
@@ -246,7 +247,7 @@ struct World {
     }
    }
   }
-  if(tick%10==0&&count()){seasonEvents();ocean();traditions();progress();}
+  if(tick%10==0&&count()){seasonEvents();ocean();traditions();progress();society();}
   if(uint32_t(count())>peak)peak=count();
   if(tick%300==0)series[samples++%24]={food,wood,uint8_t(count())};
   if(!low&&food<pop)tech.shortages++;
@@ -260,7 +261,9 @@ inline uint32_t checksum(const Snapshot &s){
  return v;
 }
 inline bool valid(const Snapshot &s){
- if(s.magic!=0x474e0600||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ if(s.magic!=0x474e0700||!s.serial||s.check!=checksum(s)||s.world.map[home]!=Camp)return false;
+ auto &c=s.world.civic;
+ if(c.regime>3||c.policy>3||c.last>8||c.happiness>100||c.faith>100||c.trust>100||c.corruption>100||c.crime>100)return false;
  auto &t=s.world.tech;
  if(t.era>4||t.compact>1||t.extra[2]>>23||t.buildings>2047)return false;
  for(auto v:t.craft)if(v>13)return false;
@@ -269,8 +272,8 @@ inline bool valid(const Snapshot &s){
  for(auto &m:s.world.registry.recent)if(m.house>12||m.honor>2||m.nature>3)return false;
  if(s.world.met>24)return false;
  for(unsigned i=0;i<s.world.met;i++)if(s.world.story[i]>7||s.world.gift[i]>100)return false;
- for(auto &e:s.world.journal)if(e.kind>Construct)return false;
- for(auto &e:s.world.age.records)if(e.kind>Construct)return false;
+ for(auto &e:s.world.journal)if(e.kind>Relief)return false;
+ for(auto &e:s.world.age.records)if(e.kind>Relief)return false;
  if(s.world.age.quarry>4||s.world.age.discoveries>8191)return false;
  for(auto &p:s.world.people)if(p.health&&(p.pos>=N||p.job>Explore))return false;
  return true;
@@ -300,16 +303,36 @@ inline void packSmall(Snapshot &s){
  size_t end=offsetof(Snapshot,world)+offsetof(World,tech)+offsetof(World::Progress,craft);
  memmove(b+4356,b+8556,end-8556+50);
  memmove(b+end-4200+50,b+end+200,50);
+ memmove(b+4504,&s.world.civic,sizeof(World::Society));
  memcpy(b+smallSize-4,&s.check,4);
 }
-inline bool unpackSmall(Snapshot &s){
+constexpr size_t v6Bytes=9008;
+static_assert(offsetof(World,civic)==8996,"GEN06 layout changed");
+inline bool migrate6(const void* raw,size_t n,Snapshot &s){
+ if(n!=v6Bytes)return false;
+ uint32_t magic,expected,hash=2166136261u;
+ auto b=(const uint8_t*)raw;
+ memcpy(&magic,b,4);memcpy(&expected,b+n-4,4);
+ for(size_t i=0;i<n-4;i++)hash=(hash^b[i])*16777619u;
+ if(magic!=0x474e0600||hash!=expected)return false;
+ memmove(&s,raw,n-4);s.magic=0x474e0700;s.world.beginSociety();s.check=checksum(s);
+ return valid(s);
+}
+inline bool unpackSmall(Snapshot &s,bool prior=false){
  auto b=(uint8_t*)&s;
  size_t end=offsetof(Snapshot,world)+offsetof(World,tech)+offsetof(World::Progress,craft);
- memcpy(&s.check,b+smallSize-4,4);
+ if(prior)memset(&s.world.civic,0,sizeof s.world.civic);
+ else memmove(&s.world.civic,b+4504,sizeof(World::Society));
+ memcpy(&s.check,b+(prior?4504:smallSize-4),4);
  memset(b+8556,0,sizeof(World::Progress));
  memmove(b+end+200,b+end-4200+50,50);
  memmove(b+8556,b+4356,end-8556+50);
- expand7(s);return s.world.tech.compact&&valid(s);
+ expand7(s);
+ if(prior){
+  memcpy(b+9004,&s.check,4);
+  return migrate6(&s,9008,s)&&s.world.tech.compact;
+ }
+ return s.world.tech.compact&&valid(s);
 }
 inline bool migrate7(const void *raw,size_t length,Snapshot &out,unsigned version){
  const size_t sizes[]={0,legacyBytes,previousBytes,v3Bytes,v4Bytes,v5Bytes};
@@ -322,7 +345,8 @@ inline bool migrate7(const void *raw,size_t length,Snapshot &out,unsigned versio
  memmove(&out,raw,length-4);
  memset((uint8_t*)&out+length-4,0,sizeof out-length+4);
  expand7(out);
- out.magic=0x474e0600;
+ out.magic=0x474e0700;
+ out.world.beginSociety();
  if(version==1)out.world.peak=out.world.count();
  if(version<5)out.world.buildLines();
  out.check=checksum(out);return valid(out);

@@ -1,23 +1,32 @@
 GitHub Desktop summary
-Genesis v0.7.0 - Add five eras, 100 discoveries and a 200-citizen kingdom
+Genesis v0.8.0 - Recover dropped Wi-Fi and add Society, map inspection and the Field Guide
 
 Tag
-v0.7.0
+v0.8.0
 
-Release title
-Genesis v0.7.0 — The Age of Progress
+Title
+Genesis v0.8.0 — The Age of Society
 
-Release description
-Oakhollow has spent decades perfecting insurance. Someone has finally suggested clean drinking water.
+Description
+Oakhollow has finally elected someone to investigate the missing timber. That person has requested a second castle.
 
-- Watch settlements grow into villages, townships, cities and kingdoms with up to 200 residents on SD.
-- Follow 100 discoveries across ten branches. Expeditions contribute research, and a few breakthroughs need the right experiences or a visit from another world.
-- Tap the map header to browse public buildings, 13 occupations and current research. Open Ideas to browse fields and tap a discovery to read its story.
-- Families share longevity traits. Housing, food, medical knowledge and physicians influence aging. Fever and expeditions can now leave their own memorials.
-- Rank worlds by discoveries in the Observatory. Explore era dates, occupations, first reports and six new screenshots.
+## Wi-Fi recovery
+- Genesis retries saved Wi-Fi after an outage and restarts the Wi-Fi radio after repeated failures. The simulation continues.
+- System → Network shows the retry countdown. Clock synchronization and opted-in Observatory reports resume after reconnection.
+- Manual Wi-Fi Off and setup sessions remain under the keeper’s control.
 
-Existing keepers should back up their entire SD card and use System → Updates → Check → Install. Genesis imports previous saves separately and keeps existing discoveries, family lines and memorials. Allow up to 30 simulated days for the first era review.
+## Society
+- Follow a leader, government, policies and four-year elections in republics.
+- Track happiness, trust, faith, crime and corruption. Look out for theft, scandals, feasts and protests.
+- Open Log → Society on the CYD or select your world in the Observatory.
 
-Self-hosters should update the Observatory before updating devices. Keep the existing database and .env. Update both boards for advanced BLE exchanges.
+## Explore the map
+- Log → Legend explains 30 icons using the actual game sprites.
+- Tap Inspect, then tap a map tile to identify a building or terrain. Tap Map to cancel.
+- Browse the searchable day and night field guide at https://observatory.idchq.com/guide
+- See four new virtual CYD captures at https://observatory.idchq.com/screenshots
 
-https://observatory.idchq.com/screenshots
+## Updating
+Back up the full SD card. Existing worlds should use System → Updates → Check → Install. Allow up to 30 simulated days for the first leadership review. Genesis keeps the previous save generation on the card.
+
+Self-hosters should rebuild the Observatory before upgrading devices. Keep the existing volume and .env.

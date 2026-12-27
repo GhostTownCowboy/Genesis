@@ -17,7 +17,7 @@ aside h2{font-size:27px}aside p{color:#b4cbcb;font-size:14px;margin:6px 0 13px}.
 #culture summary{cursor:pointer;color:#94edd0;padding:4px 0}
 #culture details p{margin:.25em 0 .65em}
 </style>
-<header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
+<header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><a href="/guide">Field guide</a><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
 <section><canvas id=vista width=240 height=84 aria-hidden=true></canvas><h1>Observatory</h1><div id=counts>Listening for civilizations…</div></section>
 <div id=records></div>
 <nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=research>Discoveries</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
@@ -118,6 +118,7 @@ function person(w,id){
 const families=['Unknown','Oakhand','Reed','Pike','Brook','Moss','Hill','Flint','Vale','Ash','Thorne','Swift','Wren'];
 const customs=['Nepotism','Retirement','Inheritance','Funerals','Midlife crisis','Life insurance'];
 function tale(w,k,id){
+ if(k>=47)return ['Appointed '+person(w,id),'The town mourns '+person(w,id),'Elected '+person(w,id),'Thieves took '+id+' wood.','An audit uncovered a missing castle.','Protests delayed research.','A feast brought the town together.','Timber was exchanged for emergency food.'][k-47];
  if(k===45)return 'Advanced to '+eras7[id];
  if(k===46)return 'Built '+sites7[id];
  if(k>=40)return ['New custom · '+customs[id],'The village said farewell to '+person(w,id),'An elder mentored '+person(w,id),person(w,id)+' went on a midlife expedition.','Life insurance paid six food.'][k-40];
@@ -143,6 +144,15 @@ function showCulture(w){
  dna.traits.forEach((v,i)=>add(add(grid,'span',axes[i]),'b',(v>0?'+':'')+v));
  if(!w.age){add(root,'small','Seed profile preview · waiting for a v0.4 report');return}
  const [mask,storms,trips,wins,hero,deeds,k,id,d]=w.age;
+ if(w.society){
+  const a=w.society;
+  add(root,'strong','Society · '+['Elders','Chieftain','Council','Republic'][a[0]]);
+  add(root,'p',a[1]?person(w,a[1])+' since '+age(a[2]*10)+' · '+['Food relief','Town watch','Open books','Festivals'][a[3]]:'Awaiting a leader');
+  const scores=add(root,'div','');scores.className='traits';
+  ['Happiness','Trust','Faith','Crime','Corruption'].forEach((title,i)=>add(add(scores,'span',title),'b',a[4+i]+'/100'));
+  add(root,'p',['Elections','Thefts','Scandals','Protests','Festivals'].map((t,i)=>t+' '+a[i+9]).join(' · '));
+  if(a[14])add(root,'blockquote',age(a[16]*10)+' · '+tale(w,a[14]+46,a[15]));
+ }
  showProgress(root,w);
  add(root,'p','Disasters · '+storms+'   /   Expeditions · '+trips+'   /   Victories · '+wins);
  if(w.voyages!==undefined)add(root,'p','Voyages · '+w.voyages);
@@ -162,7 +172,7 @@ function showCulture(w){
   if(legend)add(root,'blockquote','In memory of '+person(w,legend)+' · Legend · Died in year '+(year+1));
   add(root,'p','Customs · '+(customs.filter((_,i)=>mask&(1<<i)).join(', ')||'None yet'));
  }
- if(k)add(root,'blockquote' ,age(d*10)+' · '+tale(w,k,id))
+ if(k&&k<47)add(root,'blockquote' ,age(d*10)+' · '+tale(w,k,id))
 }
 async function openWorld(w){
  showCulture(w);

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Field guide · Genesis Observatory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071a20;color:#ebf4eb;font:16px/1.55 system-ui,sans-serif}main,header,footer{width:min(1100px,92%);margin:auto}
+header,nav,.tools,.switches,.row,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+header,footer{padding:22px 0;border-bottom:1px solid #2b474c}nav{gap:22px}a,summary{color:#97ebcb;text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}header a{font-size:14px;font-weight:600}
+.brand,.eyebrow{letter-spacing:.18em;text-transform:uppercase;font:bold 13px monospace}
+.hero{margin:28px 0 22px;background:linear-gradient(115deg,#163c47,#123234);border:1px solid #26515a;border-radius:16px;padding:clamp(20px,4vw,46px);display:flex;align-items:center;gap:16px;justify-content:space-between}
+.hero p{max-width:540px;color:#d0e5e6;margin-bottom:0}.eyebrow,small{color:#ffd494}
+h1,h2{font:normal clamp(44px,6vw,78px)/1.1 Georgia,serif;margin:12px 0}h2{font-size:34px;margin:36px 0 20px}
+h3{font-size:17px;margin:0 0 6px}p{margin:0 0 12px}button,input{font:inherit;color:inherit;background:#10313a;border:1px solid #32515b;border-radius:8px;padding:10px 15px}button{cursor:pointer;font-size:14px}button:hover,button[aria-pressed=true]{color:#062122;background:#99e6cb}input[type=search]{flex:1;min-width:160px}input[type=checkbox]{accent-color:#89e6c5;width:18px;height:18px}label{display:flex;align-items:center;gap:5px;font-size:14px}
+#filters{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+article,details{border:1px solid #25464c;background:#0d2830;border-radius:12px;padding:20px}article{display:flex;gap:16px;align-items:flex-start}article p,details p,.sub{color:#b6d1d3;font-size:14px;margin:0}details{margin:10px 0}summary{font-weight:600}details p{margin:12px 0 0;max-width:80ch}b{color:#f2f5e5}
+.icon{display:block;flex:none;width:64px;height:64px;image-rendering:pixelated;background:url('/guide-icons.png') no-repeat;background-position:var(--x) 0;border-radius:5px;box-shadow:0 0 0 1px #56949855}
+.night .icon{background-position:var(--x) -64px}.night .hero{background:linear-gradient(115deg,#142d40,#101e38)}
+.mosaic{display:grid;grid-template-columns:repeat(4,64px);gap:5px;transform:rotate(-4deg);margin-right:2%}
+.row{margin:26px 0 12px}.row h2{margin:0}.status article{display:block}.key{font:bold 15px monospace;letter-spacing:.04em;color:#91eccd;margin-bottom:8px}footer{margin-top:38px;border-top:1px solid #28434a;color:#96b9bd;font-size:13px}
+:focus-visible{outline:3px solid #ffcf80;outline-offset:3px}
+@media(max-width:810px){.mosaic{display:none}nav{gap:14px}.switches{width:100%}input[type=search]{width:100%}header{gap:12px}.hero{margin-top:14px}article{padding:16px}}
+</style></head>
+<body id="top">
+<header><a class="brand" href="/">✦ Genesis</a><nav><a href="/">Observatory</a><a href="/screenshots">Screenshots</a><a href="/install">Install Genesis ↗</a></nav></header>
+<main>
+<div class="hero"><div><div class="eyebrow">Keeper’s handbook &nbsp; / &nbsp; v0.8.0</div>
+<h1>Field guide</h1><p>What’s that little cluster of stones? Where did the sail go? Match the icons on your CYD to the tiles below.</p>
+<p>On the device, open <b>Log → Legend → Inspect</b>, then tap a tile. Tap Map to cancel.</p></div><div id="mosaic" class="mosaic" aria-hidden="true"></div></div>
+<nav><a href="#map">Map legend ↓</a><a href="#status">Status indicators ↓</a><a href="#life">Life in Genesis ↓</a></nav>
+<div class="row" id="map"><h2>Map legend</h2><small id="count" aria-live="polite"></small></div>
+<div class="tools"><input type="search" id="query" placeholder="Find a tile, color or resource" aria-label="Search the legend">
+<div class="switches"><button id="night" aria-pressed="false">Night colors</button><label><input type="checkbox" id="spoilers">Reveal unlocks</label></div></div>
+<div id="filters"></div><div class="grid" id="tiles"></div>
+<noscript>Enable JavaScript to browse the illustrated tiles. On your device, open Log → Legend.</noscript>
+<h2 id="status">Status indicators</h2>
+<div class="grid status">
+<article><div class="key">▂▄▆ &nbsp; Wi-Fi</div><p>Mint means connected, amber means waiting and dark blue means off or unconfigured. The bars show connection state. Read the signal in dBm under System → Network.</p></article>
+<article><div class="key">B &nbsp; Bluetooth</div><p>Mint means the board is advertising. Amber means BLE is enabled without active advertising. Dark blue means off. Check Log → More → Visitors for actual encounters.</p></article>
+<article><div class="key">SD OK &nbsp; Storage</div><p>The latest save passed verification. SD FAIL means the save failed. FLASH means internal storage. If you see RAM LOCK or TRIAL LOCK, preserve the card before troubleshooting.</p></article>
+<article><div class="key">! &nbsp; Update available</div><p>Open System → Updates. Back up the entire card, confirm SD OK and leave power connected through installation.</p></article>
+<article><div class="key">1× &nbsp; 6× &nbsp; 24× &nbsp; Pause</div><p>Tap the speed at bottom right to cycle through the rates. Holding BOOT for about two seconds saves and pauses. While running, SD checkpoints occur every five real minutes.</p></article>
+<article><div class="key">Y &nbsp; D &nbsp; Season</div><p>Each year has 360 days in four 90-day seasons. Winter slows new resource growth. Tap the map header to see buildings and occupations.</p></article>
+</div>
+<h2 id="life">Life in Genesis</h2>
+<details open><summary>How do I get Wi-Fi back?</summary><p>Leave Wi-Fi enabled. After 15 seconds offline the board retries its saved network. If the connection stays down, it restarts just the Wi-Fi radio and keeps trying. Check <b>System → Network</b> for the countdown. Exit setup screens to resume normal recovery.</p><p>If the password changed, choose WiFi and enter the new one. Use 2.4 GHz. If Wi-Fi is online but uploads fail, check the clock, DNS and Observatory hostname. Enter <b>observatory.idchq.com</b> without a protocol or path. A successful report normally repeats every 15 minutes.</p></details>
+<details><summary>Who runs the town?</summary><p><b>Log → Society</b> shows the leader and five scores out of 100. Food, shelter, trust and culture influence happiness. Crime and corruption can hold it back. A feast builds trust, a theft costs timber, and protests slow research.</p><p>Leaders can prioritize food relief, a town watch, open books or festivals. Religious traditions and priests influence faith. High faith makes celebrations more likely. The town makes its own decisions.</p></details>
+<details><summary>Why has population stopped growing?</summary><p>Check the population limit beside the era, available food and housing, then look for adults aged 18–45 in the census. One home shelters four people. Expansion beyond 50 requires SD storage. Era reviews occur every 30 simulated days.</p><p class="secret" hidden>At least four homes are required. Village needs 8 discoveries and a peak of 20. Township needs 20 and 40, City needs 38 and 65, and Kingdom needs 62 and 100. SD population limits rise from 50 to 75, 100, 150 and 200.</p></details>
+<details><summary>How do people learn a trade?</summary><p>From age ten, residents can train in available occupations. They may learn from experienced parents. People shows the trade and its experience. Tap the map header, then Trades, for the whole town. Residents still gather resources outside their specialties.</p></details>
+<details><summary>Why is research at 100%?</summary><p>Research waits for an eligible discovery. An earlier invention, a new era, a particular event or another civilization may be needed. Tap the map header → Ideas, then browse the fields.</p><p class="secret" hidden>Each seed has two native final discoveries. The other eight need visitors. Navigation requires eight voyages. Two floods help unlock aqueducts. Germ theory needs a recorded fever.</p></details>
+<details><summary>What happens when two boards meet?</summary><p>Enable BLE under System → Network on two different worlds. Leave the boards nearby for several scan cycles. Log → More → Visitors shows stories and gifts. Each world can teach one eligible discovery per visitor. Both boards should run the current version.</p></details>
+<details><summary>How do disasters affect a world?</summary><p>Quakes, drought and floods can deplete food. Fires damage timber stores. Blizzards sap energy and fever can kill. The hospital improves survival. Tap the three stones south of camp for the most recent 50 memorials.</p></details>
+<p class="sub" id="hint">Enable Reveal unlocks above to show building requirements and late discoveries.</p>
+</main><footer>Genesis · CYD field guide<a href="#top">Back to top ↑</a></footer>
+<script>
+const data=[["Open water", "Tap the sea for Harbor and voyage totals.", "Landscape", ""], ["Shoreline", "The light strip marks the water's edge.", "Landscape", ""], ["Grassland", "Open land for growth and construction.", "Landscape", ""], ["Forest", "Loggers take timber back to camp.", "Landscape", ""], ["Berries", "Foragers bring food home from here.", "Landscape", ""], ["Cliffs", "Citizens must walk around these rocks.", "Landscape", ""], ["Campfire", "Everyone eats and unloads supplies here.", "Homes", ""], ["Hut", "Each home shelters four residents.", "Homes", ""], ["Village home", "Village housing. Four residents per home.", "Homes", ""], ["Townhouse", "A new roof marks the township era.", "Homes", ""], ["City home", "Stone walls mark the city era.", "Homes", ""], ["Royal home", "Blue roofs mark the kingdom era.", "Homes", ""], ["Farm", "Tops up low stores at the monthly review.", "Buildings", "Village · Crop rotation"], ["Well", "Clean water improves longevity.", "Buildings", "Village"], ["Dock", "Marks the harbor. Sailing unlocks voyages.", "Buildings", "Village · Sailing"], ["Workshop", "Makes timber with loggers and builders.", "Buildings", "Township · The wheel"], ["Market", "A trade landmark. Merchants aid workshops.", "Buildings", "Township · Barter"], ["Roads", "Marks town routes. Walking speed is unchanged.", "Buildings", "Township · Masonry"], ["Hospital", "Reduces fever deaths and improves longevity.", "Buildings", "City · Sanitation"], ["Council hall", "Helps reduce crime and disaster losses.", "Buildings", "City · Laws"], ["Castle", "A landmark of kingdom defenses.", "Buildings", "Kingdom · Fortifications"], ["University", "Adds one research point each month.", "Buildings", "Kingdom · Writing"], ["Monument", "Commemorates the kingdom's achievements.", "Buildings", "Kingdom"], ["Cemetery", "Tap the stones to read the memorial register.", "Buildings", "First recorded death"], ["Child", "Under ten. Explores and returns home to eat.", "People", ""], ["Teen", "Ages 10 to 17. Can learn a trade.", "People", ""], ["Forager", "Amber favors gathering food. Any occupation.", "People", ""], ["Logger", "Blue favors timber. Any occupation.", "People", ""], ["Elder", "Age 60 or older. May mentor the young.", "People", ""], ["Sailboat", "A voyage is underway. Tap the sea for details.", "At sea", "Sailing · Four residents and 24 wood"]];
+const $=id=>document.getElementById(id);
+let group='All';
+function sprite(i){const el=document.createElement('span');el.className='icon';el.style.setProperty('--x',(-64*i)+'px');el.setAttribute('aria-hidden','true');return el}
+[0,1,3,6,29,1,7,4,0,1,26,23].forEach(i=>$('mosaic').append(sprite(i)));
+function draw(){
+ const reveal=$('spoilers').checked,query=$('query').value.toLowerCase().trim();
+ document.querySelectorAll('.secret').forEach(el=>el.hidden=!reveal);
+ $('hint').hidden=reveal;
+ const grid=$('tiles');grid.textContent='';
+ document.querySelectorAll('#filters button').forEach(b=>b.setAttribute('aria-pressed',String(group===b.textContent)));
+ data.forEach(([title,text,category,extra],i)=>{
+  if(group!=='All'&&group!==category)return;
+  if(![title,text,category,reveal?extra:''].join(' ').toLowerCase().includes(query))return;
+  const tile=document.createElement('article'),body=document.createElement('div'),h=document.createElement('h3'),p=document.createElement('p');
+  h.textContent=title;p.textContent=text;body.append(h,p);
+  if(reveal&&extra){const note=document.createElement('small');note.textContent=extra;body.append(note)}
+  tile.append(sprite(i),body);grid.append(tile)
+ });
+ const n=grid.children.length;$('count').textContent=n+' / 30 tiles';
+ if(!n)grid.textContent='No matching tiles. Try All or clear your search.'
+}
+for(const title of ['All','Landscape','Homes','Buildings','People','At sea']){
+ const b=document.createElement('button');b.textContent=title;b.onclick=()=>{group=title;draw()};$('filters').append(b)
+}
+$('night').onclick=()=>{$('night').setAttribute('aria-pressed',String(document.body.classList.toggle('night')))};
+$('query').oninput=draw;$('spoilers').onchange=draw;draw();
+</script></body></html>

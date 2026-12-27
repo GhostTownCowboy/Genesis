@@ -66,7 +66,7 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
-const char* pathFor(int slot){return mounted?(slot?"/GEN06B.SAV":"/GEN06A.SAV"):(slot?"v6B":"v6A");}
+const char* pathFor(int slot){return mounted?(slot?"/GEN07B.SAV":"/GEN07A.SAV"):(slot?"v7B":"v7A");}
 uint32_t archived=0;
 bool archiveOK=true;
 void archiveLog(){
@@ -100,9 +100,9 @@ static uint8_t *const migrationBuffer=(uint8_t*)&scratch;
 bool importPrevious(int version){
 
  auto raw=migrationBuffer;
- const size_t bytes=version==5?v5Bytes:version==4?v4Bytes:version==3?v3Bytes:previousBytes;
+ const size_t bytes=version==6?(mounted?v6Bytes:4508):version==5?v5Bytes:version==4?v4Bytes:version==3?v3Bytes:previousBytes;
  for(int i=0;i<2;i++){
-  const char* path=version==5?(mounted?(i?"/GEN05B.SAV":"/GEN05A.SAV"):(i?"v5B":"v5A")):version==4?(mounted?(i?"/GEN04B.SAV":"/GEN04A.SAV"):(i?"v4B":"v4A")):version==3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
+  const char* path=version==6?(mounted?(i?"/GEN06B.SAV":"/GEN06A.SAV"):(i?"v6B":"v6A")):version==5?(mounted?(i?"/GEN05B.SAV":"/GEN05A.SAV"):(i?"v5B":"v5A")):version==4?(mounted?(i?"/GEN04B.SAV":"/GEN04A.SAV"):(i?"v4B":"v4A")):version==3?(mounted?(i?"/GEN03B.SAV":"/GEN03A.SAV"):(i?"v3B":"v3A")):mounted?(i?"/GEN02B.SAV":"/GEN02A.SAV"):(i?"v2B":"v2A");
   bool ok=false;
   if(mounted){
    if(!disk.exists(path))continue;
@@ -113,7 +113,7 @@ bool importPrevious(int version){
    oldPresent=true;
    ok=prefs.getBytesLength(path)==bytes&&prefs.getBytes(path,raw,bytes)==bytes;
   }
-  if(ok&&(version==5?fromV5(raw,bytes,scratch):version==4?fromV4(raw,bytes,scratch):version==3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
+  if(ok&&(version==6?(mounted?migrate6(raw,bytes,scratch):unpackSmall(scratch,true)):version==5?fromV5(raw,bytes,scratch):version==4?fromV4(raw,bytes,scratch):version==3?fromV3(raw,bytes,scratch):fromV2(raw,bytes,scratch))&&scratch.serial>live.serial)live=scratch;
  }
  return live.serial!=0;
 }
@@ -169,7 +169,8 @@ void loadWorld(){
  }
  bool migrated=false;
  if(active<0&&!existing){
-  migrated=importPrevious(5);
+  migrated=importPrevious(6);
+  if(!migrated&&!oldPresent)migrated=importPrevious(5);
   if(!migrated&&!oldPresent)migrated=importPrevious(4);
   if(!migrated&&!oldPresent)migrated=importPrevious(3);
   if(!migrated&&!oldPresent)migrated=importPrevious(2);
@@ -186,12 +187,12 @@ void loadWorld(){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&mounted&&havePrefs;
-  live.magic=0x474e0600;w.start(esp_random());w.tech.compact=!mounted;checkpoint();
+  live.magic=0x474e0700;w.start(esp_random());w.tech.compact=!mounted;checkpoint();
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.7.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.8.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -226,20 +227,8 @@ void civic(int j,bool night){
  if(j==8)for(int x=0;x<8;x+=6){tile.fillRect(x,1,2,7,stone);tile.drawPixel(x,0,stone);}
  if(j==3)tile.fillRect(1,0,2,4,grey);
 }
-void landscape(){
- memset(occupied,-1,sizeof occupied);
- for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
- int boat=w.sailTile();
- bool night=w.tick%10>=8;
- for(int i=0;i<N;i++){
-  int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
-  int phase=k>=0?w.stageOf(w.people[k]):0;
-  bool grave=w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1;
-  int site=landmark(i);
-  uint32_t code=1+kind+16*(k+1)+4096*night+8192*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0)
-    +16384*phase+65536*grave+131072*(i==boat)+262144*(site+1)+4194304*w.tech.era;
-  if(cacheTile[i]==code)continue;
-  cacheTile[i]=code;
+#include "legend.h"
+void paintTile(int i,int kind,int frame,bool night,bool shore,bool sailing,bool grave,int site,int phase,bool gathers,int era){
   uint32_t h=(i*2654435761u)^w.seed;
   uint16_t grass=night?0x19e7:((h>>12)%3==0?0x75a9:0x6d68);
   tile.fillScreen(grass);
@@ -247,8 +236,8 @@ void landscape(){
   if(kind==Sea){
    tile.fillScreen(night?0x0929:0x2496);
    if(i%7==0)tile.drawFastHLine(frame+1,3,4,night?0x228f:0x86fa);
-   if(i%W<39&&w.map[i+1]!=Sea){tile.drawFastVLine(6,0,8,0x9f5d);tile.drawFastVLine(7,0,8,0xff16);}
-   if(i==boat){
+   if(shore){tile.drawFastVLine(6,0,8,0x9f5d);tile.drawFastVLine(7,0,8,0xff16);}
+   if(sailing){
     tile.drawFastVLine(3,0,6,0x6204);
     tile.fillTriangle(4,0,4,4,7,4,white);
     tile.fillTriangle(2,2,2,4,0,4,0xff92);
@@ -267,10 +256,10 @@ void landscape(){
   }else if(kind==Camp){
    tile.fillCircle(4,4,3,0x6204);tile.fillTriangle(2,5,4,frame,6,5,0xfa20);tile.fillRect(3,4,2,2,0xffc0);
   }
-  if(kind==Hut&&w.tech.era){
-   tile.fillRect(1,4,6,4,w.tech.era>=3?0xbdf6:0xff32);
+  if(kind==Hut&&era){
+   tile.fillRect(1,4,6,4,era>=3?0xbdf6:0xff32);
    tile.fillRect(3,5,2,3,0x3104);tile.drawPixel(5,5,night?0xff20:0x2cfc);
-   if(w.tech.era>=2)tile.fillTriangle(0,3,4,0,7,3,w.tech.era==4?0x4258:0xf262);
+   if(era>=2)tile.fillTriangle(0,3,4,0,7,3,era==4?0x4258:0xf262);
   }
   if(site>=0)civic(site,night);
   if(grave){
@@ -278,13 +267,49 @@ void landscape(){
    tile.fillRect(1,6,6,1,grey);tile.fillRect(2,2,4,4,0xc618);
    tile.fillRect(3,1,2,4,0xc618);tile.drawPixel(6,5,0xff92);
   }
-  if(k>=0){
+  if(phase>=0){
    int y=phase==0?3:phase==1?2:1;
    tile.fillRect(2,y,4,7-y,0x1083);tile.fillRect(3,y,2,2,0xff16);
-   tile.fillRect(2,y+2,4,5-y,phase==1?0x3edf:w.people[k].skill?0xfba6:0x87ff);
+   tile.fillRect(2,y+2,4,5-y,phase==1?0x3edf:gathers?0xfba6:0x87ff);
    if(phase==3){tile.fillRect(2,0,4,2,white);tile.drawFastVLine(6,4,4,0x9204);}
    tile.drawPixel(2+frame*3,7,0x0841);
   }
+}
+void sampleTile(int id,bool night=false){
+ const int kinds[]={Sea,Sea,Grass,Tree,Berry,Rock,Camp};
+ const int phases[]={0,1,2,2,3};
+ paintTile(14,id<7?kinds[id]:id<12?Hut:id==29?Sea:Grass,0,night,id==1,id==29,id==23,
+  id>=12&&id<=22?id-12:-1,id>=24&&id<29?phases[id-24]:-1,id==26,id>=7&&id<12?id-7:0);
+}
+void icon8(int id,int x,int y,int scale){
+ sampleTile(id);
+ for(int r=0;r<8;r++)for(int c=0;c<8;c++)st.fillRect(x+c*scale,y+r*scale,scale,scale,tile.getBuffer()[8*r+c]);
+}
+int tileInfo(int i){
+ if(w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1)return 23;
+ if(w.sailTile()==i)return 29;
+ int j=landmark(i);
+ if(j>=0)return 12+j;
+ if(w.map[i]==Hut)return 7+w.tech.era;
+ if(w.map[i]==Camp)return 6;
+ if(w.map[i]==Sea)return i%W<39&&w.map[i+1]!=Sea?1:0;
+ return w.map[i]+1;
+}
+void landscape(){
+ memset(occupied,-1,sizeof occupied);
+ for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
+ int boat=w.sailTile();
+ bool night=w.tick%10>=8;
+ for(int i=0;i<N;i++){
+  int k=occupied[i],kind=w.map[i],frame=(millis()/450+i)%2;
+  int phase=k>=0?w.stageOf(w.people[k]):0;
+  bool grave=w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1;
+  int site=landmark(i);
+  uint32_t code=1+kind+16*(k+1)+4096*night+8192*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0)
+    +16384*phase+65536*grave+131072*(i==boat)+262144*(site+1)+4194304*w.tech.era;
+  if(cacheTile[i]==code)continue;
+  cacheTile[i]=code;
+  paintTile(i,kind,frame,night,i%W<39&&w.map[i+1]!=Sea,i==boat,grave,site,k>=0?phase:-1,k>=0&&w.people[k].skill,w.tech.era);
   st.drawRGBBitmap((i%W)*8,24+(i/W)*8,tile.getBuffer(),8,8);
  }
 }
@@ -314,7 +339,7 @@ void render(){
   }
   if(screen==0){
    st.fillRect(0,200,320,40,bg);
-   label(6,205,pop?String(eras7[w.tech.era])+" "+String(pop)+"/"+String(w.capacity())+"  Food "+String(w.food)+"  Wood "+String(w.wood)+"  H "+String(w.huts):String("Civilization extinct"),white,1);
+   label(6,205,inspectMode?String("INSPECT  Tap a tile  /  Map cancels"):pop?String(eras7[w.tech.era])+" "+String(pop)+"/"+String(w.capacity())+"  Food "+String(w.food)+"  Wood "+String(w.wood)+"  H "+String(w.huts):String("Civilization extinct"),white,1);
   }else{
    st.fillRect(0,24,320,196,bg);
    if(screen==1){
@@ -413,9 +438,14 @@ void nextPerson(int direction=1){
 void tap(Point q){
  if(q.x<0||q.y<0||q.x>=320||q.y>=240)return;
  if(q.y>=215){
+  inspectMode=false;
   if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
   else{screen=q.x/64;if(screen==2){bookPage=indexPage;storyChoice=-1;}}
  }else if(screen==0){
+  if(inspectMode&&q.y>=24&&q.y<200){
+   inspected=tileInfo((q.y-24)/8*W+q.x/8);inspectMode=false;screen=2;bookPage=20;dirty=true;return;
+  }
+  inspectMode=false;
   if(q.y>=200||q.y<24){screen=2;bookPage=16;dirty=true;return;}
   if(w.registry.total&&q.y>=152&&q.y<174&&q.x>=145&&q.x<183){screen=2;bookPage=12;stoneOffset=0;dirty=true;return;}
   if(q.y>=24&&q.y<200&&w.map[((q.y-24)/8)*W+q.x/8]==Sea){screen=2;bookPage=9;storyChoice=-1;dirty=true;return;}
@@ -445,7 +475,7 @@ void tap(Point q){
    }
   }
  }
- else if(screen==2)turnBook(q);
+ else if(screen==2){turnBook(q);if(inspectMode)screen=0;}
  else if(screen==3){
   if(q.y>=126&&q.y<162)screen=q.x<160?5:8;
   if(q.y>=173&&q.y<209)screen=q.x<160?4:diagnosticsPage;
@@ -523,7 +553,7 @@ void loop(){
    if(!calibrated&&!skip){skip=true;screen=0;}
    else if(duration>=4000){calibrated=false;skip=false;stage=0;st.fillScreen(bg);target();return;}
    else if(duration>=1300){rate=0;checkpoint();screen=3;}
-   else screen=(screen+1)%4;
+   else {inspectMode=false;screen=(screen+1)%4;}
    dirty=true;lastTick=now;
   }
  }

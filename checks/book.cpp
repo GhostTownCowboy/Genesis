@@ -13,6 +13,8 @@ String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
  return String(heroFirst(h))+heroLast(h)+" #"+String(id);
 }
+#include "../src/legend.h"
+void icon8(int id,int x,int y,int scale){assert(id>=0&&id<30&&x+8*scale<=320&&y+8*scale<=175);}
 #include "../src/chronicle.h"
 int main(){
  w.start(0x509ee113);w.add(0,1);treeFocus=13;drawTree();assert(recordedParent(13)==1&&firstChild(1)==13);w.age.discoveries=8191;w.age.hero=12;w.age.heroWins=3;
@@ -32,6 +34,11 @@ int main(){
   turnBook({270,190});
  }
  assert(!bookPage);
+ bookPage=14;turnBook({40,195});assert(bookPage==18);chronicle();turnBook({285,191});
+ for(int i=0;i<30;i++){
+  legendPage=i/6;bookPage=19;chronicle();turnBook({40+160*(i%2),60+40*((i%6)/2)});assert(bookPage==20&&inspected==i);chronicle();
+ }
+ bookPage=0;
  w.registry.customs=63;w.people[0].health=0;w.remember(w.people[0],1);
  for(int i=0;i<12;i++){
   turnBook({150,190});assert(bookPage==indexPage);chronicle();

@@ -6,7 +6,16 @@ const char* const monsters[]={"Bog troll","Cave goblins","Tax dragon","Angry gee
 const char* const visitorTales[]={"Waiting for a visiting story.","They named a turnip mayor.","They chased a monster out of town.","They rebuilt after disaster.","Their guild excludes dragons.","A legend walks among them.","They sell extended hut warranties.","Their sailors charted the coast."};
 int visitorIndex=0;
 #include "lineage_ui.h"
+const char* const governments[]={"Elders","Chieftain","Council","Republic"};
+const char* const policies[]={"Food relief","Town watch","Open books","Festivals"};
 String eventLine(const Note &e){
+ if(e.kind==CouncilNews||e.kind==Elected)return String(e.kind==Elected?"Elected ":"Appointed ")+personById(e.id);
+ if(e.kind==Succession)return "Lost leader "+personById(e.id);
+ if(e.kind==Theft)return "Stolen: "+String(e.id)+" wood";
+ if(e.kind==Scandal)return "Audit found a missing castle";
+ if(e.kind==Protest)return "Protest delayed research";
+ if(e.kind==Festival)return "A feast united the town";
+ if(e.kind==Relief)return "Timber traded for food";
  const char* base[]={"Settlement founded","Shelter built","Born","Died","Food running low","Food restored","Met world","Learned from"};
  if(e.kind<8){
   if(e.kind==Birth||e.kind==Death)return String(base[e.kind])+" "+personById(e.id);
@@ -41,6 +50,35 @@ String eventLine(const Note &e){
 constexpr int indexPage=14;
 constexpr int topics[]={0,10,11,12,4,13,1,2,3,7,8,9};
 void drawBook(){
+ if(bookPage==18){
+  auto &c=w.civic;
+  label(9,31,governments[c.regime],mint);label(167,35,policies[c.policy],0xff92,1);
+  label(10,54,c.leader?"Leader  "+personById(c.leader)+"    Y"+String(c.since/360+1):String("Awaiting a leader"),white,1);
+  const char* titles[]={"Happiness","Trust","Faith","Crime","Corruption"};
+  int values[]={c.happiness,c.trust,c.faith,c.crime,c.corruption};
+  for(int j=0;j<5;j++){
+   int y=71+j*13;label(10,y,titles[j],grey,1);st.fillRect(95,y,174,7,blue);
+   st.fillRect(95,y,values[j]*174/100,7,j<3?mint:0xfba6);label(282,y,String(values[j]),white,1);
+  }
+  label(10,141,"Votes "+String(c.elections)+"  Thefts "+String(c.thefts)+"  Protests "+String(c.protests),grey,1);
+  if(c.last)label(10,157,eventLine({c.lastDay,c.subject,uint8_t(CouncilNews+c.last-1)}).substring(0,48),0xff92,1);
+  menuButton(6,177,94,"Index");menuButton(107,177,106,"Town");menuButton(220,177,94,"Legend");return;
+ }
+ if(bookPage==19||bookPage==20){
+  if(bookPage==19){
+   label(10,31,"Map legend",mint);label(200,34,"Tap icon   "+String(legendPage+1)+"/5",grey,1);
+   for(int j=0;j<6;j++){
+    int id=legendPage*6+j,x=10+155*(j%2),y=56+40*(j/2);
+    icon8(id,x,y,4);label(x+39,y+12,mapNames[id],white,1);
+   }
+   menuButton(6,177,94,"Index");menuButton(107,177,106,"Inspect");menuButton(220,177,94,"Next");
+  }else{
+   icon8(inspected,12,45,8);label(90,57,mapNames[inspected],mint);
+   label(90,83,"Map legend",grey,1);label(10,129,mapHints[inspected],white,1);
+   menuButton(6,177,94,"Index");menuButton(107,177,106,"Inspect");menuButton(220,177,94,"Legend");
+  }
+  return;
+ }
  if(bookPage==16||bookPage==17){
   label(9,30,eras7[w.tech.era],mint);
   label(164,36,String(w.count())+"/"+String(w.capacity())+" people",white,1);
@@ -73,7 +111,7 @@ void drawBook(){
   label(9,31,"World journal",mint);label(182,35,"Town >",0xff92,1);
   label(250,35,bookPage==indexPage?"1 / 2":"2 / 2",grey,1);
   for(int i=0;i<6;i++)menuButton(6+157*(i%2),53+41*(i/2),151,items[i+6*(bookPage-indexPage)]);
-  menuButton(6,177,308,bookPage==indexPage?"More topics":"Back to families");
+  menuButton(6,177,94,"Society");menuButton(107,177,106,bookPage==indexPage?"More":"Back");menuButton(220,177,94,"Legend");
   return;
  }
  const char* titles[]={"Chronicle","World traits","Discoveries","Expeditions","Tales I","Tales II","Tales III","The guild","Visitors","Harbor","Families","Census","Memorials","Customs"};
@@ -149,6 +187,16 @@ void chronicle(){
  }
 }
 void turnBook(Point p){
+ if(bookPage==18){if(p.y>=175)bookPage=p.x<104?indexPage:p.x<216?16:19;return;}
+ if(bookPage==19||bookPage==20){
+  if(p.y>=175){
+   if(p.x<104)bookPage=indexPage;
+   else if(p.x<216)inspectMode=true;
+   else if(bookPage==19)legendPage=(legendPage+1)%5;
+   else {legendPage=inspected/6;bookPage=19;}
+  }else if(bookPage==19&&p.y>=53&&p.y<173){inspected=legendPage*6+(p.y-53)/40*2+(p.x>=160);bookPage=20;}
+  return;
+ }
  if(bookPage==16||bookPage==17){
   if(p.y>=175){bookPage=p.x<104?indexPage:p.x<216?33-bookPage:2;storyChoice=-1;}
   return;
@@ -167,7 +215,7 @@ void turnBook(Point p){
  }
  if(bookPage>=indexPage&&p.y<53&&p.x>=166){bookPage=16;return;}
  if(bookPage>=indexPage){
-  if(p.y>=177){bookPage=bookPage==indexPage?indexPage+1:indexPage;return;}
+  if(p.y>=177){bookPage=p.x<104?18:p.x>=216?19:bookPage==indexPage?indexPage+1:indexPage;return;}
   if(p.y>=53&&p.y<176&&(p.y-53)%41<36){
    bookPage=topics[6*(bookPage-indexPage)+2*((p.y-53)/41)+(p.x>=160)];
    storyChoice=customChoice=-1;stoneOffset=selectedHouse=0;

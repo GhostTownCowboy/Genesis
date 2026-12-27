@@ -26,6 +26,7 @@ with sqlite3.connect(db) as conn:
             if mask>>k&1:conn.execute("INSERT OR IGNORE INTO pioneers VALUES(?,?,?)",(k,uid,past['seen']))
 def store(key,data):
     if not isinstance(data,dict):return 400
+    society=data.pop("society",None)
     lifespan=data.pop("lifespan",None)
     progress=data.pop("progress",None)
     gifts=data.pop("gifts",None)
@@ -34,7 +35,7 @@ def store(key,data):
         if not isinstance(age,list) or len(age)!=9:return 400
         if any(type(v)!=int or v<0 or v>4294967295 for v in age):return 400
         found,storms,trips,wins,hero,deeds,kind,subject,day=age
-        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,47)):return 400
+        if found>8191 or wins>trips or deeds>wins or kind not in (0,*range(6,55)):return 400
         if kind==8 and subject>(99 if progress is not None else 12):return 400
         if (kind==45 and not 1<=subject<=4) or (kind==46 and subject>10):return 400
     lore=data.pop("lore",None)
@@ -86,6 +87,14 @@ def store(key,data):
         mask|=(a<<13)|(b<<45)|(c<<77)
         public['progress']=progress
     elif data['peak']>50 or (age is not None and kind>=45):return 400
+    if society is not None:
+        today=data['tick']//10
+        caps=[3,data['births']+12,today,3]+[100]*5+[today]*5+[8,4294967295,today]
+        if progress is None or not isinstance(society,list) or len(society)!=17:return 400
+        if any(type(x)!=int or not 0<=x<=cap for x,cap in zip(society,caps)):return 400
+        if kind>=47 and (kind-46!=society[14] or subject!=society[15] or day!=society[16]):return 400
+        public['society']=society
+    elif age is not None and kind>=47:return 400
     if lifespan is not None:
         if progress is None or type(lifespan)!=int or not 65<=lifespan<=145:return 400
         public['lifespan']=lifespan
@@ -155,6 +164,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         route=self.path.partition('?')[0]
+        if route in ('/guide','/guide/','/guide.html','/guide-icons.png'):
+            asset='guide-icons.png' if route.endswith('.png') else 'guide.html'
+            path=Path(__file__).with_name(asset)
+            if not path.exists():path=Path(__file__).resolve().parents[1]/'docs'/asset
+            return self.reply(200,path.read_bytes(),'image/png' if asset.endswith('.png') else 'text/html; charset=utf-8')
         if route in ('/screenshots','/screenshots/','/screenshots.html') or re.fullmatch(r'/screenshots/[0-9]{2}(?:-[A-Za-z-]+)?[.]png',route):
             pages=Path(__file__).resolve().parent
             if not (pages/'screenshots.html').exists():pages=pages.parent/'docs'
@@ -200,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
             key=auth[7:].decode()
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=1280:return self.reply(413)
+            if not 0<size<=1536:return self.reply(413)
             code=store(key,json.loads(self.rfile.read(size)))
         except (ValueError,TypeError,RecursionError):code=400
         self.reply(code)

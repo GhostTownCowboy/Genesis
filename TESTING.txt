@@ -1,43 +1,19 @@
-Genesis v0.7.0 release candidate
+Genesis v0.8.0 acceptance checks
 
-Touchscreen acceptance checks for the CYD
-- On an existing world verify that onboarding is skipped and Wi-Fi reconnects.
-- On a new SD world try offline startup and, separately, connect after calibration.
-- Check scan paging, manual names, punctuation, Caps and password masking.
-- Fail a join, retry, cancel and confirm the previous connection returns.
-- Test the Observatory before opting in. Confirm Upload OK only after sharing.
-- Turn Wi-Fi off and on. Confirm BLE stays as configured and the world ID survives.
+Automated
+- python -m unittest
+- node checks/dashboard.js
+- node checks/installer.js
+- See .github/workflows/build.yml for the complete C++ suite and the target build.
+- checks/recovery.cpp covers retry spacing, long outages and timer rollover.
+- test_society.py drives the production station code with mock Wi-Fi, DHCP, setup and Wi-Fi Off states. It also checks the HTTP guide and society report validation.
+- checks/society.cpp imports a synthetic GEN06 world after 95 years, compares the full prefix, rejects corruption, checks old compact saves and runs an additional 40 years with elections enabled.
+- The host GEN07 snapshot is 9056 bytes. Verify actual firmware size, heap and stack on the CYD.
 
-Progress
-- Use a full backup of a v0.6.0 card. Compare world ID, kin, memorials, visitor gifts and the original discoveries. Verify GEN06A/B after two saves. Keep the GEN05 files.
-- At the next 30-day review check growth, trades, Town, all ten research fields and public reporting. Check map responsiveness at 1x, 6x and 24x with BLE and Wi-Fi enabled. Use Diagnostics to compare available heap before and after network activity.
-- On a second distinct board try a new encounter, a repeat encounter, reboot persistence and reporting. One teaching slot per visitor. Advanced topics require the prerequisite.
-- Host suite includes checks/upgrade7.cpp and test_progress.py. Optional long run and route regression test
-  g++ -O3 -std=c++11 checks/progress.cpp -o /tmp/progress && /tmp/progress
-
-Generations
-- Use a copy of a v0.5.1 card. Record world ID, day, population, discoveries and champion. Confirm the same world after two saves and a reboot, with GEN04 untouched. Never erase a newer generation to force migration.
-- Check People → Tree, family switching, census, both journal indexes and the empty memorial page. After a death, tap the stones and check F<seed>.CSV after the next checkpoint. Confirm upload and the public profile.
-
-Workspace validation
-- Synthetic v0.4 save with an active expedition, first visitor, repeated contact, capacity and prerequisite checks. 120 voyages with mid-trip save checks. No physical SD was used.
-- Mock installer checks cover manifest offset, checksum mismatch and unsupported browsers. Factory catalog tests use fixture bytes. Verify actual USB installation separately.
-- Previous v0.3.5 simulation created a synthetic world with the founding seed. Migration compared the entire base world byte for byte, verified the extended checksum and rejected corruption. No actual SD contents were accessed.
-- Host-side drawing checks for fourteen Log pages and twelve selectable details plus Harbor.
-- API checks with and without extended stats, malformed event rejection, dashboard profile, GitHub links, optional paid-link disclosure and invalid URL handling.
-- Native simulation, setup, keypad, legacy migration, interrupted OTA stream and packaging tests.
-- GitHub Actions must still verify the ESP32 target build and flash size. Test the device on a backed-up card. Live HTTPS, UI layout and Docker deployment require real-world confirmation.
-
-Requires validation
-- Run the included GitHub workflow for the actual target build and flash-size check. The local toolchain download was incomplete.
-- Verify the dashboard layout in desktop and mobile browsers. Check Docker persistence after container recreation.
-- Use a spare SD copy first. Check world ID, SD OK, census, save and power cycle. Stop on unexpected resets.
-- Confirm Wi-Fi and NTP. Check Upload OK. Test BLE separately and then with reporting.
-- Publish the baseline signed files. Check Up to date. Use a spare board and test version bump for a full install and interrupted download. Keep power connected during flash writes.
-- Verify the same SD ID after OTA, Wi-Fi retained and an unchanged entry on the dashboard. Test the trial guard on a spare before relying on it. Never test an intentional failure against your only world.
-
-v0.7.0 host observations
-- Nine offline simulations reached 310 years each. Counts at the end of years 10, 25, 50, 100, 200 and 300 ranged from 6–7, 15–17, 28–32, 48–55, 73–80 and 90–92 discoveries. These are observations, not deadlines.
-- With seed 509EE113 from a fresh start, the same checkpoints gave 7, 16, 32, 55, 78 and 92. A different starting save will produce a different history.
-- The route check walks home from each reachable tile in all nine worlds. The full host snapshot uses 9,008 bytes. The flash-only packed form uses 4,508 bytes.
-- The simulated year-35 v0.6.0 migration compared the entire old world after packing the expanded arrays back to their original positions. It also tested corrupted input, expanded growth, a gifted specialty and a compact-save round trip.
+Hardware and deployment
+1. Back up /data and the complete SD card. Record the world ID, population, generation, discoveries and the current Wi-Fi and BLE settings. Rebuild the existing Observatory service. Confirm /guide, /guide-icons.png, /screenshots, /install and /stats.json.
+2. Use a copy of the previous SD card. Confirm SD OK and the original identity after signed OTA. Check GEN07 snapshots after saving and rebooting. Keep GEN06 files. Never erase a save to force migration.
+3. Test with BLE on and an access point you can safely interrupt. Leave setup. Disconnect the access point for at least 90 seconds. Confirm the simulation advances, the countdown runs and the device does not reboot. Restore the same SSID and password. Allow up to two minutes for a retry and DHCP. Verify Wi-Fi online, Upload OK, retained BLE status and an updated Observatory timestamp.
+4. Repeat a short outage. Turn Wi-Fi off deliberately and verify it stays off after reboot. Test canceling a network change and leaving phone setup. Check Diagnostics before and after several reconnections.
+5. Open Log → Society after a monthly review. Cross-check the next report. Browse all legend pages. Inspect the camp and shore, then verify Map cancels and ordinary taps work.
+6. Check free heap, lowest free heap and largest free block during a real OTA check with both radios enabled.

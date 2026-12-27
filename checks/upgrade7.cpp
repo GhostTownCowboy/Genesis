@@ -21,7 +21,7 @@ int main(){
  assert(same7(old.world,s));
  auto &w=s.world;
  assert(w.registry.total==old.world.registry.total&&w.seed==old.world.seed);
- printf("GEN05 -> GEN06: %zu -> %zu bytes. Y35, %d living, %u memorials\n",sizeof old,sizeof s,w.count(),w.registry.total);
+ printf("GEN05 -> GEN07: %zu -> %zu bytes. Y35, %d living, %u memorials\n",sizeof old,sizeof s,w.count(),w.registry.total);
  old.check++;assert(!sim::fromV5(&old,sizeof old,s));
  auto flash=s;flash.world.tech.compact=1;
  flash.world.tech.craft[49]=13;flash.world.tech.practice[49]=89;flash.check=sim::checksum(flash);
