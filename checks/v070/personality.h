@@ -1,4 +1,6 @@
-#pragma once
+// Independent of the identical live header, even on a fresh checkout.
+#ifndef GENESIS_TEST_V070_PERSONALITY_H
+#define GENESIS_TEST_V070_PERSONALITY_H
 #include <stdint.h>
 namespace sim {
 // Fixed salts keep world traits independent of play speed and the simulation RNG.
@@ -26,3 +28,4 @@ inline const char* heroLast(uint32_t h){
  return b[(h>>12)%12];
 }
 }
+#endif // GENESIS_TEST_V070_PERSONALITY_H
