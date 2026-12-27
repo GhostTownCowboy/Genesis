@@ -1,4 +1,4 @@
-Genesis v0.8.1 acceptance checks
+Genesis v0.8.2 acceptance checks
 
 Automated
 - python -m unittest
@@ -18,8 +18,13 @@ Hardware and deployment
 5. Open Log → Society after a monthly review. Cross-check the next report. Browse all legend pages. Inspect the camp and shore, then verify Map cancels and ordinary taps work.
 6. Check free heap, lowest free heap and largest free block during a real OTA check with both radios enabled.
 
-v0.8.1 display checks
+v0.8.2 display checks
 - Run checks/display.cpp with C++11. On the Observatory try both board choices and verify switching clears consent. Check that an older release blocks the Micro-USB option.
 - With a spare FAT32 card and an unconfigured Micro-USB CYD verify each mode using BOOT. Confirm the full screen, bar order, text and touch corners. Check after power cycling. Record which panel and polarity worked.
 - Repeat on the dual-USB board or check that OTA retains ST7789 normal, the existing world and touch calibration. Reopen Display, preview a different mode and wait 60 seconds to check restoration.
 - Test eight-second recovery from calibration and the map. Confirm two-second checkpoint and four-second recalibration on the map still work. Test OTA again with a saved inverted profile when a newer signed version exists.
+
+v0.8.2 radio and menu checks
+- python -m unittest test_radio exercises production transmit and receive paths with simulated GAP modes and failure recovery. Verify both physical boards separately.
+- Save and back up each world. Install via signed OTA on both. Confirm identity, display profile, BLE enabled and Wi-Fi. In Visitors check TX on and increasing Scans. Confirm RX and the opposite world ID on each side. Watch for a tale over several beacon cycles. Confirm Met stays at 1 for repeated frames and after a checkpoint and reboot. Allow a full successful report interval for Observatory updates.
+- Verify BLE off on a spare board, then restore it. Confirm the indicator and Visitors agree. Check repeated distinct taps, a held touch, both journal index pages, map transitions and calibration. Test with both display drivers.

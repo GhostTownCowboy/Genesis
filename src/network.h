@@ -14,7 +14,18 @@ String keeper;
 String reportStatus="Disabled";
 QueueHandle_t inbox=nullptr;
 uint32_t nextScan=0,nextPost=0;
-bool advertising=false;
+bool advertising=false,scanFailed=false;
+uint32_t scansStarted=0,receivedFrames=0;
+String radioSummary(){
+ if(!cfg.ble)return "BLE off";
+ if(!inbox)return "BLE queue failed";
+ bool tx=advertising&&NimBLEDevice::getAdvertising()->isAdvertising();
+ String line=tx?"TX on":"TX FAIL";
+ if(scanFailed)line+="  Scan FAIL";
+ else{line+="  Scans ";line+=String(scansStarted);}
+ line+="  RX ";line+=String(receivedFrames);
+ return line;
+}
 const char* serviceID="7c192512-36dc-4e5e-bce5-55dbd533b671";
 struct Beacon {uint32_t seed;uint16_t year;uint8_t pop,ideas;};
 static_assert(sizeof(Beacon)==8,"beacon size");
@@ -29,7 +40,10 @@ class Listener:public NimBLEAdvertisedDeviceCallbacks{
 static Listener listener;
 void advertise(){
  auto a=NimBLEDevice::getAdvertising();
- a->stop();a->setScanResponse(false);a->setAdvertisementType(BLE_HCI_ADV_TYPE_ADV_NONCONN_IND);
+ a->stop();a->setScanResponse(false);
+ // NimBLE 1.4.3 takes a GAP connectivity mode here. HCI packet type 3 is invalid.
+ a->setAdvertisementType(BLE_GAP_CONN_MODE_NON);
+ a->setMinInterval(320);a->setMaxInterval(480); // 200 to 300 ms
  Beacon b={w.seed,uint16_t(1+w.day()/360),uint8_t(w.count()),w.ideas};
  // Alternate legacy and lore packets. Both fit the 31-byte advertisement.
  static unsigned phase=0,cursor=0;
@@ -70,6 +84,7 @@ void startNetwork(){
   inbox=xQueueCreate(8,sizeof(Beacon));if(!inbox)return;
   NimBLEDevice::init("Genesis");
   auto scan=NimBLEDevice::getScan();
+  scan->setInterval(100);scan->setWindow(60);
   scan->setActiveScan(false);scan->setMaxResults(0);
   scan->setAdvertisedDeviceCallbacks(&listener,true);
   advertise();nextScan=millis()+3000;
@@ -177,14 +192,18 @@ void serviceNetwork(){
  if(inbox){
   Beacon peer;
   for(int n=0;n<8&&xQueueReceive(inbox,&peer,0);n++)if(w.count()){
+   if(peer.seed==w.seed)continue;
+   receivedFrames++;
    if(peer.ideas==0xc0)w.studyVisitor(peer.seed,peer.year);
    else if(peer.ideas&128)w.visit(peer.seed,peer.ideas&3,peer.year,(peer.ideas>>2)&7);
    else w.meet(peer.seed,peer.ideas);
   }
   if(int32_t(now-nextScan)>=0){
    advertise();
-   NimBLEDevice::getScan()->start(4,(void(*)(NimBLEScanResults))nullptr,false);
-   nextScan=now+20000+esp_random()%5000;
+   scanFailed=!NimBLEDevice::getScan()->start(4,(void(*)(NimBLEScanResults))nullptr,false);
+   if(!scanFailed)scansStarted++;
+   // Retry failures promptly. Shorter discovery intervals until first contact.
+   nextScan=now+((scanFailed||!advertising)?5500u:w.met?20000u:8500u)+esp_random()%2500u;
   }
  }
  if(!cfg.host[0]||!saveOK||!station.online||int32_t(now-nextPost)<0)return;

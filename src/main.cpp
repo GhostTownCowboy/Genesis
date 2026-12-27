@@ -194,7 +194,7 @@ void loadWorld(){
  archiveLog();
  const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.8.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.8.2 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -323,7 +323,8 @@ String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
 #include "chronicle.h"
 constexpr int diagnosticsPage=18;
 void render(){
- if(dirty){lcd->fillScreen(bg);memset(cacheTile,0,sizeof cacheTile);}
+ // Every menu already clears its content area. Avoid another full-screen SPI pass.
+ if(dirty&&screen==0)memset(cacheTile,0,sizeof cacheTile);
  int pop=w.count();
  digitalWrite(4,pop&&w.food>=pop);digitalWrite(16,!pop||w.food<pop);
  if(!pop)digitalWrite(4,HIGH);
@@ -343,7 +344,7 @@ void render(){
   if(screen==0){
    lcd->fillRect(0,200,320,40,bg);
    label(6,205,inspectMode?String("INSPECT  Tap a tile  /  Map cancels"):pop?String(eras7[w.tech.era])+" "+String(pop)+"/"+String(w.capacity())+"  Food "+String(w.food)+"  Wood "+String(w.wood)+"  H "+String(w.huts):String("Civilization extinct"),white,1);
-  }else{
+  }else if(dirty||screen!=2||(bookPage!=indexPage&&bookPage!=indexPage+1)){
    lcd->fillRect(0,24,320,196,bg);
    if(screen==1){
     if(selected<0||!w.people[selected].health){
@@ -395,7 +396,8 @@ void render(){
      label(10,62+i*25,rows[i],grey,1);
      label(182,58+i*25,String(sizes[i]/1024)+" KiB",white);
     }
-    label(10,143,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
+    label(10,130,radioSummary(),mint,1);
+    label(10,145,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
     menuButton(6,177,151,"Back");menuButton(163,177,151,"Display");
     label(10,160,displayNames[displayMode],mint,1);
    }
@@ -430,6 +432,7 @@ void render(){
   const char* tabs[]={"Map","People","Log","System"};
   for(int i=0;i<5;i++){
    lcd->fillRect(i*64,220,63,20,i==screen?mint:blue);
+   lcd->fillRect(i*64+63,220,1,20,bg);
    String t=i==4?(rate?String(rate)+"x":String("Pause")):String(i==3&&offered?"Update":tabs[i]);
    label(i*64+32-3*t.length(),226,t,i==screen?bg:white,1);
   }
@@ -528,6 +531,7 @@ void loop(){
  if(inPortal){portalLoop();return;}
  static bool skip=false,pressedBoot=false;
  static uint32_t touched=0;
+ static bool touchHeld=false;
  // Recovery also works during initial touch calibration and setup dialogs.
  static uint32_t heldSince=0;
  if(digitalRead(0))heldSince=0;
@@ -581,7 +585,8 @@ void loop(){
  }
  Point raw;
  if(touch(raw)){
-  bool fresh=!touched||now-touched>220;touched=now;
+  bool fresh=!touchHeld&&(!touched||now-touched>(calibrated?85u:220u));
+  touchHeld=true;touched=now;
   if(fresh&&!skip){
    if(!calibrated){
     corners[stage++]=raw;
@@ -594,7 +599,7 @@ void loop(){
     if(!calibrated)target();
    }else tap(mapPoint(raw));
   }
- }
+ }else if(now-touched>=45)touchHeld=false;
  if(!calibrated&&!skip)return;
  if(panel::active())return;
  if(inPortal)return;

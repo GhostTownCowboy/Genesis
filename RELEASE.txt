@@ -1,23 +1,18 @@
 GitHub Desktop summary
-Genesis v0.8.1 - Add single Micro-USB CYD support and an on-device display selector
+Genesis v0.8.2 - Fix BLE advertising and improve menu response
 
 Tag
-v0.8.1
+v0.8.2
 
 Title
-Genesis v0.8.1 — A Change of Hue
+Genesis v0.8.2 — First Contact
 
 Description
-The villagers have discovered color theory. Their first recommendation was to make the ocean blue.
+For 108 years Oakhollow thought it was alone. Turns out the microphone was off.
 
-## Display setup
-- One firmware for single Micro-USB and dual-USB ESP32-2432S028 boards with 4 MiB flash and XPT2046 touch.
-- Choose ST7789 or ILI9341, each with normal and inverted colors. Tap BOOT to cycle even if the screen is blank. Match the five bars, then hold BOOT for two seconds and release.
-- The board remembers its display setting through restarts and OTA updates. Change it in System → Diagnostics → Display. For a blank screen after startup, hold BOOT for eight seconds and release.
+- Corrects the BLE advertising mode that prevented nearby civilizations from broadcasting.
+- Scans more often before first contact and retries failed radio starts.
+- Adds live TX, scan and received beacon counters to Log → More → Visitors and System → Diagnostics.
+- Removes redundant full-screen redraws and makes separate taps register sooner.
 
-## Installing and updating
-New keepers can choose their board at https://observatory.idchq.com/install and follow the first-boot instructions. Single Micro-USB hardware is awaiting physical confirmation.
-
-Existing keepers should back up the SD card and use System → Updates → Check → Install. Existing ST7789 worlds retain their original display setting. No world conversion or Observatory reset is required.
-
-Self-hosters should rebuild the Observatory before publishing the new factory catalog. Preserve the existing data volume and .env.
+Back up each SD card and install over OTA on both devices. Enable BLE and open Visitors. Look for TX on, an increasing scan count and the other civilization's name. No pairing or Observatory reset is required. The Observatory can take up to the next successful report to show contact.

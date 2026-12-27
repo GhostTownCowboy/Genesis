@@ -1,6 +1,12 @@
-# Genesis v0.8.1 · A Change of Hue
+# Genesis v0.8.2 · First Contact
 
 An autonomous settlement on an ESP32-2432S028 single Micro-USB or dual-USB board with XPT2046 touch and an ILI9341 or ST7789 screen, 4 MiB flash and a FAT32 microSD card. The simulation works offline. Public reporting is optional.
+
+## First contact
+
+Install v0.8.2 on both boards using OTA. Under System → Network, the button shows the action available. “BLE off?” means BLE is already enabled. On the map, a mint B means advertising started, peach means enabled without a successful start, and blue means disabled.
+
+Open Log → More → Visitors or System → Diagnostics. TX on means NimBLE reports advertising active. Scans counts successful scan starts, RX counts valid beacons processed from other worlds, including repeats. Both counters restart at boot. A visitor entry confirms contact on that device. Check the other device separately. The two directions can arrive at different times.
 
 ## New keepers
 
@@ -65,7 +71,7 @@ The new GEN07A.SAV and GEN07B.SAV snapshots alternate on the original five-minut
 
 An incomplete final record can be retried from a valid snapshot. Diverging archives or more than 50 unflushed deaths can require manual recovery. On a Family archive error preserve the card before proceeding. Flash-only play has no CSV. Keep an SD backup for upgrades. Flash-only saves use a compact 50-resident layout. NVS space is limited, especially with prior snapshots. Use SD for full play.
 
-The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes four new virtual-display captures from v0.8.1.
+The Observatory adds a separate vital table automatically. Keep the original Compose project and database. Birth and death totals over the visible chart window start with the first upgraded server sample. Publishing sends aggregate family data, oldest and longest-lived citizen IDs and ages, latest legendary memorial and customs. The full register stays on the card. The gallery includes four new virtual-display captures from v0.8.2.
 
 ## Earlier discoveries
 
@@ -133,14 +139,14 @@ cat signing.pem
 
 Copy the entire PEM including both boundary lines into the Genesis repo under Settings → Secrets and variables → Actions → New repository secret. Name it **GENESIS_SIGNING_KEY**. Keep write access and workflow changes restricted to trusted maintainers. Clear the terminal and clipboard afterward. Every signed build embeds the corresponding public key. Changing or losing the private key requires another USB installation for existing devices unless a key transition is arranged first.
 
-Commit summary — Genesis v0.8.1 Support Micro-USB CYDs and add display setup to Genesis and Observatory
+Commit summary — Genesis v0.8.2 Fix BLE advertising and improve menu response
 
-Push and open the successful Actions run. Verify BOTH Genesis-v0.8.1-FlashDock and Genesis-v0.8.1-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
+Push and open the successful Actions run. Verify BOTH Genesis-v0.8.2-FlashDock and Genesis-v0.8.2-OTA artifacts exist. A build without the secret only creates the USB artifact with updates disabled. If the size check fails, keep the existing installation. The custom dual.csv reserves 2,031,616 bytes per application. Never bypass the guard.
 
 ## USB installation from older single-slot versions
 
 1. On v0.2.1, v0.2.0 or v0.1.0 hold BOOT two seconds. Confirm SD OK, note world ID, date and population. If it says FLASH, stop here. The merged image erases internal settings and there is no v1 flash-only migration. Power down, remove card and copy GEN02A.SAV, GEN02B.SAV, older GEN01 files and the CSV archive (whichever exist) to a PC. Keep private. Do not format.
-2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.8.1-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.8.1-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
+2. Complete the signing steps above. On GitHub open Actions → Genesis factory image → successful run → Artifacts → Genesis-v0.8.2-FlashDock. Extract the artifact. In FlashDock use Local file, ESP32 and Genesis-v0.8.2-factory.bin at 0x0. Verify the 64 hex digits from SHA256SUMS.txt. Back up other flash contents before installing. Never flash the plain PlatformIO firmware.bin at zero.
 3. Disconnect power after installation. Insert the original SD and reboot. Recalibrate with three separate taps. Check System for the original seed and SD OK. The first boot migrates supported older saves as explained above.
 4. Save again and reset. Check the same ID and residents. Flash-only fallback creates a separate world. It never merges with SD. Internal settings must be provisioned again after factory flashing.
 
@@ -173,7 +179,7 @@ A newly created SD world offers Connect to Wi-Fi or Continue offline after touch
 
 Close the FlashDock connection, save first and leave the powered board connected. In desktop Chrome or Edge open tools/setup.html locally. If Web Serial is unavailable serve tools on localhost with python -m http.server 8765 --bind 127.0.0.1 --directory tools then open http://localhost:8765/setup.html. No backend is needed for setup. Select the board and wait for confirmation. The USB serial port can reset the board. Settings replace previous ones, bind to the current world and are stored unencrypted in device NVS. Use only a trusted computer. Never commit credentials. Sending blank settings disables both radios.
 
-- BLE only: check BLE, leave other fields blank. Passive scans run for 4 seconds roughly every 20–25 seconds. Two enabled boards with distinct world seeds should meet. Each broadcasts ID, year, population and two technique bits in an unpaired beacon. A receiver remembers up to 24 distinct worlds, records the first encounter and learns missing techniques. Encounter reports are unauthenticated, can be spoofed and may be one-sided. Use in trusted surroundings. Same-seed clones ignore one another. There is no pairing, mesh relay or citizen transfer.
+- BLE only: check BLE, leave other fields blank. Passive scans run for 4 seconds roughly every 9–11 seconds until first contact, then every 20–23 seconds. Two enabled boards with distinct world seeds should meet. Each broadcasts ID, year, population and two technique bits in an unpaired beacon. A receiver remembers up to 24 distinct worlds, records the first encounter and learns missing techniques. Encounter reports are unauthenticated, can be spoofed and may be one-sided. Use in trusted surroundings. Same-seed clones ignore one another. There is no pairing, mesh relay or citizen transfer.
 - Wi-Fi only: enter a 2.4 GHz SSID and password. Leave host and key empty for local connection testing. Check System → Network for Wi-Fi online.
 - Upload: supply Wi-Fi again, the HTTPS host only (no scheme, path or port) and a private 64-character lowercase hex key. Tick BLE again if wanted. Requires working DNS, NTP and a trusted HTTPS chain to ISRG Root X1/X2, GTS Root R4 or GlobalSign ECC Root R4. Uploads run about every 15 real minutes, retry after 60 seconds and can briefly pause the simulation. The next report replaces missed reports. Low heap skips a post. The original ISRG trust anchors are from letsencrypt.org/certs/isrgrootx1.pem and letsencrypt.org/certs/isrg-root-x2.pem.
 
@@ -185,7 +191,7 @@ The factory cache lasts five minutes in memory. Failed downloads retry on demand
 
 ## Publishing updates
 
-On GitHub, extract the Genesis-v0.8.1-Publish artifact. Create a stable release from that exact commit tagged v0.8.1. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.8.1-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
+On GitHub, extract the Genesis-v0.8.2-Publish artifact. Create a stable release from that exact commit tagged v0.8.2. Upload **genesis.meta**, **genesis-ota.bin**, **catalog.json** and **Genesis-v0.8.2-factory.bin** as individual assets with exactly those names. Mark latest. The CI workflow does not publish automatically. Never put a factory image in place of the OTA file. First confirm the baseline shows Up to date under System → Updates → Check. No release published means the asset is absent, private or unpublished.
 
 For subsequent versions increase both VERSION and BUILD in release.py (for example 0.6.1 and 601). Match the version labels in src/main.cpp, package_image.py, and .github/workflows/build.yml. Build with the same secret and repeat the stable release process. Test on a spare SD and device before updating a valued save. Devices check about 45 seconds after startup if Wi-Fi and clock are ready, then daily while running. A check can briefly pause simulation. Tap Update → Updates → Install to approve. Keep the board powered and card inserted. Checks use GitHub HTTPS independently of the Observatory. Offline play continues without an update. Low RAM can require disabling BLE and restarting.
 

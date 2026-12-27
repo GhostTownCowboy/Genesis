@@ -145,8 +145,12 @@ void drawBook(){
    label(10,145,"6 wood per launch. Fish, wrecks or old boots.",grey,1);
   }else label(10,90,"One day we may venture beyond the beach.",grey,1);
  }else if(bookPage==8){
-  if(!w.met)label(10,80,"Enable BLE near a second Genesis world.",grey,1);
-  else{
+  if(!w.met){
+   label(10,65,"No visitors yet",white);
+   label(10,96,"Keep both worlds nearby with BLE enabled.",grey,1);
+  }
+  label(10,134,radioSummary(),mint,1);
+  if(w.met){
    int i=visitorIndex%w.met;
    const char* village[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
    label(10,55,village[w.peers[i]%8],white);
