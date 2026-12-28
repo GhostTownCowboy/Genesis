@@ -1,20 +1,15 @@
 GitHub Desktop summary
-Genesis v0.9.0 - Add Keeper events, sightings, seeded coasts and safe town resets
+Genesis v0.9.1 - Fix civilization titles and seeded tie breaking
 
 Tag
-v0.9.0
+v0.9.1
 
 Title
-Genesis v0.9.0 — The World Beyond
+Genesis v0.9.1 — A World of Personalities
 
 Description
-A bear just walked through town. The insurance office is reviewing the situation.
+The Stalwart has company. All eleven traits can now give a civilization its title, including fertility, climate and aggression. When several traits share the highest score, the world seed breaks the tie consistently on the CYD and Observatory.
 
-• Explore System → Keeper. Offer assistance, introduce a small setback or leave the town to its own devices. Both choices share one 360-day cooldown. Short on food? A passing cart or an unusually large turnip could help.
-• Watch for eight harmless sightings inspired by nearby Wi-Fi and Bluetooth activity. Your last six Keeper events and sightings are in the Journal. Sightings never change the simulation or identify real-world devices.
-• New towns start on one of five seeded coasts. Existing civilizations keep their maps, people and history.
-• The Observatory now tracks 250 achievements, shows Keeper activity and distinguishes archived towns from offline towns.
-• Start a new civilization while keeping your settings, or clear Genesis settings with a full reset. Both require a physical BOOT confirmation. These are destructive options and are never required for updates.
+Existing worlds may display a different title. Their seeds, trait scores, citizens, discoveries, achievements and simulation behavior are unchanged. Multiple civilizations can still legitimately earn the same title.
 
-Upgrade
-Update the Observatory first. Back up the entire microSD card and use System → Updates on an existing signed installation. Keep power connected. Verify the original world ID, SD OK and a successful Observatory report before updating another board. Use the factory installer only for a fresh installation.
+Update through System → Updates. No reset or re-registration is needed.

@@ -87,7 +87,7 @@ function draw(){
  $('records').textContent=worlds.length?[['Oldest','tick'],['Largest peak','peak'],['Most encounters','met']].map(([label,k])=>{let w=worlds.reduce((a,b)=>a[k]>=b[k]?a:b);return label+' · '+w.name+' ('+(k=='tick'?age(w[k]):w[k])+')'}).join('     /     '):'';
 }
 const axes=['Soil quality','Forest yield','Ingenuity','Curiosity','Resilience','Courage','Luck','Work ethic','Fertility','Climate','Aggression'];
-const titles=['The Green Valley','The Tall Pines','The Inventive','The Curious','The Stalwart','The Bold','The Fortunate','The Industrious'];
+const titles=['The Green Valley','The Tall Pines','The Inventive','The Curious','The Stalwart','The Bold','The Fortunate','The Industrious','The Flourishing','The Fair Skies','The Fierce'];
 const inventions=["Crop rotation", "The wheel", "Insurance", "Cartography", "Lunch boxes", "Recycling", "The weekend", "Pointy sticks", "Claims adjusters", "Deductibles", "Fine print", "Extended warranty", "Sailing", "Irrigation", "Animal husbandry", "Beekeeping", "Granaries", "Fertilizer", "Orchards", "Preservation", "Greenhouses", "Seed banks", "Herbalism", "Sanitation", "Midwifery", "Anatomy", "Surgery", "Microscopy", "Germ theory", "Vaccination", "Antibiotics", "Genetics", "Masonry", "Bridges", "Windmills", "Aqueducts", "Glassmaking", "Paved roads", "Steam power", "Railways", "Elevators", "Fishing nets", "Shipbuilding", "Navigation", "Lighthouses", "Deep keels", "Sextants", "Dry docks", "Steamships", "Submarines", "Archery", "Shields", "Armor", "Watchtowers", "Fortifications", "Siege engines", "Signal flags", "Steel", "Rescue corps", "Counting", "Mathematics", "Astronomy", "Physics", "Chemistry", "Electricity", "Radio", "Computers", "Spaceflight", "Barter", "Currency", "Banking", "Taxation", "Credit cards", "Inflation", "Stock markets", "Advertising", "Subscriptions", "Writing", "Music", "Religion", "Theater", "Libraries", "Atheism", "Printing", "Cinema", "Laws", "Councils", "Elections", "Diplomacy", "Lawyers", "Bureaucracy", "Corruption", "Audits", "Reform", "HOA", "Meetings", "Reply all", "Pop-up ads", "Social media", "AI lawyers"],
 fields7=["Agriculture", "Medicine", "Engineering", "Maritime", "Defense", "Science", "Economics", "Culture", "Government", "Bad ideas"],
 order7=[0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 1, 32, 33, 34, 35, 36, 37, 38, 39, 40, 12, 41, 42, 43, 44, 45, 46, 47, 48, 49, 7, 50, 51, 52, 53, 54, 55, 56, 57, 58, 3, 59, 60, 61, 62, 63, 64, 65, 66, 67, 2, 68, 69, 70, 71, 72, 73, 74, 75, 76, 4, 6, 77, 78, 79, 80, 81, 82, 83, 84, 5, 85, 86, 87, 88, 89, 90, 91, 92, 93, 8, 9, 10, 11, 94, 95, 96, 97, 98, 99],
@@ -134,7 +134,18 @@ function personality(id){
   x=Math.imul(x^(x>>>15),0x846ca68b);
   return ((x^(x>>>16))>>>0)%11-5
  });
- return {traits,title:titles[traits.indexOf(Math.max(...traits.slice(0,8)))]}
+ // Must match sim::signatureAxis, including unsigned 32-bit tie scores.
+ const tie=i=>{
+  let x=parseInt(id,16)^Math.imul(0x9e3779b9,i+1);
+  x=Math.imul(x^(x>>>16),0x7feb352d);
+  x=Math.imul(x^(x>>>15),0x846ca68b);
+  return (x^(x>>>16))>>>0
+ };
+ let best=0;
+ for(let i=1;i<traits.length;i++){
+  if(traits[i]>traits[best]||(traits[i]===traits[best]&&tie(i)>tie(best)))best=i;
+ }
+ return {traits,title:titles[best]}
 }
 function person(w,id){
  const h=(Math.imul(id,2654435761)+parseInt(w.id,16))>>>0;

@@ -219,7 +219,7 @@ void loadWorld(){
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.9.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.9.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
