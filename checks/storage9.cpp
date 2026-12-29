@@ -49,8 +49,16 @@ int main(){
  old.check=checksum(old);assert(valid(old));
  sd["/GEN07A.SAV"]=String((char*)&old,sizeof old);sd["/other"]="keep";
  boot();assert(saveOK&&active==0&&w.seed==old.world.seed&&!memcmp(&w,&old.world,sizeof w));
+ // Emulate v0.9's exact 60-byte prefix plus its 4-byte checksum.
+ journey.remember(19,11);journey.visits=1;
+ auto oldRecord=[](){
+  uint32_t h=journey.digest(60);
+  return String((char*)&journey,60)+String((char*)&h,4);
+ };
+ sd[pathFor(active)]=String((char*)&live,sizeof live)+oldRecord();
+ boot();assert(saveOK&&journey.finds[0].found==12&&!journey.finds[0].finder&&w.seed==old.world.seed);
  assert(beyond::intervene(w,journey,true,1));checkpoint();boot();
- assert(saveOK&&journey.assists==1&&journey.wait(w.day())==360);
+ assert(saveOK&&journey.finds[0].found==12&&journey.assists==1&&journey.wait(w.day())==360);
  checkpoint();sd[pathFor(active)].back()^=1;boot();assert(saveOK&&journey.assists==1);
  cfg.world=w.seed;strcpy(cfg.host,"test");prefs.putBytes("net",&cfg,sizeof cfg);nvs["touch"]="keep";
  fail=true;renewal::execute(false);fail=false;boot();assert(renewal::resume()&&w.seed==old.world.seed);
@@ -62,6 +70,8 @@ int main(){
  prefs.getBytes("net",&cfg,sizeof cfg);assert(cfg.world==56&&strlen(cfg.token)==64);
  renewal::execute(true);boot();assert(saveOK&&w.seed!=56&&!nvs.count("net")&&!nvs.count("touch"));
  inserted=false;boot();assert(saveOK&&w.tech.compact);auto seed=w.seed;
+ nvs[pathFor(active)].resize(smallSize);nvs[pathFor(active)]+=oldRecord();
+ boot();assert(saveOK&&w.seed==seed);
  nvs[pathFor(active)].resize(smallSize);boot();assert(saveOK&&w.seed==seed);
  checkpoint();boot();assert(saveOK&&w.seed==seed);renewal::execute(false);boot();assert(saveOK&&w.seed!=seed);
 }

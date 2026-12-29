@@ -1,15 +1,21 @@
 GitHub Desktop summary
-Genesis v0.9.1 - Fix civilization titles and seeded tie breaking
+Genesis v0.10.0 - Add desk clock, generational mysteries and Observatory museum
 
 Tag
-v0.9.1
+v0.10.0
 
 Title
-Genesis v0.9.1 — A World of Personalities
+Genesis v0.10.0 — A Matter of Time
 
 Description
-The Stalwart has company. All eleven traits can now give a civilization its title, including fertility, climate and aggression. When several traits share the highest score, the world seed breaks the tie consistently on the CYD and Observatory.
+Your civilization can now tell you when you're late for work.
 
-Existing worlds may display a different title. Their seeds, trait scores, citizens, discoveries, achievements and simulation behavior are unchanged. Multiple civilizations can still legitimately earn the same title.
+• Turn on the optional desk clock under System → Clock. Choose always-on or idle activation, your time zone, 12 or 24 hours, seconds, date, position, shading and night brightness. Tap the map to peek underneath.
+• Follow six new mysteries under System → Keeper → Artifacts. The resident who finds an artifact may never meet the one who solves it.
+• Visit the Artifact Museum from a world profile to follow discoveries, clues and resolutions. Stories unfold offline. Sharing requires optional Observatory reporting.
+• The Observatory now has a project introduction, a Ko-fi button, search metadata and social link previews.
 
-Update through System → Updates. No reset or re-registration is needed.
+Upgrade
+Back up the card before updating. Use System → Updates for an existing signed install. There is no reset. Existing maps, discoveries and residents carry forward. The clock starts off. Connect to Wi-Fi after power loss for accurate time. Set your zone before enabling night dimming.
+
+The save format has grown. Older firmware cannot read the extended saves. Keep a copy of the pre-upgrade card. Self-hosters should update the Observatory before updating the boards.

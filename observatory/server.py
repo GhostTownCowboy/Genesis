@@ -39,6 +39,7 @@ def archive(key,data):
 
 def store(key,data):
     if not isinstance(data,dict):return 400
+    museum=data.pop("museum",None)
     beyond=data.pop("beyond",None)
     society=data.pop("society",None)
     lifespan=data.pop("lifespan",None)
@@ -119,6 +120,16 @@ def store(key,data):
         if when<last or bool(recent)!=bool(visits+aid+harm) or (not recent and when):return 400
         if recent and (not visits if recent>12 else recent!=e or when!=last):return 400
         public['beyond']=beyond
+    if museum is not None:
+        if beyond is None or not isinstance(museum,list) or len(museum)>6:return 400
+        used=set()
+        for entry in museum:
+            if not isinstance(entry,list) or len(entry)!=5 or any(type(n)!=int or n<0 for n in entry):return 400
+            i,start,finder,end,solver=entry
+            if i>=6 or i in used or not 1<=start<=today+1 or max(finder,solver)>data['births']+12:return 400
+            if bool(end)!=bool(solver) or (end and (solver==finder or not start+(24+3*i)*360<=end<=today+1)):return 400
+            used.add(i)
+        public['museum']=museum
     if lifespan is not None:
         if progress is None or type(lifespan)!=int or not 65<=lifespan<=145:return 400
         public['lifespan']=lifespan
@@ -185,6 +196,33 @@ def analytics_page(body,measurement):
     end=b'</body>' if b'</body>' in body else b'</html>'
     return body.replace(end,fragment+end,1)
 
+# Only stable public pages appear in the sitemap. Never trust the HTTP Host header.
+PAGES={
+ '/':('Genesis Observatory | ESP32 Cheap Yellow Display civilization simulator','Grow a pocket civilization on the ESP32 CYD. Watch live towns, compare discoveries and install the free simulation with an optional desk clock.'),
+ '/museum':('Artifact Museum | Genesis Observatory','Trace six mysteries through generations, from the discovery of a brass key to the citizen who finally finds its lock.'),
+ '/achievements':('Civilization achievements | Genesis Observatory','Browse 250 Genesis achievements, see what each town has earned and discover its next milestone.'),
+ '/guide':('Field guide | Genesis ESP32 CYD','Learn to read the map, set up the desk clock, explore artifacts and choose the correct CYD display profile.'),
+ '/screenshots':('Genesis screenshots | ESP32 Cheap Yellow Display','Explore the pixel art, maps and touchscreen menus of Genesis on a virtual 320 by 240 display.'),
+ '/install':('Install Genesis | ESP32 CYD web installer','Install Genesis on a supported ESP32-2432S028 using desktop Chrome or Edge and a USB data cable.')}
+def origin():
+    site=os.getenv("GENESIS_PUBLIC_URL","").rstrip("/")
+    return site if re.fullmatch(r'https://[a-zA-Z0-9.-]+(:[0-9]{1,5})?',site) else 'https://observatory.idchq.com'
+
+def metadata(body,route):
+    page=route.removesuffix('.html').rstrip('/') or '/'
+    if page=='/index':page='/'
+    if page not in PAGES:return body
+    title,desc=PAGES[page]
+    url=origin()+page
+    image=origin()+'/genesis-card.png'
+    tags=['<title>'+escape(title)+'</title>','<link rel="canonical" href="'+url+'">']
+    for k,v in [('description',desc),('og:site_name','Genesis Observatory'),('og:type','website'),('og:url',url),('og:title',title),('og:description',desc),('og:image',image),('og:image:width','1200'),('og:image:height','630'),('og:image:alt','Genesis desk clock and living village on the CYD'),('twitter:card','summary_large_image'),('twitter:title',title),('twitter:description',desc),('twitter:image',image)]:
+        tags.append('<meta '+('property' if k.startswith('og:') else 'name')+'="'+k+'" content="'+escape(v,quote=True)+'">')
+    data={'@context':'https://schema.org','@type':'WebSite' if page=='/' else 'WebPage','name':title,'description':desc,'url':url,'image':image}
+    if page=='/':data['about']={'@type':'VideoGame','name':'Genesis','gamePlatform':'ESP32-2432S028','genre':'Simulation','isAccessibleForFree':True,'url':origin()+'/install'}
+    tags.append('<script type="application/ld+json">'+json.dumps(data)+'</script>')
+    return re.sub(b'<title>.*?</title>',lambda _:chr(10).join(tags).encode(),body,count=1)
+    
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -194,6 +232,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Content-Type',mime)
         self.send_header('X-Content-Type-Options','nosniff')
         route=self.path.partition('?')[0]
+        if status==200 and mime.startswith('text/html'):body=metadata(body,route)
         measurement=analytics_id() if status==200 and mime.startswith('text/html') and route!='/install' else ''
         if measurement:
             body=analytics_page(body,measurement)
@@ -208,6 +247,17 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         route=self.path.partition('?')[0]
+        if route=='/robots.txt':
+            return self.reply(200,('User-agent: *\nAllow: /\nSitemap: '+origin()+'/sitemap.xml\n').encode(),'text/plain; charset=utf-8')
+        if route=='/sitemap.xml':
+            xml='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join('<url><loc>'+origin()+page+'</loc></url>' for page in PAGES)+'</urlset>'
+            return self.reply(200,xml.encode(),'application/xml; charset=utf-8')
+        if route in ('/museum','/museum/','/museum.html','/genesis-card.png'):
+            image=route.endswith('.png')
+            asset='genesis-card.png' if image else 'museum.html'
+            path=Path(__file__).with_name(asset)
+            if not path.exists():path=path.resolve().parents[1]/'docs'/asset
+            return self.reply(200,path.read_bytes(),'image/png' if image else 'text/html; charset=utf-8')
         if route in ('/achievements','/achievements/','/achievements.html'):
             page=Path(__file__).with_name('achievements.html')
             if not page.exists():page=page.resolve().parents[1]/'docs/achievements.html'
@@ -272,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
             key=auth[7:].decode()
         try:
             size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<=1536:return self.reply(413)
+            if not 0<size<=2048:return self.reply(413)
             code=(archive if self.path=='/api/archive' else store)(key,json.loads(self.rfile.read(size)))
         except (ValueError,TypeError,RecursionError):code=400
         self.reply(code)

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Artifact Museum · Genesis Observatory</title>
+<style>
+*{box-sizing:border-box}body{background:#081b21;color:#f8f2dc;margin:auto;max-width:1200px;padding:0 5% 4em;font:16px/1.5 system-ui,sans-serif}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px}
+header{border-bottom:1px solid #25434a;padding:23px 0}a{color:#9debcf;text-decoration:none;font-size:14px}a:hover{text-decoration:underline}
+.brand,small,time{font:600 12px/1.5 monospace;text-transform:uppercase;letter-spacing:2px;color:#97e6cc}
+.hero{background:radial-gradient(circle at 88% 45%,#2e5853,transparent 36%),linear-gradient(125deg,#143444,#113333);border:1px solid #28505a;margin:26px 0;border-radius:16px;display:flex;align-items:center;justify-content:space-between;padding:clamp(18px,4vw,44px);gap:10px}
+h1,h2,p{margin:0}h1,h2{font:normal clamp(36px,5vw,64px)/1.1 Georgia;letter-spacing:-1px}h1{margin:10px 0 16px}h2{font-size:26px;margin:6px 0 12px}
+.hero p{max-width:550px;color:#c1dad7}.hero svg{width:22%;max-width:168px;flex-shrink:0}
+select{font:16px sans-serif;background:#102f38;color:inherit;border:1px solid #45666b;padding:12px;border-radius:8px;max-width:100%}
+#summary{color:#ffd18a}#cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(313px,100%),1fr));gap:18px;margin:18px 0}
+article{border:1px solid #305055;background:#102c34;border-radius:14px;overflow:hidden;padding:19px}
+.exhibit{background:radial-gradient(ellipse at center,#28504c,#0a222c);margin:-19px -19px 16px;text-align:center;padding:18px;border-bottom:1px solid #35535b}
+article svg{width:94px;display:block;margin:auto;filter:drop-shadow(0 6px 0 #061d25)}
+.locked .exhibit{filter:grayscale(1);opacity:.43}article p,footer{color:#afccca;font-size:14px}time{display:block;color:#ffce88;letter-spacing:1px;margin:14px 0 2px}footer{margin-top:24px}
+@media(max-width:560px){.hero svg{display:none}.row select{width:100%}}
+</style></head><body>
+<header><a class="brand" href="/">✦ Genesis</a><nav><a href="/">Observatory</a><a id="aw" href="/achievements">Achievements</a><a href="/guide">Field guide</a></nav></header>
+<main>
+<div class="hero"><div><small>Collections · 01–06</small><h1>Artifact Museum</h1><p>One generation finds a key. Another discovers the lock. Follow six mysteries through the lives of your citizens.</p></div>
+<svg aria-hidden="true" viewBox="0 0 48 40" shape-rendering="crispEdges"><path fill="#98e6cd" d="M4 6h2v2h2v2H6v2H4v-2H2V8h2zM40 2h2v2h2v2h-2v2h-2V6h-2V4h2zM38 31h2v2h-2zM9 26h2v2H9z"/><path fill="#091e28" d="M10 34h23v3H10z"/><g transform="rotate(-32 24 19)"><path fill="#f5ba70" fill-rule="evenodd" d="M5 12h12v3h3v3h21v8h-4v-4h-4v3h-4v-3h-9v3h-3v3H5v-3H2V15h3zM7 17v6h8v-6z"/><path fill="#ffecaf" d="M5 12h12v3H5zM20 18h21v2H20z"/></g></svg></div>
+<div class="row"><select id="world" aria-label="Civilization"></select><strong id="summary" role="status">Opening the museum…</strong></div>
+<div id="cases"></div></main>
+<footer>On the CYD, open System → Keeper → Artifacts. Each display follows one world ID. Entries update with the next Observatory report.</footer>
+<script>
+const $=id=>document.getElementById(id);
+const book=[
+ ['The brass key','A chest bears the same maker’s mark.','Inside the chest lay an extended warranty. It expired yesterday.','M1 5h2V3h5v2h2v2h11v5h-3v-2h-2v2h-2v-2h-4v2H8v2H3v-2H1zM4 6v5h3V6z'],
+ ['Message in a bottle','A second chart shows a lost quay.','The charts line up. The town has rediscovered its old ferry landing.','M8 1h6v3h-1v3h3v2h2v10H4V9h2V7h3V4H8zM7 11v5h8v-5z'],
+ ['The unbroken sword','The blade has never been tested.','It broke on the first swing. Its name remains unchanged in the official record.','M10 1h2v2h2v9h4v3h-5v3h2v2H7v-2h2v-3H4v-3h4V3h2z'],
+ ['The ancient cookbook','A flour stain hides one ingredient.','A baker restores the missing line. Winter bread returns to the village.','M1 4h8v2h4V4h8v13h-8v2H9v-2H1zM4 7v7h5V7zM13 7v7h5V7z'],
+ ['The strange egg','Something inside taps back.','A small goose emerged and immediately demanded a vote.','M9 1h4v2h2v3h2v4h2v7h-3v2H6v-2H3v-7h2V6h2V3h2zM8 6v4h2V6zM12 12v3h3v-3z'],
+ ['The time capsule','The seal carries the town crest.','The warning from their ancestors reads “Do not elect produce.”','M4 2h14v4h-1v10h1v4H4v-4h1V6H4zM7 6v10h8V6zM9 8h4v3H9z']
+];
+function person(w,id){
+ const h=(Math.imul(id,2654435761)+parseInt(w.id,16))>>>0;
+ return 'El Ta Or Syl Ro Ca Fen Li Me Da I Sa'.split(' ')[h%12]+'ra den len ryn wen na las ric va mir on vi'.split(' ')[(h>>>12)%12]+' #'+id
+}
+const stamp=d=>'Y'+(1+Math.floor((d-1)/360))+' D'+(1+(d-1)%360);
+function add(parent,tag,text){let x=document.createElement(tag);x.textContent=text;parent.append(x);return x}
+let worlds=[],uid=new URLSearchParams(location.search).get('world')?.toUpperCase();
+function draw(){
+ const w=worlds.find(a=>a.id===uid);
+ $('cases').replaceChildren();
+ if(!w){$('summary').textContent=uid?'World not found. Choose a civilization.':'No worlds have reported yet.';return}
+ $('aw').href='/achievements?world='+uid;
+ const entries=w.museum||[],today=Math.floor(w.tick/10)+1;
+ $('summary').textContent=w.museum?entries.length+' of 6 found · '+entries.filter(a=>a[3]).length+' solved':'Waiting for a v0.10.0 report';
+ book.forEach(([name,clue,end,path],i)=>{
+  const row=entries.find(a=>a[0]===i),card=add($('cases'),'article','');
+  const icon=add(card,'div','');icon.className='exhibit';
+  icon.innerHTML='<svg viewBox="0 0 22 22" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+(i%2?'#a3edd3':'#ffcc84')+'" fill-rule="evenodd" d="'+path+'"/></svg>';
+  add(card,'small','No. 0'+(i+1)+' · '+(!row?'Undiscovered':row[3]?'Solved':'Open mystery'));
+  add(card,'h2',name);
+  if(!row){card.className='locked';add(card,'p','Reserved for a future discovery.');return}
+  const [,day,who,last,solver]=row;
+  function event(d,label,text){add(card,'time',stamp(d)+' · '+label);add(card,'p',text)}
+  event(day,'Found',who?person(w,who):'Finder unrecorded in the old journal.');
+  if(today-day>=2880)event(day+2880,'Clue',clue);
+  if(last)event(last,'Solved by '+person(w,solver),end);
+  else add(card,'p',today-day<2880?'Awaiting a clue.':'A later generation may solve this.');
+ });
+}
+$('world').onchange=()=>{uid=$('world').value;history.replaceState(null,'','?world='+uid);draw()};
+async function refresh(){
+ try{
+  const r=await fetch('/stats.json');if(!r.ok)throw Error();
+  worlds=(await r.json()).worlds;
+  if(!uid)uid=worlds[0]?.id;
+  $('world').replaceChildren();
+  for(const w of worlds)$('world').add(new Option(w.name+' · '+(w.keeper||'Anonymous')+' · '+w.id,w.id));
+  $('world').value=uid||'';draw()
+ }catch{$('summary').textContent='Reports unavailable. Retrying in a minute.'}
+}
+refresh();setInterval(refresh,60000);
+</script></body></html>

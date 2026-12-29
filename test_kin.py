@@ -19,6 +19,7 @@ int main(){
  for(unsigned i=0;i<24;i++)w.gift[i]=13;
  w.age.hero=1;w.age.heroWins=3;w.age.trips=w.age.wins=3;
  w.people[0].health=0;w.remember(w.people[0],1);
+ for(auto &f:journey.finds)f={1,3,0,0};
  String keeper="ABCDEFGHIJKLMNOPQRSTUVWX";
  '''+block+'''
  puts(report.c_str());
@@ -26,7 +27,8 @@ int main(){
         exe=tmp+'/report'
         subprocess.run(['g++','-std=c++11','-x','c++','-','-o',exe],input=runner.encode(),check=True)
         wire=subprocess.check_output([exe]).strip()
-        self.assertLessEqual(len(wire),1280)
+        self.assertLessEqual(len(wire),1536)
         doc=json.loads(wire)
+        self.assertEqual(len(doc['museum']),6)
         self.assertEqual(doc['kin'][10],1)
         self.assertEqual(srv.store('a'*64,doc),200)

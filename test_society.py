@@ -42,6 +42,7 @@ bool inPortal=false,wifiOff=false;
 namespace panel {bool busy=false;bool active(){return busy;}}
 std::string reportStatus;
 unsigned nextPost=0,ntp=0;
+namespace desk{void zone(){}}
 void configTime(int,int,const char*,const char*){ntp++;}
 struct Config {const char *ssid="home",*pass="password",*host="test";}cfg;
 struct Fake{

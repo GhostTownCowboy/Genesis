@@ -26,6 +26,7 @@ void observe(uint32_t tag,bool wifi,uint32_t now){
  kind=e;animation=now;
  journey.visits++;if(e==13||e==14||e==15||e==18)journey.animals++;
  journey.remember(e,w.day());
+ if(e==19)beyond::discover(w,journey,0);
 }
 void poll(uint32_t now,bool allowed,bool window){
  uint32_t tag;
@@ -57,7 +58,10 @@ void draw(){
  if(!kind)return;
  uint32_t t=millis()-animation;
  if(t>=9000||!enabled){kind=0;return;}
- const int x=t*296/9000,y=(kind==14||kind==15||kind==17?24:115)+int((t/350)%2);
+ const int x=t*296/9000;
+ int y=kind==14||kind==15||kind==17?24:115;
+ if(desk::shown&&y+16>=desk::top&&y<desk::top+64)y=desk::top<50?144:20;
+ y+=int((t/350)%2);
  oldX=x;oldY=y;
  const int b=y+24;
  const bool flap=(t/240)%2;

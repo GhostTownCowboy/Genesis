@@ -79,7 +79,7 @@ void startNetwork(){
  wifiOff=prefs.getUInt("wifiOff",0)==w.seed&&w.seed!=0;
  if(cfg.ssid[0]&&!wifiOff){
   WiFi.persistent(false);WiFi.mode(WIFI_STA);WiFi.setAutoReconnect(true);
-  WiFi.begin(cfg.ssid,cfg.pass);configTime(0,0,"pool.ntp.org","time.cloudflare.com");
+  WiFi.begin(cfg.ssid,cfg.pass);configTime(0,0,"pool.ntp.org","time.cloudflare.com");desk::zone();
   if(cfg.host[0])reportStatus="Waiting";
  }
  if(cfg.ble){
@@ -119,7 +119,7 @@ void maintainStation(uint32_t now){
   WiFi.setAutoReconnect(true);WiFi.begin(cfg.ssid,cfg.pass);
   break;
  case StationRecovery::Restored:
-  configTime(0,0,"pool.ntp.org","time.cloudflare.com");
+  configTime(0,0,"pool.ntp.org","time.cloudflare.com");desk::zone();
   if(cfg.host[0]){reportStatus="Waiting";nextPost=now+3000;}
   break;
  default:break;
@@ -264,6 +264,14 @@ void serviceNetwork(){
  report+="],\"beyond\":[";
  unsigned extra[]={journey.assists,journey.setbacks,journey.lastDay,journey.lastEffect,journey.visits,journey.animals,journey.terrain,journey.recent[0],journey.days[0]};
  for(int i=0;i<9;i++){if(i)report+=",";report+=String(extra[i]);}
+ report+="],\"museum\":[";
+ bool comma=false;
+ for(int i=0;i<6;i++){
+  const auto &f=journey.finds[i];if(!f.found)continue;
+  if(comma)report+=",";comma=true;
+  report+="[";report+=String(i);report+=",";report+=String(f.found);report+=",";
+  report+=String(f.finder);report+=",";report+=String(f.solved);report+=",";report+=String(f.solver);report+="]";
+ }
  report+="]}";
  WiFiClientSecure tls;tls.setCACert(roots);tls.setHandshakeTimeout(12);
  HTTPClient http;http.setTimeout(8000);http.setConnectTimeout(8000);

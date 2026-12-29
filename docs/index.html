@@ -9,7 +9,7 @@
 .traits span{display:flex;justify-content:space-between;background:#0a222a;padding:5px 9px;font-size:13px}.traits b{color:#94edd0}
 #culture blockquote{font:italic 17px Georgia;margin:14px 0 0;border-left:2px solid #f6bb77;padding-left:10px}
 a{color:#a5ebd1;text-decoration:none}a:hover,a:focus-visible{text-decoration:underline}
-.links{display:flex;gap:18px;letter-spacing:0;font:600 14px system-ui;align-items:center;flex-wrap:wrap}
+.links{display:flex;gap:18px;letter-spacing:0;font:600 14px system-ui,sans-serif;align-items:center;flex-wrap:wrap}
 header #sync{margin-right:auto}
 aside{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;background:#102d34;border:1px solid #284a50;border-radius:14px;padding:22px;margin:36px 0 0}
 aside h2{font-size:27px}aside p{color:#b4cbcb;font-size:14px;margin:6px 0 13px}.hardware{max-width:300px}.hardware small{display:block;margin-top:8px;color:#c2d5d4}.shop{display:inline-block;padding:10px 15px;background:#ffce88;border-radius:7px;color:#13252a;font-weight:600}
@@ -26,7 +26,7 @@ td a.founder{font-size:12px}#awards{display:block;margin:12px 0;font-size:14px}d
 #stats div{background:#0b2229;border-radius:9px;padding:10px;color:#a4c3c5;font-size:13px}
 #stats b{color:#fff3d8;font-variant-numeric:tabular-nums}
 #contacts article{margin:14px 0;border:1px solid #335b63;background:#0a2129;border-radius:12px;padding:16px}
-#contacts button{font:bold 18px system-ui;color:#98efd1;background:none;border:none;padding:0}
+#contacts button{font:bold 18px system-ui,sans-serif;color:#98efd1;background:none;border:none;padding:0}
 #contacts button:hover{text-decoration:underline}
 #contacts small{display:block;font:12px/1.6 monospace}
 #contacts .state{color:#ffce88;font:13px system-ui}
@@ -38,8 +38,15 @@ td a.founder{font-size:12px}#awards{display:block;margin:12px 0;font-size:14px}d
 #culture{border:0;margin:0}
 #history{padding-top:18px}
 @media(max-width:520px){.profilehead{padding:12px 12px 0}#profile main{padding:0 12px 12px}#profile nav button{font-size:13px;padding:9px 4px}#stats{gap:6px}#culture .traits{gap:5px}.traits span{font-size:12px;padding:6px}}
-.Archived{color:#e7b785}#culture .trail{background:#10232c;border:1px solid #395863;border-radius:10px;padding:16px;margin:15px 0}</style>
-<header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><a href="/achievements">Achievements</a><a href="/guide">Field guide</a><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
+.Archived{color:#e7b785}#culture .trail{background:#10232c;border:1px solid #395863;border-radius:10px;padding:16px;margin:15px 0}
+.intro{max-width:770px;padding-top:34px;font-size:15px;color:#bfd4d4}.intro h2{color:#f5f2de;font-size:28px}
+.support{display:flex;align-items:flex-start;gap:20px;flex-wrap:wrap;width:100%;padding-top:17px;border-top:1px solid #345059}
+.support>div{flex:1 1 210px;max-width:340px}.support small{display:block;margin-top:8px;color:#c2d5d4}
+.coffee{display:inline-flex;align-items:center;gap:9px;border-radius:8px;padding:11px 17px;background:#bf3546;color:white;font:700 15px system-ui,sans-serif;box-shadow:0 3px 0 #7d2832}
+.coffee:hover,.coffee:focus-visible{background:#cc3442;text-decoration:none;outline:2px solid #ffcf9a}
+@media(prefers-reduced-motion:no-preference){.coffee{transition:transform .16s}.coffee:hover{transform:translateY(-2px)}}
+</style>
+<header>✦ GENESIS <span id=sync>Connecting…</span><div class=links><a href="/museum">Museum</a><a href="/achievements">Achievements</a><a href="/guide">Field guide</a><!--GALLERY--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis">GitHub ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases/latest">Latest firmware ↗</a></div></header>
 <section><canvas id=vista width=240 height=84 aria-hidden=true></canvas><h1>Observatory</h1><div id=counts>Listening for civilizations…</div></section>
 <div id=records></div>
 <nav><input type=search id=query placeholder="Find a civilization, keeper or ID" aria-label=Search><select id=filter aria-label=Status><option>All worlds</option><option>Online</option><option>Offline</option><option>Archived</option><option value=Extinct>Graveyard</option></select><select id=sort aria-label="Rank by"><option value=population>Population</option><option value=tick>Oldest</option><option value=awards>Achievements</option><option value=research>Discoveries</option><option value=peak>Peak population</option><option value=met>Encounters</option><option value=seen>Last seen</option></select></nav>
@@ -49,7 +56,8 @@ td a.founder{font-size:12px}#awards{display:block;margin:12px 0;font-size:14px}d
 <div id=contacts hidden></div><div id=history hidden>
 <strong>Population history</strong><canvas id=chart width=480 height=130></canvas><small id=range></small><p id=vitals></p><p id=skills></p></div><p><small id=seen></small></p></main></dialog>
 <aside><div><h2>Start a civilization</h2><p>Genesis supports 2.8″ ESP32-2432S028 boards with single Micro-USB or dual USB, 4 MiB flash and an ILI9341 or ST7789 display.</p>
-<div class=links><!--INSTALL--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis#readme">Setup guide ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases">All releases ↗</a><a style="color:#ffce88" target="_blank" rel="noopener noreferrer" href="https://ko-fi.com/ghosttowncowboy">♥ Support Genesis on Ko-fi ↗</a></div></div><!--CYD_OFFER--></aside>
+<div class=links><!--INSTALL--><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis#readme">Setup guide ↗</a><a target="_blank" rel="noopener" href="https://github.com/GhostTownCowboy/Genesis/releases">All releases ↗</a></div></div><div class="support"><!--CYD_OFFER--><div><a class="coffee" href="https://ko-fi.com/ghosttowncowboy" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true" width="26" height="22" viewBox="0 0 26 22"><path fill="white" fill-rule="evenodd" d="M1 3h19a6 6 0 0 1 0 12h-2q-1 5-6 5H7q-6 0-6-7ZM19 6v6h1a3 3 0 1 0 0-6Z"/><path fill="#c53847" d="M10 15 5 10a3 3 0 0 1 5-3 3 3 0 0 1 5 3Z"/></svg>Buy me a coffee</a><small>Support Genesis on Ko-fi. The villagers spent the budget on insurance.</small></div></div></aside>
+<div class="intro"><h2>A civilization on your desk</h2><p>Genesis is a free, open-source civilization simulator for the ESP32 Cheap Yellow Display (CYD). Twelve settlers build homes, raise families and explore the coast while you watch. The simulation runs offline, with an optional clock over the living map.</p><p>Bring two boards together over Bluetooth to exchange discoveries and stories. Connect over Wi-Fi to share your town here, compare achievements and visit the <a href="/museum">Artifact Museum</a>.</p><a href="/guide">Explore the field guide →</a></div>
 <footer>Device-reported totals · Online within 35 minutes · 360 days per year · Select a world to see its history. Display names are unverified.</footer>
 <script>
 const $=id=>document.getElementById(id),ctx=$('vista').getContext('2d');
@@ -77,7 +85,7 @@ function draw(){
  let tr=add($('rows'),'tr','');add(tr,'td',i+1);let who=add(tr,'td','');
  add(who,'button',w.name).onclick=()=>openWorld(w);
  if(w.id==='509EE113')add(who,'small','✦ Founding Civilization').className='founder';
- if(w.age)add(who,'small',personality(w.id).title+' · '+(w.progress?eras7[w.progress[0]]+' · ':'')+score(w)+' discoveries');
+ if(w.age)add(who,'small',personality(w.id).title+' · '+(w.progress?eras7[w.progress[0]]+' · ':'')+score(w)+(score(w)===1?' discovery':' discoveries'));
  add(who,'small',(w.keeper||'Anonymous')+' · '+w.id);
  if(earned[w.id]){const link=add(who,'a','✦ '+earned[w.id]+' earned');link.href='/achievements?world='+w.id;link.className='founder'}
  add(tr,'td',status).className=status;for(let v of [age(w.tick),w.population,w.peak,w.food,w.wood,w.met])add(tr,'td',v)
@@ -180,6 +188,8 @@ function showCulture(w){
  add(root,'strong',dna.title+(w.id==='509EE113'?' · ✦ Founding Civilization':''));
  const grid=add(root,'div','');grid.className='traits';
  dna.traits.forEach((v,i)=>add(add(grid,'span',axes[i]),'b',(v>0?'+':'')+v));
+ const display=add(root,'a',w.museum?'Artifact Museum · '+w.museum.length+' found · '+w.museum.filter(a=>a[3]).length+' solved →':'Artifact Museum →');
+ display.href='/museum?world='+w.id;display.className='founder';
  if(w.archived)add(root,'p','Archived · '+new Date(w.archived*1000).toLocaleDateString()).className='founder';
  if(w.beyond){
   const [aid,harm,last,e,visits,animals,land,recent,when]=w.beyond;

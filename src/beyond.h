@@ -2,21 +2,37 @@
 #include "world.h"
 namespace beyond {
 // A sealed extension keeps the entire GEN07 simulation ABI and checksum intact.
+struct Find {
+ // Stored dates are one-based so day zero is representable.
+ uint32_t found,finder,solved,solver;
+};
 struct Record {
  uint32_t seed,serial,assists,setbacks,lastDay,visits,animals;
  uint32_t days[6];
  uint8_t recent[6],lastEffect,terrain;
+ Find finds[6];
  uint32_t check;
- uint32_t digest()const{
+ uint32_t digest(unsigned size=offsetof(Record,check))const{
   uint32_t v=2166136261u;
   auto b=(const uint8_t*)this;
-  for(unsigned i=0;i<offsetof(Record,check);i++)v=(v^b[i])*16777619u;
+  for(unsigned i=0;i<size;i++)v=(v^b[i])*16777619u;
   return v;
+ }
+ bool import9(){
+  uint32_t saved;memcpy(&saved,&finds[0],4);
+  if(saved!=digest(60))return false;
+  finds[0]={};
+  for(int i=5;i>=0;i--)if(recent[i]==19){finds[0].found=days[i]+1;break;}
+  check=digest();return true;
  }
  void seal(const sim::Snapshot &s){seed=s.world.seed;serial=s.serial;check=digest();}
  bool validFor(const sim::Snapshot &s)const{
   if(seed!=s.world.seed||serial!=s.serial||check!=digest()||lastDay>s.world.day()||terrain>5||lastEffect>12||animals>visits)return false;
   for(int i=0;i<6;i++)if(recent[i]>20||days[i]>s.world.day())return false;
+  for(const auto &f:finds){
+   if(f.found>s.world.day()+1||f.solved>s.world.day()+1||f.finder>s.world.nextId||f.solver>s.world.nextId)return false;
+   if((!f.found&&(f.finder||f.solved))||bool(f.solved)!=bool(f.solver)||(f.solved&&f.solved<f.found+8640))return false;
+  }
   return true;
  }
  void remember(uint8_t kind,uint32_t day){
@@ -29,7 +45,7 @@ struct Record {
   return elapsed>=360?0:360-elapsed;
  }
 };
-static_assert(sizeof(Record)==64,"record ABI");
+static_assert(sizeof(Record)==160&&offsetof(Record,finds)==60,"record ABI");
 static const char* const stories[]={
  "The trail is quiet.",
  "A raven dropped a farming page.",
@@ -125,4 +141,41 @@ struct Signals{
   return (wifi?ap:ble)[key>>30];
  }
 };
+}
+
+namespace beyond {
+// Historical records are independent of the simulation's random stream.
+inline uint32_t witness(const sim::World& w,unsigned i,uint32_t after=0){
+ uint32_t pick=0,best=0;
+ for(const auto &p:w.people)if(p.health&&p.id>after){
+  uint32_t score=mix(w.seed^(i*733u)^p.id);
+  if(!pick||score>best){best=score;pick=p.id;}
+ }
+ return pick;
+}
+inline void discover(const sim::World& w,Record& r,unsigned i){
+ if(i>=6||r.finds[i].found)return;
+ uint32_t finder=witness(w,i);
+ if(finder)r.finds[i]={w.day()+1,finder,0,0};
+}
+inline void review(const sim::World& w,Record& r){
+ if(!w.count())return;
+ unsigned latest=0;
+ for(unsigned i=0;i<6;i++){
+  Find &f=r.finds[i];if(!f.found)continue;
+  if(f.found>latest)latest=f.found;
+  if(!f.solved&&w.day()+1-f.found>=(24+i*3)*360){
+   // Prefer a resident born after discovery. Never invent a family link.
+   unsigned youngest=0;
+   for(const auto &p:w.people)if(p.health&&p.ageDays>=16*360&&p.ageDays<w.day()+1-f.found&&p.id!=f.finder&&p.id>youngest)youngest=p.id;
+   if(youngest){f.solved=w.day()+1;f.solver=youngest;}
+  }
+ }
+ if(w.day()+1<latest+(latest?12*360:180))return;
+ unsigned start=mix(w.seed+w.day()/360)%6;
+ for(unsigned j=0;j<6;j++){
+  unsigned i=(start+j)%6;
+  if(!r.finds[i].found){discover(w,r,i);break;}
+ }
+}
 }

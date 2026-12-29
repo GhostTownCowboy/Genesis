@@ -12,6 +12,7 @@ services:
       OPEN_REGISTRATION: "${OPEN_REGISTRATION:-false}"
       WORLD_LIMIT: "${WORLD_LIMIT:-500}"
       GENESIS_REPO: "${GENESIS_REPO:-GhostTownCowboy/Genesis}"
+      GENESIS_PUBLIC_URL: "${GENESIS_PUBLIC_URL:-https://observatory.idchq.com}"
       GA4_MEASUREMENT_ID: "${GA4_MEASUREMENT_ID:-}"
       CYD_AMAZON_URL: "${CYD_AMAZON_URL:-}"
     volumes:
