@@ -39,7 +39,7 @@ void invalidate(int y){
 }
 bool dismiss(){
  if(!shown)return false;
- wake();peeking=true;peek=millis();shown=false;dirty=true;return true;
+ invalidate(top);wake();peeking=true;peek=millis();shown=false;dirty=true;return true;
 }
 void prepare(){
  uint32_t now=millis();
@@ -59,13 +59,27 @@ void prepare(){
  }
  const char *ampm=opt.hours||!synced?"":tm.tm_hour>=12?"PM":"AM";
  char key[48];snprintf(key,sizeof key,"%s%s%s",hm,date,ampm);
- if(shown&&!strcmp(key,previous)&&!dirty)return;
- if(shown)invalidate(top);
- strcpy(previous,key);shown=true;top=8+opt.pos*48;invalidate(top);
+ if(shown&&!strcmp(key,previous))return;
+ int newTop=8+opt.pos*48;
+ bool digitsOnly=shown&&top==newTop&&strlen(previous)==strlen(key)
+  &&!strcmp(previous+strlen(hm),key+strlen(hm));
+ if(!digitsOnly){
+  if(shown&&top!=newTop)invalidate(top);
+  invalidate(newTop);
+ }
+ shown=true;top=newTop;
  mask.fillScreen(0);mask.setTextWrap(false);mask.setTextColor(1);
  int scale=opt.seconds?3:5;
  int width=strlen(hm)*6*scale-scale+(ampm[0]?30:0);
  int x=(208-width)/2,y=(date[0]?44:64)/2-7*scale/2;
+ // Include the one-pixel outline on every edge of a changed character.
+ if(digitsOnly)for(int k=0;hm[k];k++)if(hm[k]!=previous[k]){
+  int left=x+k*6*scale;
+  for(int r=(y-1)/8;r<=(y+7*scale)/8;r++)
+   for(int c=(left-1)/8;c<=(left+5*scale)/8;c++)
+    cacheTile[(top/8+r)*40+7+c]=0;
+ }
+ strcpy(previous,key);
  mask.setCursor(x,y);mask.setTextSize(scale);mask.print(hm);
  if(ampm[0]){mask.setTextSize(2);mask.setCursor(x+width-23,y+7*scale-14);mask.print(ampm);}
  if(date[0]){mask.setTextSize(2);mask.setCursor((208-int(strlen(date))*12)/2,46);mask.print(date);}

@@ -14,7 +14,10 @@ constexpr int BL=21, LEDS[]={4,16,17}, CS=33, CLK=25, DIN=32, DOUT=39;
 constexpr uint16_t bg=0x08e4, mint=0x5718, white=0xffff, grey=0xad97, blue=0x19cb;
 bool mounted=false,newWorld=false;
 unsigned long last=0, downAt=0;
+#include "refresh.h"
 void label(int x,int y,String s,uint16_t c=white,int size=2){
+ if(refresh::text(x,y,s,c,size))return;
+ refresh::reset();
  lcd->setTextSize(size);lcd->setTextColor(c);lcd->setCursor(x,y);lcd->print(s);
 }
 int stage=0;
@@ -55,7 +58,7 @@ Point mapPoint(Point p){
  return {int(22+275.0f*((p.x-a.x)*(c.y-a.y)-(p.y-a.y)*(c.x-a.x))/d),
  int(51+131.0f*((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))/d)};
 }
-void target(){
+void target(){refresh::reset();
  lcd->fillRect(0,36,320,169,bg);
  int x=stage==1?297:22,y=stage==2?182:51;
  lcd->drawCircle(x,y,12,mint);lcd->fillCircle(x,y,3,white);
@@ -223,7 +226,7 @@ void loadWorld(){
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.10.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.10.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -312,9 +315,13 @@ void sampleTile(int id,bool night=false){
  paintTile(14,id<7?kinds[id]:id<12?Hut:id==29?Sea:Grass,0,night,id==1,id==29,id==23,
   id>=12&&id<=22?id-12:-1,id>=24&&id<29?phases[id-24]:-1,id==26,id>=7&&id<12?id-7:0);
 }
-void icon8(int id,int x,int y,int scale){
+void refresh::glyph(int id,int x,int y,int scale,int offset,Adafruit_GFX &target){
  sampleTile(id);
- for(int r=0;r<8;r++)for(int c=0;c<8;c++)lcd->fillRect(x+c*scale,y+r*scale,scale,scale,tile.getBuffer()[8*r+c]);
+ for(int r=0;r<8;r++)for(int c=0;c<8;c++)target.fillRect(x+c*scale,y+r*scale-offset,scale,scale,tile.getBuffer()[8*r+c]);
+}
+void icon8(int id,int x,int y,int scale){
+ if(refresh::room())refresh::buf->ops[refresh::count++]={int16_t(x),int16_t(y),int16_t(scale),int16_t(8*scale),uint16_t(id),0,255};
+ else refresh::glyph(id,x,y,scale,0,*lcd);
 }
 int tileInfo(int i){
  if(w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1)return 23;
@@ -341,7 +348,7 @@ void landscape(){
   bool grave=w.registry.total&&i>=home+6*W-1&&i<=home+6*W+1;
   int site=landmark(i);
   uint32_t code=1+kind+16*(k+1)+4096*night+8192*((k>=0||kind==Camp||(kind==Sea&&i%7==0))?frame:0)
-    +16384*phase+65536*grave+131072*(i==boat)+262144*(site+1)+4194304*w.tech.era;
+    +16384*phase+65536*grave+131072*(i==boat)+262144*(site+1)+4194304*w.tech.era+33554432u*(k>=0&&w.people[k].skill);
   if(cacheTile[i]==code)continue;
   cacheTile[i]=code;
   paintTile(i,kind,frame,night,i%W<39&&w.map[i+1]!=Sea,i==boat,grave,site,k>=0?phase:-1,k>=0&&w.people[k].skill,w.tech.era);
@@ -360,29 +367,30 @@ String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
 #include "keeper_ui.h"
 constexpr int diagnosticsPage=18;
 void render(){
- // Every menu already clears its content area. Avoid another full-screen SPI pass.
- if(dirty&&screen==0)memset(cacheTile,0,sizeof cacheTile);
+ if(screen==0&&!refresh::mapVisible)memset(cacheTile,0,sizeof cacheTile);
  int pop=w.count();
  digitalWrite(4,pop&&w.food>=pop);digitalWrite(16,!pop||w.food<pop);
  if(!pop)digitalWrite(4,HIGH);
- if(screen==0)landscape();else desk::shown=false;
+ if(screen==0){landscape();refresh::mapVisible=true;}else desk::shown=false;
  if(dirty||millis()-last>950){
   last=millis();
-  lcd->fillRect(0,0,320,24,bg);
+  bool skipBody=!dirty&&!refresh::invalid&&screen==2&&(bookPage==indexPage||bookPage==indexPage+1);
+  refresh::begin();
+  refresh::rect(0,0,320,24,bg);
   label(5,4,worldName,mint);
   label(134,8,"Y"+String(w.day()/360+1)+" D"+String(w.day()%360+1)+" "+seasons[(w.day()/90)%4],white,1);
   label(236,8,saveText(),saveOK?mint:0xfba6,1);
   if(screen==0){
    uint16_t wc=WiFi.status()==WL_CONNECTED?mint:cfg.ssid[0]&&!wifiOff?0xff92:blue;
-   for(int k=0;k<3;k++)lcd->fillRect(289+3*k,14-3*k,2,3+3*k,wc);
+   for(int k=0;k<3;k++)refresh::rect(289+3*k,14-3*k,2,3+3*k,wc);
    label(300,8,"B",advertising?mint:cfg.ble?0xff92:blue,1);
    if(offered)label(311,8,"!",0xff92,1);
   }
   if(screen==0){
-   lcd->fillRect(0,200,320,40,bg);
+   refresh::rect(0,200,320,40,bg);
    label(6,205,inspectMode?String("INSPECT  Tap a tile  /  Map cancels"):pop?String(eras7[w.tech.era])+" "+String(pop)+"/"+String(w.capacity())+"  Food "+String(w.food)+"  Wood "+String(w.wood)+"  H "+String(w.huts):String("Civilization extinct"),white,1);
-  }else if(dirty||screen!=2||(bookPage!=indexPage&&bookPage!=indexPage+1)){
-   lcd->fillRect(0,24,320,196,bg);
+  }else if(!skipBody){
+   refresh::rect(0,24,320,196,bg);
    if(screen==1){
     if(selected<0||!w.people[selected].health){
      selected=-1;for(int i=0;i<limit;i++)if(w.people[i].health){selected=i;break;}
@@ -398,8 +406,8 @@ void render(){
      label(10,56,job+"  /  "+traits[w.trait(p)]+"  /  "+(w.tech.craft[selected]?roles7[w.tech.craft[selected]-1]:"Apprentice"),grey,1);
      int values[]={p.health,p.energy,p.hunger};const char* keys[]={"Health","Energy","Hunger"};
      for(int i=0;i<3;i++){
-      int y=76+18*i;label(10,y,keys[i],white,1);lcd->fillRect(70,y,200,8,blue);
-      lcd->fillRect(70,y,values[i]*2,8,i==2?0xfba6:mint);label(280,y,String(values[i]),white,1);
+      int y=76+18*i;label(10,y,keys[i],white,1);refresh::rect(70,y,200,8,blue);
+      refresh::rect(70,y,values[i]*2,8,i==2?0xfba6:mint);label(280,y,String(values[i]),white,1);
      }
      const char* stages[]={"Child","Teen","Adult","Elder"};
      label(10,135,String(stages[w.stageOf(p)])+" #"+String(p.id)+"  Gen "+(w.lineage[selected].generation?String(w.lineage[selected].generation):String("?"))+"  Children "+String(w.children(p.id)),grey,1);
@@ -421,7 +429,8 @@ void render(){
     label(10,80,saveText(),saveOK?mint:0xfba6,1);
     label(115,80,WiFi.status()==WL_CONNECTED?"Wi-Fi online":wifiOff||!cfg.ssid[0]?"Wi-Fi off":"Wi-Fi joining",white,1);
     label(246,80,cfg.ble?"BLE on":"BLE off",white,1);
-    label(10,100,!registryOK?String("Family archive error"):archiveOK?"Upload  "+reportStatus:String("SD log error"),archiveOK&&registryOK?grey:0xfba6,1);
+    String upload=!registryOK?String("Family archive error"):archiveOK?"Upload  "+reportStatus:String("SD log error");
+    label(10,98,upload.substring(0,50),archiveOK&&registryOK?grey:0xfba6,1);
     panel::tileButton(5,113,151,32,"Network");panel::tileButton(163,113,151,32,offered?"Update!":"Updates");
     panel::tileButton(5,147,151,32,"Trends");panel::tileButton(163,147,151,32,"Diagnostics");
     panel::tileButton(5,181,151,33,"Keeper",true);panel::tileButton(163,181,151,33,"Clock");
@@ -438,6 +447,7 @@ void render(){
     label(10,145,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
     menuButton(6,177,151,"Back");menuButton(163,177,151,"Display");
     label(10,160,displayNames[displayMode],mint,1);
+    label(182,160,refresh::buf?"UI buffered":"UI direct",grey,1);
    }
   }
   if(care::activePage())care::draw();
@@ -457,10 +467,10 @@ void render(){
      vals[i]=i==n?values[k]:k==0?v.pop:k==1?v.food:v.wood;
      if(vals[i]>high)high=vals[i];
     }
-    lcd->drawFastHLine(87,y+26,222,blue);
+    refresh::rect(87,y+26,222,1,blue);
     for(int i=0;i<=n;i++){
      int height=(vals[i]*25+high-1)/high;
-     if(height)lcd->fillRect(302-(n-i)*9,y+26-height,6,height,colors[k]);
+     if(height)refresh::rect(302-(n-i)*9,y+26-height,6,height,colors[k]);
     }
    }
    label(10,191,n?"30-day history + now | Each row scaled":"First sample after 30 days",grey,1);
@@ -468,13 +478,15 @@ void render(){
   if(screen==8)updatePanel();
   if(screen==5)networkPanel();
   if(screen==6||screen==7)confirmPanel();
+  const int tab=screen==19?1:screen>3?3:screen;
   const char* tabs[]={"Map","People","Log","System"};
   for(int i=0;i<5;i++){
-   lcd->fillRect(i*64,220,63,20,i==screen?mint:blue);
-   lcd->fillRect(i*64+63,220,1,20,bg);
+   refresh::rect(i*64,220,63,20,i==tab?mint:blue);
+   refresh::rect(i*64+63,220,1,20,bg);
    String t=i==4?(rate?String(rate)+"x":String("Pause")):String(i==3&&offered?"Update":tabs[i]);
-   label(i*64+32-3*t.length(),226,t,i==screen?bg:white,1);
+   label(i*64+32-3*t.length(),226,t,i==tab?bg:white,1);
   }
+  refresh::finish(screen==0,skipBody);
   dirty=false;
  }
 }
@@ -482,8 +494,8 @@ void nextPerson(int direction=1){
  for(int i=0;i<limit;i++){selected=(selected+limit+direction)%limit;if(w.people[selected].health)return;}
 }
 void tap(Point q){
- if(q.x<0||q.y<0||q.x>=320||q.y>=240)return;
- if(q.y>=215){
+ if(q.x<0||q.y<0||q.x>=320||q.y>=240||(q.y>=215&&q.y<220))return;
+ if(q.y>=220){
   inspectMode=false;
   if(q.x>=256){rate=rate==1?6:rate==6?24:rate==24?0:1;lastTick=millis();}
   else{screen=q.x/64;if(screen==2){bookPage=indexPage;storyChoice=-1;}}
@@ -601,7 +613,7 @@ void loop(){
   if(dirty)render();
   if(!digitalRead(0)){
    if(ready&&!pressed)pressed=millis();
-   if(pressed)lcd->fillRect(10,146,int(300u*(millis()-pressed>3000?3000:millis()-pressed)/3000),5,mint);
+   if(pressed)refresh::rect(10,146,int(300u*(millis()-pressed>3000?3000:millis()-pressed)/3000),5,mint);
   }else if(pressed){
    uint32_t elapsed=millis()-pressed;pressed=opened=0;ready=false;heldSince=0;
    if(elapsed>=3000&&elapsed<7000)renewal::execute(screen==care::Factory);
@@ -626,7 +638,7 @@ void loop(){
    locked=true;released=0;pressedBoot=false;return;
   }
   panel::pollJoin();
-  if(dirty)panel::draw();
+  if(dirty){refresh::reset();panel::draw();}
   Point raw;
   if(!digitalRead(0))pressedBoot=true;
   else if(pressedBoot){pressedBoot=false;panel::back();locked=true;released=0;}
@@ -649,7 +661,7 @@ void loop(){
   uint32_t duration=now-downAt;downAt=0;
   if(duration>=35){
    desk::wake();
-   if(!calibrated&&!skip){skip=true;screen=0;}
+   if(!calibrated&&!skip){refresh::reset();skip=true;screen=0;}
    else if(duration>=4000){calibrated=false;skip=false;stage=0;lcd->fillScreen(bg);target();return;}
    else if(duration>=1300){rate=0;checkpoint();screen=3;}
    else {inspectMode=false;screen=(screen+1)%4;}
@@ -658,7 +670,7 @@ void loop(){
  }
  Point raw;
  if(touch(raw)){
-  bool fresh=!touchHeld&&(!touched||now-touched>(calibrated?85u:220u));
+  bool fresh=!touchHeld&&(!touched||now-touched>(calibrated?60u:220u));
   touchHeld=true;touched=now;
   if(fresh&&!skip){
    if(!calibrated){
@@ -672,7 +684,7 @@ void loop(){
     if(!calibrated)target();
    }else {
     desk::wake();Point hit=mapPoint(raw);
-    if(screen!=0||hit.y>=215||!desk::dismiss())tap(hit);
+    if(screen!=0||hit.y>=220||!desk::dismiss())tap(hit);
    }
   }
  }else if(now-touched>=45)touchHeld=false;

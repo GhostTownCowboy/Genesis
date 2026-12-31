@@ -16,6 +16,7 @@ String personById(uint32_t id){
 #include "../src/legend.h"
 void icon8(int id,int x,int y,int scale){assert(id>=0&&id<30&&x+8*scale<=320&&y+8*scale<=175);}
 String radioSummary(){return "TX FAIL  Scans 10000  RX 100000";}
+namespace refresh {void rect(int x,int y,int w,int h,int c){lcd->fillRect(x,y,w,h,c);}}
 #include "../src/chronicle.h"
 int main(){
  w.start(0x509ee113);w.add(0,1);treeFocus=13;drawTree();assert(recordedParent(13)==1&&firstChild(1)==13);w.age.discoveries=8191;w.age.hero=12;w.age.heroWins=3;

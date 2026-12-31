@@ -1,4 +1,4 @@
-Genesis v0.10.0 acceptance checks
+Genesis v0.10.1 acceptance checks
 
 Automated
 - python -m unittest
@@ -18,25 +18,33 @@ Hardware and deployment
 5. Open Log → Society after a monthly review. Cross-check the next report. Browse all legend pages. Inspect the camp and shore, then verify Map cancels and ordinary taps work.
 6. Check free heap, lowest free heap and largest free block during a real OTA check with both radios enabled.
 
-v0.10.0 display checks
+v0.10.1 display checks
 - Run checks/display.cpp with C++11. On the Observatory try both board choices and verify switching clears consent. Check that an older release blocks the Micro-USB option.
 - With a spare FAT32 card and an unconfigured Micro-USB CYD verify each mode using BOOT. Confirm the full screen, bar order, text and touch corners. Check after power cycling. Record which panel and polarity worked.
 - Repeat on the dual-USB board or check that OTA retains ST7789 normal, the existing world and touch calibration. Reopen Display, preview a different mode and wait 60 seconds to check restoration.
 - Test eight-second recovery from calibration and the map. Confirm two-second checkpoint and four-second recalibration on the map still work. Test OTA again with a saved inverted profile when a newer signed version exists.
 
-v0.10.0 radio and menu checks
+v0.10.1 radio and menu checks
 - python -m unittest test_radio exercises production transmit and receive paths with simulated GAP modes and failure recovery. Verify both physical boards separately.
 - Save and back up each world. Install via signed OTA on both. Confirm identity, display profile, BLE enabled and Wi-Fi. In Visitors check TX on and increasing Scans. Confirm RX and the opposite world ID on each side. Watch for a tale over several beacon cycles. Confirm Met stays at 1 for repeated frames and after a checkpoint and reboot. Allow a full successful report interval for Observatory updates.
 - Verify BLE off on a spare board, then restore it. Confirm the indicator and Visitors agree. Check repeated distinct taps, a held touch, both journal index pages, map transitions and calibration. Test with both display drivers.
 
-Keeper checks for v0.10.0
+Keeper checks for v0.10.1
 - Confirm existing towns show Original coast. Check that Assist or Adversity saves immediately, that cancel costs nothing, and that reboot retains the remaining wait. Check the six-entry journal.
 - Test independent BLE and Wi-Fi settings, new nearby signals, Wi-Fi recovery and heap with both enabled. Confirm the old towns can still meet. No sightings are guaranteed in a static environment.
 - Confirm 250 total achievements, new profile counters and an archived filter. Older firmware must still report.
 - Use only a spare board with disposable data for reset tests. Never use a clone of a live town online. Confirm cancellation, timeout and a short BOOT press do nothing. Verify a three-second hold followed by release starts a different world, then verify both save slots after reboot. Check settings preservation for New civilization, display setup for Full reset and public archival when online. Verify unrelated files remain.
 
-v0.10.0
+v0.10.1
 - checks/time10.cpp verifies automatic display, clock peek, Eastern spring transition, night PWM and six complete story chains with simulated residents.
 - checks/storage9.cpp includes v0.9 SD and flash records. Check both boards using backed-up saves. Test migration after two alternating writes, an interrupted checkpoint, BLE reception and OTA while clock settings are stored.
 - Test a cold boot without Wi-Fi, reconnect, verify clock and local date, compare 1x, 24x and paused. Test tap, all locations, both LCD drivers and overnight dimming. Check heap during TLS and BLE.
 - Follow UPGRADE-0.10.md for live checks. Verify a mixed group of old and new devices and two same-name towns. Check the social image and URL Inspection externally.
+
+v0.10.1 hardware acceptance on both display variants
+- Record world ID, day, heap and settings. Confirm SD OK and back up before OTA.
+- Look for UI buffered under System → Diagnostics. Check heap minimum and largest block again after a report with BLE and Wi-Fi on.
+- Pause, enable clock seconds, watch the rollover, tap to dismiss, and confirm the overlay returns without ghost digits. Test date, shade, position and 12/24-hour settings.
+- Check rate changes, checkpoint, moving visitors, display setup return, tab highlights, legend, speed and touch. Check for stale letters when numbers shrink.
+- Verify Network → Upload OK and the firmware in the Observatory profile. Older reports show Firmware unreported.
+- After two SD checkpoints, restart and verify the town and clock settings persisted.

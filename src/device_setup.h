@@ -13,7 +13,7 @@ uint32_t started=0;
 bool active(){return screen>=Welcome&&screen<=Power;}
 void go(View v,String info=""){screen=v;message=info;dirty=true;}
 void tileButton(int x,int y,int width,int height,String title,bool highlight=false,int size=2){
- lcd->fillRoundRect(x+1,y+1,width-3,height-3,5,highlight?mint:blue);
+ refresh::box(x+1,y+1,width-3,height-3,5,highlight?mint:blue);
  label(x+(width-6*size*int(title.length()))/2,y+(height-8*size)/2,title,highlight?bg:white,size);
 }
 void title(String name){

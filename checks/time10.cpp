@@ -31,6 +31,11 @@ int main(){
  fakeMs++;prepare();assert(shown&&strstr(previous,"Waiting"));
  opt.zone=2;zone();utc=1798549500;prepare();assert(strstr(previous,"7:05")&&strstr(previous,"AM"));
  opt.hours=1;opt.seconds=1;opt.dim=3;utc-=3600;prepare();assert(strstr(previous,"06:05:00")&&output==26);
+ for(auto &v:cacheTile)v=1;
+ utc++;prepare();int changed=0;for(auto v:cacheTile)changed+=!v;
+ assert(changed>0&&changed<25);
+ for(auto &v:cacheTile)v=1;
+ dirty=true;prepare();for(auto v:cacheTile)assert(v==1);
  assert(dismiss()&&output==255);prepare();assert(!shown);
  fakeMs+=30000;prepare();assert(shown);inspectMode=true;prepare();assert(!shown);
  inspectMode=false;fakeMs+=30000;

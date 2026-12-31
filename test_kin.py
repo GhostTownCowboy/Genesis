@@ -9,6 +9,7 @@ class Kin(unittest.TestCase):
         importlib.reload(srv)
         source=Path('src/network.h').read_text()
         block=source[source.index(' char payload['):source.index(' WiFiClientSecure tls;',source.index(' char payload['))]
+        from release import VERSION
         runner='''#include "checks/mock_string.h"
 #include "src/beyond.h"
 beyond::Record journey={};
@@ -24,11 +25,15 @@ int main(){
  '''+block+'''
  puts(report.c_str());
 }'''
+        runner='#define GEN_VERSION "'+VERSION+'"\n'+runner
         exe=tmp+'/report'
         subprocess.run(['g++','-std=c++11','-x','c++','-','-o',exe],input=runner.encode(),check=True)
         wire=subprocess.check_output([exe]).strip()
         self.assertLessEqual(len(wire),1536)
         doc=json.loads(wire)
+        self.assertEqual(doc['firmware'],VERSION)
+        for bad in (None,42,'1.2','1.2.3<script>'):
+            self.assertEqual(srv.store('a'*64,dict(doc,firmware=bad)),400)
         self.assertEqual(len(doc['museum']),6)
         self.assertEqual(doc['kin'][10],1)
         self.assertEqual(srv.store('a'*64,doc),200)

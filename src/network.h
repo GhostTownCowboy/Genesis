@@ -94,8 +94,9 @@ void startNetwork(){
 }
 #include "fields.h"
 void menuButton(int x,int y,int width,String title){
- lcd->fillRoundRect(x,y,width,36,6,blue);
- label(x+(width-int(title.length())*12)/2,y+10,title,mint);
+ refresh::box(x,y,width,36,6,blue);
+ int size=int(title.length())*12<=width-8?2:1;
+ label(x+(width-int(title.length())*6*size)/2,y+(36-8*size)/2,title,mint,size);
 }
 #include "portal.h"
 #include "ota.h"
@@ -221,6 +222,7 @@ void serviceNetwork(){
  char payload[224];
  snprintf(payload,sizeof payload,"{\"id\":\"%08X\",\"tick\":%u,\"population\":%d,\"food\":%u,\"wood\":%u,\"huts\":%u,\"births\":%u,\"met\":%u,\"peak\":%u,\"ideas\":%u}",w.seed,w.tick,w.count(),w.food,w.wood,w.huts,w.births(),w.met,w.peak,w.ideas);
  String report(payload);report.remove(report.length()-1);
+ report+=",\"firmware\":\"" GEN_VERSION "\"";
  report+=",\"keeper\":\""+keeper+"\",\"peers\":[";
  for(int i=0;i<w.met;i++){
   char id[12];snprintf(id,sizeof id,"\"%08X\"",w.peers[i]);

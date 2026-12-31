@@ -70,6 +70,7 @@ struct HTTPClient{
  int readBytes(char*p,int n){memcpy(p,"{\"worlds\":",n);return n;}
  void end(){}
 };
+namespace refresh {void box(int x,int y,int w,int h,int r,int c){lcd->fillRoundRect(x,y,w,h,r,c);}}
 #include "../src/device_setup.h"
 static void verifyEditor(panel::Field f, const char *prompt){
  using namespace panel;

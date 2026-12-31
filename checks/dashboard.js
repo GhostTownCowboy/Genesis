@@ -14,6 +14,10 @@ setImmediate(async()=>{
  ids.query.value='ghost';ids.query.oninput();assert.equal(ids.rows.children.length,1)
  await ids.rows.children[0].children[1].children[0].onclick()
  assert.equal(ids.name.textContent,'Oakhollow')
+ assert(ids.by.textContent.includes('Firmware unreported'))
+ w.firmware='0.10.1'
+ await ids.rows.children[0].children[1].children[0].onclick()
+ assert(ids.by.textContent.includes('Firmware v0.10.1'))
  assert(ids.culture.children[0].textContent.includes('The Industrious'))
  assert(ids.culture.children[0].textContent.includes('Founding Civilization'))
  assert(ids.culture.children.at(-1).textContent.includes('legends'))

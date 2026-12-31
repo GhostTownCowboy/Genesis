@@ -250,7 +250,7 @@ async function openWorld(w,live=false){
  if(live)$('culture').querySelectorAll('details').forEach((e,i)=>e.open=!!expanded[i]);
  $('awards').href='/achievements?world='+w.id;
  $('awards').textContent='✦ '+(earned[w.id]??0)+' achievements earned · View all →';
- selected=w.id;$('name').textContent=w.name;$('by').textContent=(w.keeper||'Anonymous')+' · '+w.id+' · '+age(w.tick);
+ selected=w.id;$('name').textContent=w.name;$('by').textContent=(w.keeper||'Anonymous')+' · '+w.id+' · '+age(w.tick)+(w.firmware?' · Firmware v'+w.firmware:' · Firmware unreported');
  $('stats').replaceChildren();for(let [k,v] of Object.entries({People:w.population,Births:w.births,Deaths:12+w.births-w.population,Huts:w.huts,Food:w.food,Wood:w.wood}))add(add($('stats'),'div',k),'b',v)
  $('skills').textContent='Techniques · '+([w.ideas&1?'Harvest':'',w.ideas&2?'Timber':''].filter(Boolean).join(', ')||'None yet');
  const box=$('contacts');box.replaceChildren();

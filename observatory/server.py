@@ -39,6 +39,9 @@ def archive(key,data):
 
 def store(key,data):
     if not isinstance(data,dict):return 400
+    if "firmware" in data and (not isinstance(data["firmware"],str) or
+            not re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,3}){2}",data["firmware"])):return 400
+    firmware=data.pop("firmware",None)
     museum=data.pop("museum",None)
     beyond=data.pop("beyond",None)
     society=data.pop("society",None)
@@ -71,6 +74,7 @@ def store(key,data):
         if type(data[k])!=int or not 0<=data[k]<=m:return 400
     if data['population']>min(data['peak'],12+data['births']):return 400
     public=dict(data,name=names[int(uid,16)%8],seen=int(time.time()))
+    if firmware:public["firmware"]=firmware
     if age is not None:
         if day>data['tick']//10 or hero>12+data['births']:return 400
         public['age']=age
