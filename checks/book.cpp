@@ -40,6 +40,13 @@ int main(){
  for(int i=0;i<30;i++){
   legendPage=i/6;bookPage=19;chronicle();turnBook({40+160*(i%2),60+40*((i%6)/2)});assert(bookPage==20&&inspected==i);chronicle();
  }
+ bookPage=16;turnBook({100,142});assert(bookPage==worksPage);
+ for(unsigned n=0;n<8;n++){
+  turnBook({20+38*int(n),155});assert(workSlot==n);chronicle();
+  turnBook({270,190});assert(workSlot==(n+1)%8);
+  turnBook({15,190});assert(workSlot==n);
+ }
+ turnBook({145,190});assert(bookPage==16);
  bookPage=0;
  w.registry.customs=63;w.people[0].health=0;w.remember(w.people[0],1);
  for(int i=0;i<12;i++){

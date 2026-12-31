@@ -1,6 +1,25 @@
 """Report-based achievements. Keys are durable, never derived from display text."""
 import json
 
+WORKS=[('Hanging Orchards', 0, 6, 'Fruit Has Its Ups and Downs'), ('House of Healing', 1, 5, 'A Quiet Night on Call'), ('Lantern Strait', 3, 6, 'Leave a Light On'), ('Star Tower', 5, 6, 'Time Is Looking Back'), ('Grand Exchange', 6, 5, 'Root Stock'), ('Hall of Echoes', 7, 6, 'An Encore for the Ancestors'), ("People's Archive", 8, 5, 'For the Record'), ('Warranty Office', 9, 5, 'Terms and Conditions Apply')]
+GATES=[(5, 62), (15, 64), (30, 66), (50, 68), (75, 71), (110, 74), (150, 77), (200, 80)]
+
+def great_works(w):
+    p=w.get('progress')
+    if not p or p[0]!=4:return []
+    seed=int(w['id'],16)
+    start=(seed^(seed>>8)^(seed>>16))&7
+    years=(w['tick']//10-p[9])//360
+    mask=w['age'][0]|(p[3]<<13)|(p[4]<<45)|(p[5]<<77)
+    ideas=bin(mask).count('1')
+    result=[]
+    for slot,(minimum,needed) in enumerate(GATES):
+        i=(start+slot)%8
+        _,field,level,_=WORKS[i]
+        depth=sum((mask>>k)&1 for k in ORDER[field*10:field*10+10])
+        if years>=minimum and ideas>=needed and depth>=level:result.append(i)
+    return result
+
 def evaluate(w):
     rows=[]
     def grant(key,title,description,value=0,target=1):
@@ -141,6 +160,12 @@ def evaluate(w):
     ladder('animals','Observe wildlife {n} times.',animals,[1,25,100],'A Wild Visitor|Field Naturalist|The Wildlife Society')
     grant('balance','Mixed Signals','Report equal, nonzero assistance and adversity totals.',aid>0 and aid==harm)
     grant('snack','The Emergency Turnip','Report the giant turnip as the most recent intervention.',e==6)
+    group='Great Works'
+    built=great_works(w)
+    for i,(name,_,_,title) in enumerate(WORKS):
+        grant('work'+str(i),title,'Complete the '+name+'.',i in built)
+    grant('works4','Half the Skyline','Complete four Great Works.',len(built),4)
+    grant('works8','Built to Last','Complete all eight Great Works.',len(built),8)
     return rows
 
 ORDER=[0, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 1, 32, 33, 34, 35, 36, 37, 38, 39, 40, 12, 41, 42, 43, 44, 45, 46, 47, 48, 49, 7, 50, 51, 52, 53, 54, 55, 56, 57, 58, 3, 59, 60, 61, 62, 63, 64, 65, 66, 67, 2, 68, 69, 70, 71, 72, 73, 74, 75, 76, 4, 6, 77, 78, 79, 80, 81, 82, 83, 84, 5, 85, 86, 87, 88, 89, 90, 91, 92, 93, 8, 9, 10, 11, 94, 95, 96, 97, 98, 99]

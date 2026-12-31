@@ -49,7 +49,35 @@ String eventLine(const Note &e){
 }
 constexpr int indexPage=14;
 constexpr int topics[]={0,10,11,12,4,13,1,2,3,7,8,9};
+#include "works.h"
+constexpr int worksPage=21;
+unsigned workSlot=0;
+void drawWorks(){
+ works::Plan plan(w);
+ unsigned id=plan.id(workSlot);
+ const auto &item=works::catalog[id];
+ const auto &gate=works::gates[workSlot];
+ bool done=plan.done(workSlot);
+ label(10,31,"Great Works",mint);
+ label(188,36,String(plan.total())+"/8 built   "+String(workSlot+1)+" of 8",grey,1);
+ refresh::rect(9,57,60,60,blue);
+ for(int i=0;i<64;i++)if(item.art[i]!='0')
+  refresh::rect(15+i%8*6,63+i/8*6,6,6,done?(item.art[i]=='2'?0xff92:mint):(item.art[i]=='2'?grey:0x5330));
+ label(80,58,item.name,done?0xff92:white);
+ const char *mark="  OK";
+ label(80,82,plan.kingdom?"Kingdom years  "+String(plan.years>gate.years?gate.years:plan.years)+"/"+String(gate.years)+(plan.years>=gate.years?mark:""):String("Reach Kingdom first"),plan.years>=gate.years?mint:grey,1);
+ label(80,96,"Discoveries    "+String(plan.ideas>gate.ideas?gate.ideas:plan.ideas)+"/"+String(gate.ideas)+(plan.ideas>=gate.ideas?mark:""),plan.ideas>=gate.ideas?mint:grey,1);
+ label(80,110,String(fields7[item.field])+"  "+String(plan.levels[id]>item.level?item.level:plan.levels[id])+"/"+String(item.level)+(plan.levels[id]>=item.level?mark:""),plan.levels[id]>=item.level?mint:grey,1);
+ label(10,132,done?item.tale:"Opens automatically when all three goals are met.",done?0xff92:grey,1);
+ for(int i=0;i<8;i++){
+  int x=10+i*38;
+  refresh::rect(x,153,33,7,plan.done(i)?mint:blue);
+  if(unsigned(i)==workSlot)refresh::rect(x,164,33,2,0xff92);
+ }
+ menuButton(6,177,94,"Prev");menuButton(107,177,106,"Town");menuButton(220,177,94,"Next");
+}
 void drawBook(){
+ if(bookPage==worksPage){drawWorks();return;}
  if(bookPage==18){
   auto &c=w.civic;
   label(9,31,governments[c.regime],mint);label(167,35,policies[c.policy],0xff92,1);
@@ -85,8 +113,10 @@ void drawBook(){
   if(bookPage==16){
    label(10,57,"Buildings  /  "+String(w.huts)+" homes",white,1);
    for(int i=0;i<11;i++)label(10+i%3*102,76+16*(i/3),sites7[i],w.built(i)?mint:grey,1);
-   label(10,146,"Learned "+String(w.inventions())+"/100    Research "+String(w.tech.points*100/w.cost())+"%",0xff92,1);
-   refresh::rect(10,161,298,5,blue);refresh::rect(10,161,298*w.tech.points/w.cost(),5,mint);
+   refresh::rect(10,133,298,19,blue);
+   label(18,139,"Great Works   "+String(works::Plan(w).total())+"/8 built                    >",mint,1);
+   label(10,158,"Learned "+String(w.inventions())+"/100    Research "+String(w.tech.points*100/w.cost())+"%",0xff92,1);
+   refresh::rect(10,169,298,5,blue);refresh::rect(10,169,298*w.tech.points/w.cost(),5,mint);
   }else{
    int roles[14]={};for(int i=0;i<limit;i++)if(w.people[i].health)roles[w.tech.craft[i]]++;
    for(int i=0;i<14;i++){
@@ -191,6 +221,16 @@ void chronicle(){
  }
 }
 void turnBook(Point p){
+ if(bookPage==worksPage){
+  if(p.y>=175){
+   if(p.x>=104&&p.x<216)bookPage=16;
+   else workSlot=(workSlot+(p.x<104?7:1))%8;
+  }else if(p.y>=145&&p.x>=10&&p.x<314)workSlot=(p.x-10)/38;
+  return;
+ }
+ if(bookPage==16&&p.y>=130&&p.y<156){
+  workSlot=works::Plan(w).next();bookPage=worksPage;return;
+ }
  if(bookPage==18){if(p.y>=175)bookPage=p.x<104?indexPage:p.x<216?16:19;return;}
  if(bookPage==19||bookPage==20){
   if(p.y>=175){

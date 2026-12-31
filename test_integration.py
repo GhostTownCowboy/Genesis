@@ -27,7 +27,7 @@ class EndToEnd(unittest.TestCase):
             self.assertIn(b'Keeper',call('/achievements?world=00000003')[1])
             self.assertEqual(call('/api/achievements/FFFFFFFF')[0],404)
             page=json.loads(call('/api/achievements/00000003')[1])
-            self.assertEqual(len(page['items']),250)
+            self.assertEqual(len(page['items']),260)
             self.assertNotIn('owner',page)
             data=call('/stats.json')[1]
             self.assertNotIn(b'a'*64,data)

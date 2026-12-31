@@ -1,22 +1,21 @@
 GitHub Desktop summary
-Genesis v0.10.1 - Reduce display flicker and report firmware versions
+Genesis v0.11.0 - Add Great Works and ten Observatory achievements
 
 Tag
-v0.10.1
+v0.11.0
 
 Title
-Genesis v0.10.1 — Steady Hands
+Genesis v0.11.0 — Great Works
 
 Description
-The clouds still tick. The rest of the sky can take a break.
+Your kingdom has 200 people, a university, and an alarming number of insurance policies. What will it leave behind?
 
-• Status bars and menus now redraw changed areas in small strips to reduce flashing.
-• The desk clock refreshes individual digits when possible. Routine saves and speed changes preserve the map cache.
-• Faster repeat taps, clearer button spacing and highlighted parent tabs make menus easier to navigate.
-• System → Diagnostics shows whether buffered drawing is active.
-• World profiles now show the firmware version from the latest optional Observatory report. Older reports remain supported.
+• Open Log → Town → Great Works to explore eight illustrated landmarks. Tap a segment or use Prev and Next to browse them.
+• Kingdom age and discoveries unlock each story. The first time goal is five years after becoming a kingdom and the last is 200 years. Each world’s seed sets the order.
+• See your progress in the Observatory world profile and earn ten new achievements, bringing the total to 260.
+• Existing kingdoms get credit immediately for the milestones they already meet. No reset, new save format, extra SD writes or new reporting fields.
 
-No gameplay, population limit, save format or settings changes from v0.10.0.
+The Warranty Office is open. Roofs are excluded.
 
 Upgrade
-Self-hosters should update the Observatory first. Back up your SD card, then use System → Updates → Check → Install. Leave power connected during OTA. Keep the factory image for new boards.
+Back up the SD card and use System → Updates → Check → Install on existing signed installations. Keep power connected. Self-hosters should rebuild the Observatory to see the new profiles and awards.
