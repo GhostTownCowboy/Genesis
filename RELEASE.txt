@@ -1,19 +1,19 @@
 GitHub Desktop summary
-Genesis v0.11.1 - Reduce RAM use and refresh the Observatory gallery
+Genesis v0.11.2 - Improve flash saves and move existing towns to SD
 
 Tag
-v0.11.1
+v0.11.2
 
 Title
-Genesis v0.11.1 — Room to Breathe
+Genesis v0.11.2 — Room to Grow
 
 Description
-A little more room for Oakhollow and a new look at life on a 2.8-inch screen.
+Start on internal flash and bring your town along when you add a microSD card.
 
-• Pathfinding, map drawing, menu rendering and OTA downloads reuse one temporary buffer. The change removes 6,368 bytes of separate buffer storage.
-• The Observatory gallery adds 23 simulated device screenshots, including all eight Great Works and the desk clock.
-• Choose Slides for eight new portrait posts. Artifact endings have their own spoiler section.
-• Existing worlds, saves, clock preferences, reporting and SD write intervals stay the same.
+• Flash-only play supports 50 residents and optional Observatory reporting. Settings changes can reuse an unchanged verified save. Failed flash writes can retry after checking both copies and reclaiming an older checkpoint.
+• On v0.11.2, save first, power off, insert a blank FAT32 card and restart. Genesis checks the SD copy before switching over. Existing SD worlds take priority.
+• Keep the same world ID, residents, discoveries, artifacts and family totals. Normal era limits resume, up to 200 residents at Kingdom.
+• Clearer storage errors and a flash-only welcome message.
 
-Upgrade
-Back up your SD card. On a signed installation, use System → Updates → Check → Install and keep power connected. Self-hosters can rebuild the Observatory independently. No database or configuration changes are needed.
+Important
+Use signed OTA for existing SD worlds. If your town is on flash under v0.11.1, read FLASH-TO-SD.md first. Factory installation can erase your town. Only verified saves can transfer. Keep the card installed after the move.

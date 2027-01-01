@@ -11,14 +11,14 @@ select{font:inherit;width:100%;padding:12px;border:1px solid #518083;border-radi
 </style>
 <a href="/">← Genesis Observatory</a>
 <h1>Start a civilization</h1>
-<p>For the <b>ESP32-2432S028</b> with 4 MiB flash, 2.8″ resistive touch and a 320 × 240 ILI9341 or ST7789 display. Already running Genesis? Use Updates on the device to keep your settings.</p>
+<p>For the <b>ESP32-2432S028</b> with 4 MiB flash, 2.8″ resistive touch and a 320 × 240 ILI9341 or ST7789 display. Existing SD town? Use on-device Updates. Flash-only town? <a href="https://github.com/GhostTownCowboy/Genesis/blob/main/FLASH-TO-SD.md">Read the upgrade guide first</a>. This installer can erase your town.</p>
 <section>
 <label for="board">Which USB ports are on your board?</label>
 <select id="board"><option value="">Choose your board…</option><option value="micro">Micro-USB only</option><option value="dual">Dual USB</option></select>
 <p id="tips" aria-live="polite">Both variants share one firmware image. Select the display on the device after installation.</p>
 <div id="preview" hidden><div id="bars" aria-label="Color test reference"><span style="--swatch:#f00">RED</span><span style="--swatch:#0f0">GREEN</span><span style="--swatch:#00f">BLUE</span><span style="--swatch:white">WHITE</span><span style="--swatch:black">BLACK</span></div>
 <small>After flashing, look for a dark background and these colors. Tap BOOT even if the screen is blank. Wait a second between taps. Hold BOOT for 2 seconds and release to save. <a href="/guide#display">Display help</a></small></div>
-<ol><li>Back up your saves. With the board powered off, insert a FAT32 microSD card.</li>
+<ol><li>Back up your saves. For a new town, insert a blank FAT32 microSD card with power off or start on flash with a 50-resident limit.</li>
 <li>Connect the board to your computer with a USB data cable. Close any serial monitor.</li>
 <li>Choose the board’s serial port and select Install Genesis. Leave it plugged in until complete.</li></ol>
 <p id="status" role="status">Checking the latest release…</p><small id="hash"></small>

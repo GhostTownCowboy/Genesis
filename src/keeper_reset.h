@@ -6,7 +6,7 @@ struct Ticket {uint32_t oldId,newId;uint8_t sd,full,offline,spare;};
 bool eraseKey(const char *key){return !prefs.isKey(key)||prefs.remove(key);}
 bool rotate(const Ticket& t){
  if(t.full){
-  for(auto k:{"clock10","net","wifiOff","keeper","lastHost","touch","lcdMode","scenery","roam","oldSlot","tries","trialSeed"})
+  for(auto k:{"sdHome","clock10","net","wifiOff","keeper","lastHost","touch","lcdMode","scenery","roam","oldSlot","tries","trialSeed"})
    if(!eraseKey(k))return false;
   return prefs.putUInt("fresh9",t.newId)==4;
  }

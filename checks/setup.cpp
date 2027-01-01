@@ -9,7 +9,7 @@
 #include <map>
 #include <vector>
 #include "mock_string.h"
-int screen=0;
+int screen=0;bool mounted=false;const char *saveError="";
 bool wifiOff=false,dirty=false,canWrite=true,saveOK=true,havePrefs=true;
 uint32_t now=1;
 uint32_t millis(){return now;}

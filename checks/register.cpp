@@ -32,5 +32,12 @@ int main(){
   auto copy=file.bytes;assert(sim::flushRegistry(file,w)&&copy==file.bytes);
  }
  file.bytes.back()='X';auto copy=file.bytes;assert(!sim::flushRegistry(file,w)&&copy==file.bytes);
+ Disk partial;
+ assert(sim::flushRegistry(partial,w,true));
+ assert(partial.fileSize()==51*sim::rowBytes);
+ assert(!memcmp(&partial.bytes[128],"101,",4));
+ w.people[0].health=0;w.remember(w.people[0],1);
+ assert(sim::flushRegistry(partial,w)&&partial.fileSize()==52*sim::rowBytes);
+ assert(!memcmp(&partial.bytes[51*128],"151,",4));
  Disk missing;assert(!sim::flushRegistry(missing,w));
 }

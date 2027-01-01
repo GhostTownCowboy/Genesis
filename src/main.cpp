@@ -73,6 +73,10 @@ bool havePrefs=false,canWrite=false,saveOK=false,dirty=true;
 int active=-1,screen=0,rate=1,selected=-1;
 uint32_t lastSave=0,lastTick=0,lastFrame=0;
 String device,worldName;
+const char *saveError="";
+const char *storageStop=nullptr;
+bool promoted=false;
+bool flashPresent(){return havePrefs&&(prefs.isKey("v7A")||prefs.isKey("v7B"));}
 const char* pathFor(int slot){return mounted?(slot?"/GEN09B.SAV":"/GEN09A.SAV"):(slot?"v7B":"v7A");}
 uint32_t archived=0;
 bool archiveOK=true;
@@ -98,7 +102,7 @@ void saveRegistry(){
  if(!mounted||!saveOK||!canWrite||recorded==w.registry.total)return;
  FsFile f;
  String name="/F"+String(w.seed,HEX)+".CSV";
- registryOK=f.open(name.c_str(),O_RDWR|O_CREAT)&&flushRegistry(f,w);
+ registryOK=f.open(name.c_str(),O_RDWR|O_CREAT)&&flushRegistry(f,w,havePrefs&&prefs.getUInt("sdHome",0)==w.seed);
  f.close();
  if(registryOK)recorded=w.registry.total;
 }
@@ -138,11 +142,11 @@ bool importOld(){
 }
 constexpr size_t flashBytes=smallSize+sizeof(beyond::Record);
 static_assert(flashBytes<sizeof scratch,"compact record size");
-bool readSlot(int slot,bool old=false){
+bool readSlot(int slot,bool old=false,const char *stageFile=nullptr){
  const char *key=old?(slot?"/GEN07B.SAV":"/GEN07A.SAV"):pathFor(slot);
  candidateRecord={};bool v9=false;
  if(mounted){
-  FsFile f;if(!f.open(key,O_RDONLY))return false;
+  FsFile f;if(!f.open(stageFile?stageFile:key,O_RDONLY))return false;
   v9=!old&&f.fileSize()==sizeof scratch+64;
   size_t ext=v9?64:sizeof candidateRecord;
   bool ok=f.fileSize()==sizeof scratch+(old?0:ext)&&f.read(&scratch,sizeof scratch)==sizeof scratch;
@@ -159,9 +163,19 @@ bool readSlot(int slot,bool old=false){
  if(v9&&!candidateRecord.import9())return false;
  return valid(scratch)&&(old||candidateRecord.validFor(scratch));
 }
+bool sameRecord(){
+ return !memcmp(&scratch,&live,sizeof live)&&!memcmp(&candidateRecord,&journey,sizeof journey);
+}
+bool writeFlash(const char *key){
+ scratch=live;packSmall(scratch);
+ memcpy((uint8_t*)&scratch+smallSize,&journey,sizeof journey);
+ return prefs.putBytes(key,&scratch,flashBytes)==flashBytes;
+}
 void checkpoint(){
- lastSave=millis();
- if(!canWrite){saveOK=false;return;}
+ lastSave=millis();saveError="";
+ if(!canWrite){saveError="Storage locked";saveOK=false;return;}
+ // An unchanged, verified checkpoint is sufficient for settings changes.
+ if(!mounted&&active>=0&&saveOK&&!prefs.isKey("renew")&&readSlot(active)&&sameRecord())return;
  int slot=active==0?1:0;
  live.serial++;live.check=checksum(live);journey.seal(live);
  const char* key=pathFor(slot);
@@ -172,19 +186,76 @@ void checkpoint(){
    ok=f.write(&live,sizeof live)==sizeof live&&f.write(&journey,sizeof journey)==sizeof journey&&f.sync();f.close();
   }
  }else{
-  scratch=live;packSmall(scratch);
-  memcpy((uint8_t*)&scratch+smallSize,&journey,sizeof journey);
-  ok=prefs.putBytes(key,&scratch,flashBytes)==flashBytes;
+  ok=writeFlash(key);
+  // Preferences may require space for a third blob when replacing the older
+  // checkpoint. Only reclaim a verified older copy of this exact town.
+  if(!ok&&active>=0&&readSlot(slot)&&scratch.world.seed==w.seed&&scratch.serial<live.serial-1&&
+     readSlot(active)&&scratch.world.seed==w.seed&&scratch.serial==live.serial-1&&
+     !prefs.isKey("renew")&&prefs.remove(key))ok=writeFlash(key);
  }
- saveOK=ok&&readSlot(slot)&&!memcmp(&scratch,&live,sizeof live)&&!memcmp(&candidateRecord,&journey,sizeof journey);
- if(saveOK){active=slot;saveRegistry();}else live.serial--;
+ saveOK=ok&&readSlot(slot)&&sameRecord();
+ if(saveOK){active=slot;saveRegistry();}
+ else{
+  saveError=mounted?(ok?"SD verification failed":"SD write failed"):
+                    (ok?"Flash verification failed":"Flash write failed. Check space.");
+  live.serial--;live.check=checksum(live);journey.seal(live);
+ }
  dirty=true;
+}
+
+// Called only after checking all supported SD save generations. The flash
+// slots remain untouched. The marker prevents a stale fork on card removal.
+void moveFlashToSD(){
+ const char *temp="/GENMOVE.TMP";
+ const char *dest=pathFor(0);
+ bool staged=disk.exists(temp);
+ storageStop="SD transfer paused";canWrite=saveOK=false;
+ mounted=false;
+ int source=-1;
+ for(int i=0;i<2;i++){
+  if(!readSlot(i)||scratch.serial<=live.serial)continue;
+  live=scratch;journey=candidateRecord;source=i;
+ }
+ mounted=true;
+ if(source<0||!w.tech.compact||!w.seed||live.serial==UINT32_MAX){storageStop="Flash save unreadable";return;}
+ if(prefs.isKey("sdHome")&&(!staged||prefs.getUInt("sdHome",0)!=w.seed)){
+  storageStop="Insert original SD";return;
+ }
+ char path[32];
+ for(char prefix:{'F','G'}){
+  snprintf(path,sizeof path,"/%c%x.CSV",prefix,unsigned(w.seed));
+  if(disk.exists(path)){storageStop="SD has town history";return;}
+ }
+ w.tech.compact=0;
+ live.serial++;live.check=checksum(live);journey.seal(live);
+ if(!staged){
+  FsFile f;
+  if(!f.open(temp,O_CREAT|O_EXCL|O_WRONLY)){storageStop="Cannot create SD save";return;}
+  bool ok=f.write(&live,sizeof live)==sizeof live&&f.write(&journey,sizeof journey)==sizeof journey&&f.sync();
+  f.close();
+  if(!ok){disk.remove(temp);storageStop="SD transfer write failed";return;}
+ }
+ if(!readSlot(0,false,temp)||!sameRecord()){
+  storageStop="Check GENMOVE.TMP";return;
+ }
+ if(!prefs.isKey("sdHome")&&prefs.putUInt("sdHome",w.seed)!=4){
+  storageStop="Flash marker failed";return;
+ }
+ if(disk.exists(dest)||disk.exists(pathFor(1))||!disk.rename(temp,dest)){
+  storageStop="SD rename failed";return;
+ }
+ if(!readSlot(0)||!sameRecord()){storageStop="SD verification failed";return;}
+ active=0;saveOK=canWrite=promoted=true;storageStop=nullptr;
+ archived=w.events;lastSave=millis();
 }
 void loadWorld(){
  SPI.begin(18,19,23,5);
  mounted=disk.begin(SdSpiConfig(5,SHARED_SPI,SD_SCK_MHZ(4),&SPI));
  device=mounted?"SD":havePrefs?"FLASH":"RAM";
  canWrite=mounted||havePrefs;
+ if(!mounted&&havePrefs&&prefs.isKey("sdHome")){
+  storageStop="Insert original SD";saveOK=canWrite=false;return;
+ }
  bool existing=false;
  for(int i=0;i<2;i++){
   if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
@@ -215,18 +286,26 @@ void loadWorld(){
  if(havePrefs&&prefs.isKey("trial")&&((active<0&&!migrated)||!mounted||prefs.getUInt("trialSeed",0)!=w.seed)){
   canWrite=false;saveOK=false;device="TRIAL LOCK";return;
  }
+ if(mounted&&active<0&&!existing&&!migrated){
+  if(!havePrefs){storageStop="Cannot check internal flash";saveOK=canWrite=false;return;}
+  if(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV"))existing=true;
+  if(!existing&&(flashPresent()||disk.exists("/GENMOVE.TMP")||(havePrefs&&prefs.isKey("sdHome")))){
+   moveFlashToSD();
+   if(storageStop)return;
+  }
+ }
  if(migrated){
   archived=w.events;w.tech.compact=!mounted;
   checkpoint();
  }else if(active<0){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
-  newWorld=!existing&&mounted&&havePrefs;
+  newWorld=!existing&&havePrefs;
   live.magic=0x474e0700;w.start(esp_random());beyond::geography(w,journey);w.tech.compact=!mounted;checkpoint();
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.11.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.11.2 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -445,7 +524,7 @@ void render(){
      label(182,58+i*25,String(sizes[i]/1024)+" KiB",white);
     }
     label(10,130,radioSummary(),mint,1);
-    label(10,145,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
+    label(10,145,*saveError?saveError:mounted?(archiveOK?"SD journal ready":"SD journal error"):"Flash: 50 max. Blank SD upgrades on boot.",*saveError?0xfba6:grey,1);
     menuButton(6,177,151,"Back");menuButton(163,177,151,"Display");
     label(10,160,displayNames[displayMode],mint,1);
     label(182,160,refresh::strip.getBuffer()?"UI buffered":"UI direct",grey,1);
@@ -574,6 +653,18 @@ void setup(){
  checkTrial(false);
  loadWorld();
  checkTrial(true);
+ if(storageStop){
+  lcd->fillScreen(bg);label(9,36,"Storage paused",0xff92);
+  label(9,84,storageStop,white,1);
+  label(9,110,"Power off. Check the card and restart.",grey,1);
+  label(9,132,"Keep your saves. Do not factory reset.",grey,1);
+  while(true)delay(500);
+ }
+ if(promoted){
+  lcd->fillScreen(bg);label(10,60,"Town moved to SD",mint);
+  label(10,102,"Same world. Normal era limits restored.",white,1);
+  label(10,124,"Keep this card in the board.",grey,1);delay(3000);
+ }
  if(!renewal::resume()){
   lcd->fillScreen(bg);label(10,65,"Reset paused",0xfba6);
   label(10,104,"Check original storage and power cycle.",white,1);

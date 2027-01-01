@@ -41,7 +41,7 @@ void leave(){
 bool saveFirst(){
  if(!havePrefs||!canWrite){message="Storage unavailable";return false;}
  checkpoint();
- if(!saveOK){message="World save failed";return false;}
+ if(!saveOK){message=*saveError?saveError:"World save failed";return false;}
  return true;
 }
 void scan(){
@@ -190,8 +190,8 @@ void draw(){
  case Keys: drawKeys();break;
  case Welcome:
   title("Welcome to Genesis");
-  label(10,57,"Connect for updates and online features.",white,1);
-  label(10,74,"Reporting is optional. Your world runs offline.",grey,1);
+  label(10,57,mounted?"Connect for updates and online features.":"Flash: 50 residents max. Sync supported.",white,1);
+  label(10,74,mounted?"Reporting is optional. Your world runs offline.":"Power off and add blank FAT32 SD to grow.",grey,1);
   tileButton(7,103,306,50,"Connect to Wi-Fi",true);
   tileButton(7,166,306,50,"Continue offline");break;
  case Networks:
