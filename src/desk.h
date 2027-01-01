@@ -26,7 +26,9 @@ int top=0,brightness=255;
 GFXcanvas1 mask(208,64);
 char previous[48]={};
 void wake(){
+#ifndef GEN_WIDE
  if(brightness!=255){analogWrite(BL,255);brightness=255;}
+#endif
  activity=millis();
 }
 void init(){
@@ -50,7 +52,9 @@ void prepare(){
  bool synced=t>1700000000&&localtime_r(&t,&tm);
  int level[]={255,128,64,26};
  int desired=synced&&(tm.tm_hour>=22||tm.tm_hour<7)?level[opt.dim]:255;
+#ifndef GEN_WIDE
  if(desired!=brightness){analogWrite(BL,desired);brightness=desired;}
+#endif
  char hm[20]="--:--",date[24]="Waiting for Wi-Fi";
  if(synced){
   strftime(hm,sizeof hm,opt.hours?(opt.seconds?"%H:%M:%S":"%H:%M"):(opt.seconds?"%I:%M:%S":"%I:%M"),&tm);

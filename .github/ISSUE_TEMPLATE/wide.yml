@@ -1,0 +1,32 @@
+name: Waveshare wide beta
+description: Report a successful test or a problem with an 800 × 480 touch board
+title: "[Wide beta] "
+body:
+  - type: dropdown
+    id: model
+    attributes:
+      label: Waveshare model
+      options:
+        - ESP32-S3-Touch-LCD-4.3
+        - ESP32-S3-Touch-LCD-5
+        - ESP32-S3-Touch-LCD-7
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: PCB revision, screen resolution and Genesis version
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked and what failed?
+      description: Include display colors, touch corners, BOOT pad, SD save and reboot, Wi-Fi and BLE. Include expected behavior and steps for any issues.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Optional photos or serial log at 115200
+      description: Remove credentials, tokens, network names and device identifiers. Never share a flash backup.

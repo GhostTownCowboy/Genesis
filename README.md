@@ -1,5 +1,7 @@
 # Genesis v0.11.2 · Room to Grow
 
+[Waveshare 4.3″, 5″ and 7″ community beta](WIDE.md) · [Experimental installer](https://observatory.idchq.com/install#wide)
+
 An autonomous settlement on an ESP32-2432S028 single Micro-USB or dual-USB board with XPT2046 touch and an ILI9341 or ST7789 screen, 4 MiB flash and an optional FAT32 microSD card. The simulation works offline. Public reporting is optional.
 
 ## Flash-only play and SD upgrades

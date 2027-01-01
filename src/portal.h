@@ -101,8 +101,8 @@ void openPortal(){
  label(10,198,"BOOT cancels   /   5 minute timeout",mint,1);
 }
 void portalLoop(){
- if(!digitalRead(0)||millis()-portalStart>=300000UL){
-  while(!digitalRead(0))delay(20);
+ if(!bootReleased()||millis()-portalStart>=300000UL){
+  while(!bootReleased())delay(20);
   ESP.restart();return;
  }
  portal.handleClient();delay(2);

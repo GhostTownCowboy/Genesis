@@ -11,6 +11,7 @@ select{font:inherit;width:100%;padding:12px;border:1px solid #518083;border-radi
 </style>
 <a href="/">← Genesis Observatory</a>
 <h1>Start a civilization</h1>
+<p><a href="#wide">Waveshare 4.3″, 5″ or 7″? Open the S3 beta installer ↓</a></p><h2>Classic CYD · Stable</h2>
 <p>For the <b>ESP32-2432S028</b> with 4 MiB flash, 2.8″ resistive touch and a 320 × 240 ILI9341 or ST7789 display. Existing SD town? Use on-device Updates. Flash-only town? <a href="https://github.com/GhostTownCowboy/Genesis/blob/main/FLASH-TO-SD.md">Read the upgrade guide first</a>. This installer can erase your town.</p>
 <section>
 <label for="board">Which USB ports are on your board?</label>
@@ -70,4 +71,60 @@ async function prepare(){
  }catch{el('status').textContent='Installer unavailable. Check your connection or retry after the factory release is published.'}
 }
 prepare()
-</script></html>
+</script><section id="wide" style="margin-top:24px;border-color:#b78f53">
+<b style="color:#ffd08b">EXPERIMENTAL · USB ONLY</b>
+<h2>Waveshare wide screens</h2>
+<p>Community hardware testing. Use a spare board with 16 MB flash, 8 MB PSRAM and an 800 × 480 capacitive touch panel. Excludes B, C, 1024 × 600 and non-touch variants.</p>
+<label for="model">Match the exact model printed on the board</label>
+<select id="model">
+<option value="">Choose a Waveshare beta…</option>
+<option value="43">ESP32-S3-Touch-LCD-4.3 · Beta</option>
+<option value="5">ESP32-S3-Touch-LCD-5 · Beta</option>
+<option value="7">ESP32-S3-Touch-LCD-7 · Beta</option>
+</select>
+<p id="wideStatus" role="status">All three models share a separate ESP32-S3 image.</p>
+<small id="wideHash"></small>
+<div id="wideConsent" hidden><label><input id="wideAgree" type="checkbox"> I verified the exact touch model, backed up the board and understand this experimental install may erase internal data. I removed any existing town’s SD card.</label>
+<div id="wideMount" hidden></div></div>
+<p>Connect over USB using desktop Chrome or Edge. Use the BOOT pad on the right for navigation. Hold it for two seconds and release to save.</p>
+<a href="https://github.com/GhostTownCowboy/Genesis/issues/new?template=wide.yml">Report a beta issue ↗</a>
+</section>
+<script type="module">
+const get=id=>document.getElementById(id);
+const model=get('model'), consent=get('wideConsent'), agree=get('wideAgree'), mount=get('wideMount'), status=get('wideStatus');
+let generation=0, urls=[];
+model.value='';
+model.onchange=async()=>{
+ const ticket=++generation;
+ consent.hidden=mount.hidden=true;agree.checked=false;mount.replaceChildren();get('wideHash').textContent='';
+ urls.forEach(u=>URL.revokeObjectURL(u));urls=[];
+ if(!['43','5','7'].includes(model.value)){status.textContent='Select a beta model.';return}
+ if(!isSecureContext||!navigator.serial){status.textContent='Use desktop Chrome or Edge over HTTPS.';return}
+ status.textContent='Checking the Waveshare beta…';
+ try{
+  const r=await fetch('/wide.json');
+  if(!r.ok)throw Error();
+  const info=await r.json();
+  if(info.chip!=='ESP32-S3'||!/^[a-f0-9]{64}$/.test(info.sha256))throw Error();
+  const response=await fetch('/wide/'+info.sha256+'.bin');
+  if(!response.ok)throw Error();
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(bytes.length<0x10100||bytes.length>0x200000||[0,65536].some(i=>bytes[i]!==233||bytes[i+12]!==9||bytes[i+13]!==0))throw Error();
+  const sum=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+  if(sum!==info.sha256)throw Error();
+  await import('https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module');
+  if(ticket!==generation)return;
+  const path=URL.createObjectURL(new Blob([bytes]));urls.push(path);
+  const manifest={name:'Genesis Wide Beta',version:info.version,builds:[{chipFamily:'ESP32-S3',parts:[{path,offset:0}]}]};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(manifest)],{type:'application/json'}));urls.push(url);
+  const tool=document.createElement('esp-web-install-button');
+  tool.setAttribute('manifest',url);
+  const b=document.createElement('button');b.slot='activate';b.textContent='Connect Waveshare · Beta';tool.append(b);mount.append(tool);
+  status.textContent='Genesis v'+info.version+' · ESP32-S3 image verified';
+  get('wideHash').textContent='SHA-256 '+sum;
+  consent.hidden=false;
+ }catch{if(ticket===generation)status.textContent='Beta unavailable or verification failed. Please retry later. The CYD installer above is incompatible.'}
+};
+agree.onchange=()=>mount.hidden=consent.hidden||!agree.checked;
+</script>
+</html>

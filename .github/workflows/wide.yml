@@ -1,0 +1,25 @@
+name: Genesis Wide beta
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  wide:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - run: python -m pip install platformio==6.1.18
+      - run: python -m unittest test_wide
+      - run: node checks/wide.js
+      - run: pio run -c wide.ini -e wide
+      - run: python package_wide.py
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Genesis-v0.11.2-wide.1-Publish
+          path: wide-release/
+          if-no-files-found: error

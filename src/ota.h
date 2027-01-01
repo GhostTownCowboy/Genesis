@@ -1,5 +1,12 @@
 #pragma once
+#ifdef GEN_WIDE
+#define GEN_VERSION "0.11.2"
+#define GEN_BUILD 1102u
+#define GEN_FEED ""
+static const char updateKey[]="";
+#else
 #include "release.h"
+#endif
 #include "transfer.h"
 #include "github_roots.h"
 #include <esp_ota_ops.h>

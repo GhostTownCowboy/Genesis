@@ -32,6 +32,9 @@ void clockFace(){
  label(8,30,"Desk clock",mint);
  label(142,35,failed?"Save failed":time(nullptr)>1700000000?"Night 10 PM - 7 AM":"Needs Wi-Fi time sync",failed?0xfba6:grey,1);
  String names[]={String("Mode: ")+modes[draft.mode],zones[draft.zone].name,draft.hours?"24 hour":"12 hour",draft.date?"Date on":"Date off",draft.seconds?"Seconds on":"Seconds off",positions[draft.pos],draft.shade?"Shaded":"Clear",String("Dim: ")+levels[draft.dim]};
+#ifdef GEN_WIDE
+ names[7]="Fixed light";
+#endif
  for(int i=0;i<8;i++)panel::tileButton(3+i%2*158,50+i/2*33,156,32,names[i],false,names[i].length()>12?1:2);
  panel::tileButton(3,183,156,32,"Cancel");panel::tileButton(161,183,156,32,"Save",true);
 }
@@ -52,7 +55,9 @@ void changeClock(Point q){
   case 4:draft.seconds^=1;break;
   case 5:draft.pos=(draft.pos+1)%3;break;
   case 6:draft.shade^=1;break;
+#ifndef GEN_WIDE
   case 7:draft.dim=(draft.dim+1)%4;break;
+#endif
  }
 }
 void draw(){

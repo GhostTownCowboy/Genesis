@@ -292,6 +292,14 @@ class Handler(BaseHTTPRequestHandler):
             path=Path(__file__).with_name('install.html')
             if not path.exists():path=Path(__file__).resolve().parents[1]/'docs/install.html'
             return self.reply(200,path.read_bytes(),'text/html; charset=utf-8')
+        match=re.fullmatch('/wide/([0-9a-f]{64})[.]bin',self.path)
+        if match or self.path=='/wide.json':
+            item=factory.current_wide()
+            if not item:return self.reply(503,b'{}')
+            version,digest,image=item
+            if not match:return self.reply(200,json.dumps(dict(version=version,sha256=digest,chip='ESP32-S3')).encode())
+            if match[1]!=digest:return self.reply(404)
+            return self.reply(200,image,'application/octet-stream')
         match=re.fullmatch('/factory/([0-9a-f]{64})[.]bin',self.path)
         if match or self.path=='/factory.json':
             item=factory.current()

@@ -5,12 +5,20 @@
 #include <SdFat.h>
 #include <Preferences.h>
 
+#ifdef GEN_WIDE
+#include "wide.h"
+wide::View wideLCD;
+wide::View *lcd=&wideLCD;
+#else
+inline bool bootReleased(){return digitalRead(0);}
 SPIClass lcdBus(HSPI);
 Adafruit_ST7789 stPanel(&lcdBus, 15, 2, -1);
 Adafruit_ILI9341 iliPanel(&lcdBus, 2, 15, -1);
 Adafruit_SPITFT *lcd;
-Preferences prefs;
+
 constexpr int BL=21, LEDS[]={4,16,17}, CS=33, CLK=25, DIN=32, DOUT=39;
+#endif
+Preferences prefs;
 constexpr uint16_t bg=0x08e4, mint=0x5718, white=0xffff, grey=0xad97, blue=0x19cb;
 bool mounted=false,newWorld=false;
 unsigned long last=0, downAt=0;
@@ -25,6 +33,15 @@ int stage=0;
 #include "beyond.h"
 #include "family_archive.h"
 using namespace sim;
+#ifdef GEN_WIDE
+struct Point{int x,y;};
+bool calibrated=true;
+Point mapPoint(Point p){return p;}
+bool touch(Point &p){
+ if(wide::finger.origin!=wide::Hit::Map)return false;
+ p={wide::finger.x,wide::finger.y};return true;
+}
+#else
 // Independent software SPI for the XPT2046 keeps the two hardware buses free.
 uint8_t transfer8(uint8_t v){
  uint8_t b=0;
@@ -58,6 +75,7 @@ Point mapPoint(Point p){
  return {int(22+275.0f*((p.x-a.x)*(c.y-a.y)-(p.y-a.y)*(c.x-a.x))/d),
  int(51+131.0f*((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))/d)};
 }
+#endif
 void target(){refresh::reset();
  lcd->fillRect(0,36,320,169,bg);
  int x=stage==1?297:22,y=stage==2?182:51;
@@ -249,10 +267,16 @@ void moveFlashToSD(){
  archived=w.events;lastSave=millis();
 }
 void loadWorld(){
+#ifdef GEN_WIDE
+ SPI.begin(12,13,11,-1);
+ mounted=disk.begin(SdSpiConfig(255,SHARED_SPI,SD_SCK_MHZ(4),&SPI));
+#else
  SPI.begin(18,19,23,5);
  mounted=disk.begin(SdSpiConfig(5,SHARED_SPI,SD_SCK_MHZ(4),&SPI));
+#endif
  device=mounted?"SD":havePrefs?"FLASH":"RAM";
  canWrite=mounted||havePrefs;
+
  if(!mounted&&havePrefs&&prefs.isKey("sdHome")){
   storageStop="Insert original SD";saveOK=canWrite=false;return;
  }
@@ -440,7 +464,18 @@ void landscape(){
 const char* jobs[]={"Idle","Foraging","Logging","Returning","Resting","Exploring"};
 const char* seasons[]={"Spring","Summer","Autumn","Winter"};
 String saveText(){return device+(saveOK?" OK":canWrite?" FAIL":" ONLY");}
+#ifdef GEN_WIDE
+const char* displayNames[]={"S3 RGB 800x480 beta"};
+constexpr int displayMode=0;
+void chooseDisplay(){
+ refresh::reset();lcd->fillScreen(bg);label(12,42,"Wide beta",mint);
+ label(12,90,"Fixed RGB and capacitive touch",white,1);
+ label(12,120,"Use the BOOT pad on the right.",white,1);
+ delay(1500);dirty=true;
+}
+#else
 #include "display_ui.h"
+#endif
 #include "network.h"
 #include "chronicle.h"
 #include "keeper_reset.h"
@@ -449,8 +484,12 @@ constexpr int diagnosticsPage=18;
 void render(){
  if(screen==0&&!refresh::mapVisible)memset(cacheTile,0,sizeof cacheTile);
  int pop=w.count();
+#ifdef GEN_WIDE
+
+#else
  digitalWrite(4,pop&&w.food>=pop);digitalWrite(16,!pop||w.food<pop);
  if(!pop)digitalWrite(4,HIGH);
+#endif
  if(screen==0){landscape();refresh::mapVisible=true;}else desk::shown=false;
  if(dirty||millis()-last>950){
   last=millis();
@@ -635,7 +674,16 @@ void tap(Point q){
  dirty=true;
 }
 void setup(){
- Serial.begin(115200);pinMode(0,INPUT_PULLUP);
+ Serial.begin(115200);
+#ifdef GEN_WIDE
+ if(!wide::begin()){
+  Serial.println("Wide beta: PSRAM, expander, GT911 or RGB failed");
+  while(true)delay(500);
+ }
+ lcd->setTextWrap(false);
+ havePrefs=prefs.begin("genesis01",false);
+#else
+ pinMode(0,INPUT_PULLUP);
  for(int pin:LEDS){pinMode(pin,OUTPUT);digitalWrite(pin,HIGH);}
  pinMode(BL,OUTPUT);pinMode(CS,OUTPUT);digitalWrite(CS,HIGH);
  pinMode(CLK,OUTPUT);digitalWrite(CLK,LOW);pinMode(DIN,OUTPUT);digitalWrite(DIN,LOW);pinMode(DOUT,INPUT);
@@ -649,6 +697,7 @@ void setup(){
   beginDisplay(displayMode);
   if(havePrefs&&stored>=cyd::Count)prefs.putUChar("lcdMode",uint8_t(displayMode));
  }
+#endif
  label(88,89,"G E N E S I S",mint);label(98,122,"Opening world...",grey,1);
  checkTrial(false);
  loadWorld();
@@ -677,9 +726,13 @@ void setup(){
   newWorld=true;prefs.remove("fresh9");
  }
  if(newWorld&&saveOK&&!cfg.ssid[0])screen=panel::Welcome;
+#ifdef GEN_WIDE
+ calibrated=true;
+#else
  calibrated=havePrefs&&prefs.getBytes("touch",corners,sizeof corners)==sizeof corners&&labs(determinant())>=1000000;
- if(!digitalRead(0))calibrated=false;
+ if(!bootReleased())calibrated=false;
  if(!calibrated){lcd->fillScreen(bg);label(10,8,"Touch setup",mint);target();label(14,213,"BOOT skips touch setup",grey,1);}
+#endif
  lastTick=lastSave=millis();
 }
 void loop(){
@@ -689,7 +742,11 @@ void loop(){
  static bool touchHeld=false;
  // Recovery also works during initial touch calibration and setup dialogs.
  static uint32_t heldSince=0;
- if(digitalRead(0))heldSince=0;
+ #ifdef GEN_WIDE
+ wide::poll();
+ if(wide::finger.blocked){downAt=heldSince=0;pressedBoot=false;}
+#endif
+ if(bootReleased())heldSince=0;
  else if(!heldSince)heldSince=millis();
  else if(screen!=care::NewTown&&screen!=care::Factory&&millis()-heldSince>=7000){
   downAt=heldSince=0;pressedBoot=false;
@@ -703,7 +760,10 @@ void loop(){
   static uint32_t pressed=0,opened=0;
   if(!opened){opened=millis();pressed=0;ready=false;downAt=heldSince=0;}
   if(dirty)render();
-  if(!digitalRead(0)){
+#ifdef GEN_WIDE
+  if(wide::finger.blocked){ready=false;pressed=0;return;}
+#endif
+  if(!bootReleased()){
    if(ready&&!pressed)pressed=millis();
    if(pressed)refresh::rect(10,146,int(300u*(millis()-pressed>3000?3000:millis()-pressed)/3000),5,mint);
   }else if(pressed){
@@ -732,7 +792,7 @@ void loop(){
   panel::pollJoin();
   if(dirty){refresh::reset();panel::draw();}
   Point raw;
-  if(!digitalRead(0))pressedBoot=true;
+  if(!bootReleased())pressedBoot=true;
   else if(pressedBoot){pressedBoot=false;panel::back();locked=true;released=0;}
   else if(touch(raw)){
    released=0;
@@ -748,13 +808,17 @@ void loop(){
  if(!care::activePage()&&!wifiOff&&updateKey[0]&&cfg.ssid[0]&&WiFi.status()==WL_CONNECTED&&time(nullptr)>1700000000&&int32_t(millis()-checkAt)>=0)checkRelease();
  delay(8);uint32_t now=millis();
 
- if(!digitalRead(0)){if(!downAt)downAt=now;return;}
+ if(!bootReleased()){if(!downAt)downAt=now;return;}
  if(downAt){
   uint32_t duration=now-downAt;downAt=0;
   if(duration>=35){
    desk::wake();
    if(!calibrated&&!skip){refresh::reset();skip=true;screen=0;}
+#ifdef GEN_WIDE
+
+#else
    else if(duration>=4000){calibrated=false;skip=false;stage=0;lcd->fillScreen(bg);target();return;}
+#endif
    else if(duration>=1300){rate=0;checkpoint();screen=3;}
    else {inspectMode=false;screen=(screen+1)%4;}
    dirty=true;lastTick=now;
@@ -766,6 +830,9 @@ void loop(){
   touchHeld=true;touched=now;
   if(fresh&&!skip){
    if(!calibrated){
+#ifdef GEN_WIDE
+    calibrated=true;
+#else
     corners[stage++]=raw;
     if(stage==3){
      if(labs(determinant())>=1000000){
@@ -774,6 +841,7 @@ void loop(){
      }else stage=0;
     }
     if(!calibrated)target();
+#endif
    }else {
     desk::wake();Point hit=mapPoint(raw);
     if(screen!=0||hit.y>=220||!desk::dismiss())tap(hit);
