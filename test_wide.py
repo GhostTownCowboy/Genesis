@@ -43,8 +43,17 @@ class Wide(unittest.TestCase):
         finally:os.chdir(old)
  def test_http(self):
     import threading,http.client
-    from observatory.server import Handler,ThreadingHTTPServer
-    with ThreadingHTTPServer(('127.0.0.1',0),Handler) as server:
+    import importlib.util
+    # server.py opens SQLite at import. Use a private module and database
+    # regardless of whether other tests already imported observatory.server.
+    tmp=tempfile.TemporaryDirectory()
+    self.addCleanup(tmp.cleanup)
+    spec=importlib.util.spec_from_file_location('observatory._wide_server',Path(factory.__file__).with_name('server.py'))
+    srv=importlib.util.module_from_spec(spec)
+    with patch.dict(os.environ,GENESIS_DB=str(Path(tmp.name)/'worlds.sqlite'),GENESIS_KEYS=''):
+        spec.loader.exec_module(srv)
+    self.addCleanup(srv.conn.close)
+    with srv.ThreadingHTTPServer(('127.0.0.1',0),srv.Handler) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         def get(path):
             c=http.client.HTTPConnection(*server.server_address)
