@@ -39,7 +39,11 @@ int main(){
   finish(map,false);
  };
  frame(false,"123");assert(panel.sent==320*240);
+ auto &ota=transient::acquire<transient::Transfer>();
+ memset(ota.data,0xad,sizeof ota.data);
  frame(false,"123");assert(panel.sent==0);
+ assert(sizeof(ota.data)==2048&&buf==nullptr);
+ static_assert(sizeof(Buffer)==2560,"UI command storage");
  frame(false,"4");assert(panel.sent>0&&panel.sent<320*24);
  assert(panel.pixels[9*320+135]=='4'&&panel.pixels[9*320+141]==bg);
  panel.fillRect(0,24,320,176,98);frame(true,"4");

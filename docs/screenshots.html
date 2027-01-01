@@ -54,9 +54,9 @@ h2{margin:12px 0 2px;font:24px Georgia}
 <header><a href="/" class="brand">✦ GENESIS</a><nav><a href="/guide">Field guide</a><a href="/">Observatory</a><a href="/install" class="install">Install Genesis</a></nav></header>
 <main>
 <div class="intro">
-<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.9.0</small>
+<small>CYD screenshots &nbsp; / &nbsp; v0.5.1 through v0.11.1</small>
 <h1>Inside Oakhollow</h1>
-<p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from simulated worlds running the Genesis display code.</p>
+<p>Twelve settlers built a village, learned to sail and found a way to deny insurance claims. These captures come from simulated worlds running the Genesis display code. Choose Slides for portrait posts. The Artifacts collection reveals three mystery endings.</p>
 </div>
 <div class="bar"><div class="filters" role="group" aria-label="Choose a collection"></div><span id="count" aria-live="polite"></span></div>
 <div id="grid"></div>
@@ -69,7 +69,8 @@ h2{margin:12px 0 2px;font:24px Georgia}
 <div aria-live="polite"><h2 id="title"></h2><p id="caption"></p></div>
 </dialog>
 <script>
-const photos=[
+const latest=[["44-AKingdomThatTellsTime", "Desk clock", "A kingdom that tells time", "A tap reveals the map beneath the optional clock."], ["45-AKingdomByTheSea", "Village", "A kingdom by the sea", "Fifty homes and 200 residents share the shore in year 161."], ["46-StarTower", "Great Works", "Star Tower", "The astronomers have questions about those clouds."], ["47-RoomToGrow", "Village", "Room to grow", "The same coast in year 11, when just 35 people lived here."], ["48-NewsFromGreywater", "Stories", "News from Greywater", "A simulated BLE encounter brings a story about an elected vegetable."], ["49-MeetMevaPike", "People", "Meet Meva Pike", "A retired sailor, a curious elder and a fourth-generation resident."], ["50-AfterDark", "Desk clock", "After dark", "Choose the time zone, clock position and night brightness."], ["51-AfterSunset", "Village", "After sunset", "The coastline at night with the clock hidden."], ["52-TheYoungRepublic", "Society", "The young republic", "Leader Daen oversees a republic with a food relief policy."], ["53-BeyondTheHarbor", "Stories", "Beyond the harbor", "The sailors have made more than a thousand voyages."], ["54-FiftyHomesFiveLandmarks", "Progress", "Fifty homes, five landmarks", "Tap Great Works to see what the kingdom is building toward."], ["55-TheOakhandFamily", "Generations", "The Oakhand family", "Fourteen living generations in the same family line."], ["56-KeepingCount", "Progress", "Keeping count", "Three centuries of births and deaths, with recent resource history."], ["57-WarrantyOffice", "Great Works", "Warranty Office", "Some exclusions are more surprising than others."], ["58-HangingOrchards", "Great Works", "Hanging Orchards", "A harvest shared with the birds."], ["59-HouseOfHealing", "Great Works", "House of Healing", "A quiet day in the fever ward."], ["60-LanternStrait", "Great Works", "Lantern Strait", "A light for the homeward voyage."], ["61-GrandExchange", "Great Works", "Grand Exchange", "The turnip futures market opens for business."], ["62-HallOfEchoes", "Great Works", "Hall of Echoes", "A lullaby survives the generations."], ["63-PeopleSArchive", "Great Works", "People\u2019s Archive", "A place for every family."], ["64-TheBrassKey", "Artifacts", "The brass key", "Spoiler \u00b7 The mystery of the locked chest."], ["65-TheStrangeEgg", "Artifacts", "The strange egg", "Spoiler \u00b7 A very small political movement."], ["66-TheUnbrokenSword", "Artifacts", "The unbroken sword", "Spoiler \u00b7 The first test of the blade."]];
+const photos=[...latest,
  ["39-Coast", "Keeper", "A bear visits Greywater", "This new settlement drew Meadow bay. A visiting bear leaves the food supply alone."],
  ["40-Keeper", "Keeper", "A seat by the window", "Open System → Keeper to watch, intervene or read the Journal."],
  ["41-Choice", "Keeper", "An occasional nudge", "Assistance and Adversity share a 360-day wait. Observe leaves the town alone."],
@@ -109,7 +110,8 @@ const photos=[
  ['08-Traits','Journal','The Stalwart','Eleven traits shape life here, from the growing season to the odds of an expedition.'],
  ['10-Trends','Journal','Counting the harvest','Track residents, food and wood over time.']
 ];
-const cards=['It started with 12 people','Seven huts and a sail','They took to the sea','They invented insurance','Then came the blizzard','Send in the tax dragon'].map((title,i)=>['0'+(i+1),'Slides',title,'Oakhollow’s story · '+(i+1)+' of 6']);
+const archive=['It started with 12 people','Seven huts and a sail','They took to the sea','They invented insurance','Then came the blizzard','Send in the tax dragon'].map((title,i)=>['0'+(i+1),'Slides',title,'Oakhollow’s story · '+(i+1)+' of 6']);
+const cards=[["01-Story", "Slides", "A tiny civilization on my desk.", "Kingdom on a desk \u00b7 1 of 8"], ["02-Story", "Slides", "It started with a few huts.", "Kingdom on a desk \u00b7 2 of 8"], ["03-Story", "Slides", "Meet Meva Pike. Retired sailor.", "Kingdom on a desk \u00b7 3 of 8"], ["04-Story", "Slides", "Then another world walked in.", "Kingdom on a desk \u00b7 4 of 8"], ["05-Story", "Slides", "They learned to sail.", "Kingdom on a desk \u00b7 5 of 8"], ["06-Story", "Slides", "They built a Warranty Office.", "Kingdom on a desk \u00b7 6 of 8"], ["07-Story", "Slides", "The clouds tick. They noticed.", "Kingdom on a desk \u00b7 7 of 8"], ["08-Story", "Slides", "It\u2019s also a desk clock.", "Kingdom on a desk \u00b7 8 of 8"]].concat(archive);
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog');
 const src=row=>'/screenshots/'+row[0]+'.png';
 let list=[],index=0;
@@ -125,7 +127,7 @@ function show(i){
 }
 function draw(choice){
  for(const b of document.querySelectorAll('.filters button'))b.setAttribute('aria-pressed',b.textContent===choice);
- list=choice==='Screenshots'?photos:choice==='Slides'?cards:photos.filter(row=>row[1]===choice);
+ list=choice==='Screenshots'?photos.filter(row=>row[1]!=='Artifacts'):choice==='Latest'?latest.filter(row=>row[1]!=='Artifacts'):choice==='Slides'?cards:photos.filter(row=>row[1]===choice);
  $('count').textContent=list.length+(choice==='Slides'?' portrait slides':' screenshots');
  $('grid').textContent='';
  list.forEach((row,i)=>{
@@ -138,7 +140,7 @@ function draw(choice){
   tile.append(image,heading,desc);$('grid').append(tile);
  });
 }
-for(const label of ['Screenshots','Keeper','Society','Progress','Generations','Village','People','Stories','Journal','Slides']){
+for(const label of ['Latest','Slides','Screenshots','Desk clock','Great Works','Artifacts','Keeper','Society','Progress','Generations','Village','People','Stories','Journal']){
  const b=document.createElement('button');b.textContent=label;b.onclick=()=>draw(label);document.querySelector('.filters').append(b);
 }
 $('close').onclick=()=>dialog.close();
@@ -156,11 +158,11 @@ $('full').ontouchend=e=>{
 function openShared(){
  const id=location.hash.slice(1);
  if(!id){if(dialog.open)dialog.close();return}
- draw(cards.some(row=>row[0]===id)?'Slides':'Screenshots');
+ draw(cards.some(row=>row[0]===id)?'Slides':latest.some(r=>r[0]===id&&r[1]==='Artifacts')?'Artifacts':'Screenshots');
  const i=list.findIndex(row=>row[0]===id);
  if(i>=0)show(i);
 }
-draw('Screenshots');
+draw('Latest');
 openShared();
 window.addEventListener('hashchange',openShared);
 </script>

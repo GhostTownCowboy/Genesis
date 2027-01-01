@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include <string.h>
 #include <stdlib.h>
+#include "workspace.h"
 #include "personality.h"
 #include "catalog.h"
 namespace sim {
@@ -129,7 +130,9 @@ struct World {
    if(start%W<35&&dx&&open(start+(dx>0?-1:1)))return start+(dx>0?-1:1);
    if(!dx&&dy&&open(start+(dy>0?-W:W)))return start+(dy>0?-W:W);
   }
-  static uint16_t queue[N],first[N];
+  struct Search {uint16_t queue[N],first[N];};
+  auto &search=transient::acquire<Search>();
+  auto &queue=search.queue;auto &first=search.first;
   memset(first,255,sizeof(first));int head=0,tail=1;queue[0]=start;first[start]=start;
   int rot=roll(4);
   while(head<tail){

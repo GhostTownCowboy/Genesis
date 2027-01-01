@@ -66,7 +66,7 @@ void installRelease(){
  esp_ota_handle_t handle;
  esp_err_t err=esp_ota_begin(slot,candidate.bytes,&handle);
  if(err!=ESP_OK){updateStatus="Flash begin "+String(err);return;}
- static uint8_t buf[2048];
+ auto &buf=transient::acquire<transient::Transfer>().data;
  uint32_t done=0,painted=0;
  mbedtls_sha256_context hash;mbedtls_sha256_init(&hash);
  bool fatal=mbedtls_sha256_starts_ret(&hash,0)!=0;

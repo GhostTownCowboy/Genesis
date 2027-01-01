@@ -1,4 +1,5 @@
 #pragma once
+#include "workspace.h"
 // Record one UI pass. Composite text over its background before touching the LCD.
 // The map owns y=24..199 exclusively while visible. No SPI readback or frame buffer.
 namespace refresh {
@@ -7,19 +8,15 @@ struct Op {int16_t x,y,w,h;uint16_t color;uint8_t size,radius;};
 struct Buffer {
  Op ops[128];
  char strings[1024];
- uint32_t hashes[240/rows][320/cols];
 };
+static uint32_t hashes[240/rows][320/cols];
 GFXcanvas16 strip(320,rows);
 Buffer *buf=nullptr;
 int used=0,count=0;
 bool active=false,invalid=true,mapVisible=false;
 void reset(){invalid=true;mapVisible=false;}
 void begin(){
- static bool attempted=false;
- if(!attempted){
-  attempted=true;
-  if(strip.getBuffer())buf=(Buffer*)calloc(1,sizeof(Buffer));
- }
+ buf=strip.getBuffer()?&transient::acquire<Buffer>():nullptr;
  active=buf!=nullptr;count=used=0;
 }
 void glyph(int id,int x,int y,int scale,int offset,Adafruit_GFX &target);
@@ -41,7 +38,7 @@ bool room(int bytes=0){
  if(!active)return false;
  if(count<128&&used+bytes<=int(sizeof buf->strings))return true;
  // Unexpected large page: replay once, then pass remaining calls through.
- active=false;reset();paint(*lcd,0,240);return false;
+ active=false;reset();paint(*lcd,0,240);buf=nullptr;return false;
 }
 bool text(int x,int y,const String &s,uint16_t color,int size){
  int n=s.length()+1;
@@ -72,7 +69,7 @@ void finish(bool map,bool skipBody){
    uint32_t sig=2166136261u;
    for(int j=0;j<rows;j++)for(int k=0;k<cols;k++)
     sig=(sig^pix[320*j+x+k])*16777619u;
-   auto &prior=buf->hashes[y/rows][x/cols];
+   auto &prior=hashes[y/rows][x/cols];
    if(invalid||sig!=prior||(mapVisible&&!map&&y>=24&&y<200)){
     prior=sig;if(x<left)left=x;right=x+cols;
    }
@@ -83,6 +80,6 @@ void finish(bool map,bool skipBody){
    memmove(pix+j*width,pix+j*320+left,width*sizeof(*pix));
   lcd->drawRGBBitmap(left,y,pix,width,rows);
  }
- invalid=false;mapVisible=map;
+ invalid=false;mapVisible=map;buf=nullptr;
 }
 }

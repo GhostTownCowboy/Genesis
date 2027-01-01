@@ -226,7 +226,7 @@ void loadWorld(){
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
  worldName=names[w.seed%8];
- Serial.printf("Genesis 0.11.0 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ Serial.printf("Genesis 0.11.1 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -235,7 +235,7 @@ String personById(uint32_t id){
 String citizenName(const Person &p){return personById(p.id);}
 GFXcanvas16 tile(8,8);
 uint32_t cacheTile[N];
-int16_t occupied[N];
+struct Occupancy {int16_t cells[N];};
 // Landmark sprites are visual overlays. Keep the underlying terrain traversable.
 int landmark(int i){
  int x=i%W,y=i/W;
@@ -338,6 +338,7 @@ namespace scenery {void erase();void draw();}
 void landscape(){
  desk::prepare();
  scenery::erase();
+ auto &occupied=transient::acquire<Occupancy>().cells;
  memset(occupied,-1,sizeof occupied);
  for(int j=0;j<limit;j++)if(w.people[j].health&&w.people[j].id!=w.age.leader)occupied[w.people[j].pos]=j;
  int boat=w.sailTile();
@@ -447,7 +448,7 @@ void render(){
     label(10,145,mounted?(archiveOK?"SD journal ready":"SD journal error"):"No SD journal",grey,1);
     menuButton(6,177,151,"Back");menuButton(163,177,151,"Display");
     label(10,160,displayNames[displayMode],mint,1);
-    label(182,160,refresh::buf?"UI buffered":"UI direct",grey,1);
+    label(182,160,refresh::strip.getBuffer()?"UI buffered":"UI direct",grey,1);
    }
   }
   if(care::activePage())care::draw();
