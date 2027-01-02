@@ -317,7 +317,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control','public, max-age=86400' if mime=='image/png' else 'no-store')
         self.send_header('Content-Length',str(len(body)))
         self.end_headers()
-        self.wfile.write(body)
+        if self.command!='HEAD':
+            self.wfile.write(body)
+    def do_HEAD(self):
+        # Resolve the same resource and headers as GET, including errors.
+        self.do_GET()
     def do_GET(self):
         route=self.path.partition('?')[0]
         if route=='/ads.txt':

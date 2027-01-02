@@ -1,0 +1,43 @@
+name: Publish Genesis - Classic and Wide
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish missing releases after checks pass (unchecked runs a dry run)"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: genesis-publish
+  cancel-in-progress: false
+
+jobs:
+  classic:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/build.yml
+    secrets:
+      GENESIS_SIGNING_KEY: ${{ secrets.GENESIS_SIGNING_KEY }}
+  wide:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/wide.yml
+  release:
+    needs: [classic, wide]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: Genesis-*-Publish
+          path: bundles
+      - name: Validate both bundles and release plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: ${{ inputs.publish }}
+        run: python3 publish_pair.py

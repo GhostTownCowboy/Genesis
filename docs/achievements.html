@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Achievements · Genesis Observatory</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;padding:0 5% 50px;max-width:1300px;background:#081b21;color:#f5f2de;font:16px/1.5 system-ui}a{color:#9ceccd;text-decoration:none}a:hover{text-decoration:underline}
@@ -38,6 +40,8 @@ details p{max-width:780px;margin-top:8px}
 @media(max-width:970px){#grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tools{gap:8px}}
 @media(max-width:640px){body{padding:0 4% 25px}#grid{grid-template-columns:1fr}#world{width:100%}#cup{width:78px}.hero{gap:6px;padding:15px}.hero h1{font-size:31px}.hero b{font-size:15px}.hero .eyebrow{letter-spacing:1px;font-size:10px}input{flex-basis:100%}.tools select{flex:1}nav button{font-size:13px;padding:8px}header{padding:15px 0}.hero{margin:15px 0}article{gap:10px}}
 </style>
+</head>
+<body>
 <header><a class="brand" href="/">✦ Genesis</a><a href="/">← Observatory</a></header>
 <div class="hero"><div><div class="eyebrow" id="eyebrow">Keeper’s collection</div>
 <h1>Achievements</h1><b id="amount">Loading records…</b>
@@ -179,4 +183,5 @@ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(location.hre
 for(const id of modes)$(id).onclick=()=>{filter=id;draw()};
 for(const id of ['find','group','sort'])$(id).oninput=draw;
 load();setInterval(()=>load(true),60000);
-</script></html>
+</script></body>
+</html>

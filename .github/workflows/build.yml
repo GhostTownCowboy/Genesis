@@ -1,7 +1,12 @@
 name: Genesis factory image
 on:
   push:
+    branches: ["**"]
   workflow_dispatch:
+  workflow_call:
+    secrets:
+      GENESIS_SIGNING_KEY:
+        required: true
 permissions:
   contents: read
 jobs:
