@@ -3,7 +3,7 @@
 #include <Wire.h>
 #include <SdFat.h>
 #include "wide_input.h"
-#include <Arduino_GFX_Library.h>
+#include <display/Arduino_RGB_Display.h>
 namespace wide {
 // Standard 800x480 Waveshare S3 boards only. See WIDE.md.
 static Arduino_ESP32RGBPanel bus(5,3,46,7,
