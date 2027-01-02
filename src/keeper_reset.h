@@ -73,12 +73,12 @@ void execute(bool full){
   label(10,126,"Check the original save and reboot.",grey,1);delay(2100);screen=3;dirty=true;return;
  }
  Ticket t={w.seed,0,uint8_t(mounted),uint8_t(full),uint8_t(wifiOff),0};
- do{t.newId=esp_random();}while(!t.newId||t.newId%8==t.oldId%8);
+ do{t.newId=esp_random();}while(!t.newId||t.newId==t.oldId||!strcmp(places::Name(t.newId,true).text,places::Name(t.oldId,w.named()).text));
  lcd->fillScreen(bg);label(10,70,"Saving new world...",mint);
  if(prefs.putBytes("renew",&t,sizeof t)!=sizeof t){
   label(10,115,"Reset cancelled. Storage full.",white,1);delay(2000);screen=3;dirty=true;return;
  }
- w.start(t.newId);w.tech.compact=!mounted;journey={};beyond::geography(w,journey);
+ w.start(t.newId);w.nameMark=places::edition;w.tech.compact=!mounted;journey={};beyond::geography(w,journey);
  checkpoint();
  if(saveOK){
   bool archivedOK=archiveOnline(t);

@@ -18,6 +18,6 @@ def package():
     out.mkdir(exist_ok=True)
     name='Genesis-wide.bin'
     (out/name).write_bytes(data)
-    (out/'wide.json').write_text(json.dumps(dict(version='0.11.2-wide.1',board='waveshare-800x480-touch',chip='ESP32-S3',file=name,sha256=hashlib.sha256(data).hexdigest())))
+    (out/'wide.json').write_text(json.dumps(dict(version='0.11.3-wide.1',board='waveshare-800x480-touch',chip='ESP32-S3',file=name,sha256=hashlib.sha256(data).hexdigest())))
 
 if __name__=='__main__':package()

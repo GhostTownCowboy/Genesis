@@ -12,6 +12,32 @@ def accepting():
 assert all(re.fullmatch('[a-f0-9]{64}',k) for k in keys)
 db=os.getenv('GENESIS_DB','/data/worlds.sqlite')
 names='Alderbay Rillhaven Westmere Oakhollow Foxreach Greywater Highfern Dawnmarsh'.split()
+# Keep in sync with src/places.h. Order is part of world identity.
+roots="Amber Apple Ash Aspen Aster Autumn Badger Barley Bay Bear Beech Bell Birch Black Blue Briar Bright Brook Buck Cedar Cherry Chestnut Cloud Clover Copper Crow Crystal Dapple Deep Deer Drift Eagle East Elder Elm Ember Falcon Fallow Far Fern Finch Fir Flint Fox Frost Gale Glen Gold Granite Green Grey Gull Hazel Hearth Heather Heron High Holly Honey Iron Ivy Jade Juniper Kestrel King Lake Lark Laurel Leaf Light Linden Little Long Maple Meadow Mist Moon Moss North Oak Olive Otter Owl Pearl Pine Plum Pond Quartz Rain Raven Red Reed Ridge River Rose Rowan Ruby Rush Rust Sage Salt Sand Sea Silver Snow South Sparrow Spring Star Steel Stone Storm Summer Sun Swan Swift Thorn Tide Timber Vale Violet West Wheat White Wild Willow Winter Wolf".split()
+endings="bay beck borough bourne bridge brook burgh burn bury castle cliff coast corner cove crest crossing dale deep dell den downs fall field ford forest gate glade glen grove hall harbor haven heath hill hold hollow keep landing light marsh meadow mere mill moor pass peak point port reach ridge rock run shore springs stead stone vale view wall watch water well wick wood".split()
+def place(seed):
+    h=((seed^(seed>>16))*0x7feb352d)&0xffffffff
+    h=((h^(h>>15))*0x846ca68b)&0xffffffff
+    h^=h>>16
+    a,b=roots[h%128],endings[(h>>7)%64]
+    word=a+('holt' if a.lower()==b else b)
+    return a+'hurst' if word in names else word
+
+def distinguish(data):
+    # Decorate only the exported copies. Keep IDs and persisted records intact.
+    groups={}
+    for row in data:groups.setdefault(row['name'],[]).append(row)
+    for group in groups.values():
+        if len(group)<2:continue
+        for row in group:
+            if row['id']=='509EE113':continue
+            region=place(int(row['id'],16)^0xb5297a4d)
+            row['name']+=' · '+region
+    from collections import Counter
+    counts=Counter(row['name'] for row in data)
+    for row in data:
+        if counts[row['name']]>1:row['name']+=' · '+row['id']
+
 limits=dict(tick=4294967295,population=200,wood=65535,food=65535,huts=50,births=4294967295,met=24,peak=200,ideas=3)
 with sqlite3.connect(db) as conn:
     conn.execute('CREATE TABLE IF NOT EXISTS worlds(id TEXT PRIMARY KEY,owner TEXT,tick INTEGER,body TEXT)')
@@ -42,6 +68,8 @@ def store(key,data):
     if "firmware" in data and (not isinstance(data["firmware"],str) or
             not re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,3}){2}",data["firmware"])):return 400
     firmware=data.pop("firmware",None)
+    edition=data.pop('naming',0)
+    if type(edition)!=int or edition not in (0,1):return 400
     museum=data.pop("museum",None)
     beyond=data.pop("beyond",None)
     society=data.pop("society",None)
@@ -73,7 +101,7 @@ def store(key,data):
     for k,m in limits.items():
         if type(data[k])!=int or not 0<=data[k]<=m:return 400
     if data['population']>min(data['peak'],12+data['births']):return 400
-    public=dict(data,name=names[int(uid,16)%8],seen=int(time.time()))
+    public=dict(data,name=place(int(uid,16)) if edition else names[int(uid,16)%8],seen=int(time.time()))
     if firmware:public["firmware"]=firmware
     if age is not None:
         if day>data['tick']//10 or hero>12+data['births']:return 400
@@ -149,9 +177,10 @@ def store(key,data):
     owner=hashlib.sha256(key.encode()).hexdigest()
     with sqlite3.connect(db) as con:
         con.execute("BEGIN IMMEDIATE")
-        row=con.execute("SELECT owner,tick FROM worlds WHERE id=?",(uid,)).fetchone()
+        row=con.execute("SELECT owner,tick,body FROM worlds WHERE id=?",(uid,)).fetchone()
         if row:
             if not hmac.compare_digest(row[0],owner) or row[1]>data['tick']:return 409
+            public['name']=json.loads(row[2])['name']
         else:
             if key not in keys and not accepting():return 403
             if con.execute("SELECT count(*) FROM worlds").fetchone()[0]>=maximum:return 503
@@ -318,6 +347,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path!='/stats.json' :return self.reply(404)
         with sqlite3.connect(db) as con:
             data=[json.loads(r[0]) for r in con.execute('SELECT body FROM worlds ORDER BY tick DESC')]
+            distinguish(data)
             retired=dict(con.execute("SELECT id,seen FROM retired"))
             pioneers=dict(con.execute("SELECT idea,id FROM pioneers"))
             for item in data:

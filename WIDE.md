@@ -1,6 +1,6 @@
-# Genesis Wide · v0.11.2-wide.1
+# Genesis Wide · v0.11.3-wide.1
 
-One main branch, two builds. A separate GitHub prerelease serves only the S3 installer. Existing CYDs remain on signed v0.11.2. No stable release or new signing secret is needed.
+One main branch, two builds. A separate GitHub prerelease serves only the S3 installer. Existing CYDs remain on signed v0.11.3. Publish the CYD stable release separately.
 
 ## Community test boards
 
@@ -16,7 +16,7 @@ Exclude other revisions with changed wiring, letters B or C, non-touch models, 1
 
 1. In GitHub Desktop, commit the project including both new .github files. Suggested summary is “Add Waveshare S3 wide beta and separate Observatory installer”.
 2. Push main. Check both Genesis factory image and Genesis Wide beta workflows. Only use the Genesis Wide beta artifact for this prerelease.
-3. Download and extract Genesis-v0.11.2-wide.1-Publish. Create tag v0.11.2-wide.1 at the tested commit. Mark as a pre-release, leave latest unchecked and attach wide.json and Genesis-wide.bin individually. Keep the existing CYD release as Latest. Never attach the S3 image to stable or reuse the stable OTA metadata.
+3. Download and extract Genesis-v0.11.3-wide.1-Publish. Create tag v0.11.3-wide.1 at the tested commit. Mark as a pre-release, leave latest unchecked and attach wide.json and Genesis-wide.bin individually. Keep the existing CYD release as Latest. Never attach the S3 image to stable or reuse the stable OTA metadata.
 4. Update the Observatory from the Ubuntu stack directory. Keep .env and the data volume.
 
     cd /opt/stacks/genesis
@@ -28,11 +28,11 @@ Exclude other revisions with changed wiring, letters B or C, non-touch models, 1
 
 ## Suggested title
 
-Genesis Wide v0.11.2-wide.1 — Waveshare 4.3″, 5″ and 7″ community beta
+Genesis Wide v0.11.3-wide.1 — Waveshare 4.3″, 5″ and 7″ community beta
 
 ## Suggested release description
 
-Give your villagers a bigger desk. This first experimental port targets the standard Waveshare ESP32-S3-Touch-LCD-4.3, -5 and -7 capacitive 800 × 480 models. The village renders at 2× pixel size. Tap the right BOOT pad to cycle pages or hold for two seconds and release to save.
+New towns now choose from 8,192 names. This experimental port targets the standard Waveshare ESP32-S3-Touch-LCD-4.3, -5 and -7 capacitive 800 × 480 models. The village renders at 2× pixel size. Tap the right BOOT pad to cycle pages or hold for two seconds and release to save.
 
 Hardware testing needed. Use a spare board and a blank FAT32 card. Back up the factory firmware first. A USB installation can erase internal data. Keep your existing town and its SD card on the original board. The beta has fixed brightness and USB-only firmware updates.
 

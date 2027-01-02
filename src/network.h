@@ -36,7 +36,7 @@ class Listener:public NimBLEAdvertisedDeviceCallbacks{
   if(data.empty()){scenery::heard(d);return;}
   if(data.size()!=sizeof(Beacon))return;
   Beacon b;memcpy(&b,data.data(),sizeof b);
-  if(b.seed&&b.pop&&b.pop<=200&&((b.ideas==0xc0&&b.year>=13&&b.year<100)||b.ideas<=3||((b.ideas&0xe0)==0x80&&b.year<=8191)))xQueueSend(inbox,&b,0);
+  if(b.seed&&b.pop&&b.pop<=200&&((b.ideas==0xc0&&b.year>=13&&b.year<100)||b.ideas<=3||(b.ideas>=0x20&&b.ideas<=0x23)||((b.ideas&0xe0)==0x80&&b.year<=8191)))xQueueSend(inbox,&b,0);
  }
 };
 static Listener listener;
@@ -67,6 +67,8 @@ void advertise(){
   }
  }
  if(lore){b.year=uint16_t(w.age.discoveries);b.ideas=0x80|(w.taleCode()<<2)|w.ideas;}
+ // The standard lore and study frames stay compatible with older boards.
+ if(w.named()&&b.ideas<=3)b.ideas|=0x20;
  NimBLEAdvertisementData data;
  data.setFlags(6);
  data.setServiceData(NimBLEUUID(serviceID),std::string((char*)&b,sizeof b));
@@ -205,7 +207,10 @@ void serviceNetwork(){
    receivedFrames++;
    if(peer.ideas==0xc0)w.studyVisitor(peer.seed,peer.year);
    else if(peer.ideas&128)w.visit(peer.seed,peer.ideas&3,peer.year,(peer.ideas>>2)&7);
-   else w.meet(peer.seed,peer.ideas);
+   else{
+    w.meet(peer.seed,peer.ideas&3);
+    if(peer.ideas&0x20)w.markPeer(peer.seed);
+   }
   }
   if(int32_t(now-nextScan)>=0){
    advertise();
@@ -223,6 +228,7 @@ void serviceNetwork(){
  snprintf(payload,sizeof payload,"{\"id\":\"%08X\",\"tick\":%u,\"population\":%d,\"food\":%u,\"wood\":%u,\"huts\":%u,\"births\":%u,\"met\":%u,\"peak\":%u,\"ideas\":%u}",w.seed,w.tick,w.count(),w.food,w.wood,w.huts,w.births(),w.met,w.peak,w.ideas);
  String report(payload);report.remove(report.length()-1);
  report+=",\"firmware\":\"" GEN_VERSION "\"";
+ if(w.named())report+=",\"naming\":1";
  report+=",\"keeper\":\""+keeper+"\",\"peers\":[";
  for(int i=0;i<w.met;i++){
   char id[12];snprintf(id,sizeof id,"\"%08X\"",w.peers[i]);

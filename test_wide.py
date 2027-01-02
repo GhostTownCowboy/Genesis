@@ -26,7 +26,7 @@ class Wide(unittest.TestCase):
             meta=json.loads(Path('wide-release/wide.json').read_text())
             data=Path('wide-release/Genesis-wide.bin').read_bytes()
             def download(url,limit):
-                self.assertIn('/releases/download/v0.11.2-wide.1/',url)
+                self.assertIn('/releases/download/v0.11.3-wide.1/',url)
                 return json.dumps(meta).encode() if url.endswith('wide.json') else data
             with patch.object(factory,'download',download):
                 self.assertEqual(factory.fetch_wide()[2],data)

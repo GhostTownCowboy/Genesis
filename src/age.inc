@@ -2,6 +2,7 @@
  struct History {
   uint32_t discoveries,storms,trips,wins,hero,heroWins,leader,due,entries;
   uint8_t quarry;
+  uint8_t nameBits[3]; // old alignment gap before records
   Note records[24];
  } age;
  int temperament(unsigned axis)const{return bias(seed,axis);}

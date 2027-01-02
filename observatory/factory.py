@@ -51,22 +51,29 @@ def current():
     finally:_lock.release()
 
 # Pin this channel independently of GitHub's latest stable release.
-WIDE='0.11.2-wide.1'
+WIDE='0.11.3-wide.1'
 def fetch_wide():
     repo=os.getenv('GENESIS_REPO','GhostTownCowboy/Genesis').strip()
     if not re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+',repo) or repo.split('/')[-1] in ('.','..'):
         raise ValueError('repository')
-    base='https://github.com/'+repo+'/releases/download/v'+WIDE+'/'
-    entry=json.loads(download(base+'wide.json',8192))
+    import urllib.error
+    version=WIDE
+    base='https://github.com/'+repo+'/releases/download/v'+version+'/'
+    try:entry=json.loads(download(base+'wide.json',8192))
+    except urllib.error.HTTPError as exc:
+        if exc.code!=404:raise
+        version='0.11.2-wide.1'
+        base='https://github.com/'+repo+'/releases/download/v'+version+'/'
+        entry=json.loads(download(base+'wide.json',8192))
     if (entry.get('version'),entry.get('chip'),entry.get('board'),entry.get('file'))!=(
-            WIDE,'ESP32-S3','waveshare-800x480-touch','Genesis-wide.bin'):
+            version,'ESP32-S3','waveshare-800x480-touch','Genesis-wide.bin'):
         raise ValueError('beta catalog')
     image=download(base+'Genesis-wide.bin',0x200000)
     digest=hashlib.sha256(image).hexdigest()
     if (digest!=entry.get('sha256') or len(image)<0x10100 or image[32768:32770]!=b'\xaaP'
         or any(image[i]!=233 or image[i+12:i+14]!=b'\x09\0' for i in (0,65536))):
         raise ValueError('S3 image mismatch')
-    return WIDE,digest,image
+    return version,digest,image
 
 _wide_lock=threading.Lock()
 _wide=None

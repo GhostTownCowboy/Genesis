@@ -1,19 +1,22 @@
 GitHub Desktop summary
-Genesis v0.11.2 - Improve flash saves and move existing towns to SD
+Genesis v0.11.3 - Expand town names and distinguish duplicate worlds
 
 Tag
-v0.11.2
+v0.11.3
 
 Title
-Genesis v0.11.2 — Room to Grow
+Genesis v0.11.3 — Beyond Westmere
 
 Description
-Start on internal flash and bring your town along when you add a microSD card.
+Three Westmeres in a row seemed like enough.
 
-• Flash-only play supports 50 residents and optional Observatory reporting. Settings changes can reuse an unchanged verified save. Failed flash writes can retry after checking both copies and reclaiming an older checkpoint.
-• On v0.11.2, save first, power off, insert a blank FAT32 card and restart. Genesis checks the SD copy before switching over. Existing SD worlds take priority.
-• Keep the same world ID, residents, discoveries, artifacts and family totals. Normal era limits resume, up to 200 residents at Kingdom.
-• Clearer storage errors and a flash-only welcome message.
+• New towns can draw from 8,192 names, including Otterwell, Junipermill, Stormdowns and Willowdowns.
+• Existing saves keep their town names, IDs, families and progress.
+• The Observatory adds a regional label to towns with matching names. Founding Oakhollow keeps its original name.
+• Updated boards can learn a new town's name from nearby BLE broadcasts. Older firmware can still display a classic name for new visitors until upgraded.
+• No reset required. Back up the SD card before OTA. Avoid factory installation on an existing town.
 
-Important
-Use signed OTA for existing SD worlds. If your town is on flash under v0.11.1, read FLASH-TO-SD.md first. Factory installation can erase your town. Only verified saves can transfer. Keep the card installed after the move.
+Maintainer steps
+1. Push main and rebuild the Observatory before publishing. The new server accepts both report formats.
+2. Extract Genesis-v0.11.3-Publish. Publish all four files individually as stable v0.11.3.
+3. For Waveshare, extract Genesis-v0.11.3-wide.1-Publish. Publish wide.json and Genesis-wide.bin individually under v0.11.3-wide.1 as a prerelease. Leave v0.11.3 as Latest. See WIDE.md.

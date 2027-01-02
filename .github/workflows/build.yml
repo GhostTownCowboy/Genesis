@@ -43,7 +43,7 @@ jobs:
       - run: python package_image.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Genesis-v0.11.2-FlashDock
+          name: Genesis-v0.11.3-FlashDock
           path: dist/
           if-no-files-found: error
       - run: python release.py sign
@@ -52,16 +52,16 @@ jobs:
       - uses: actions/upload-artifact@v6
         if: hashFiles('ota/genesis.meta') != ''
         with:
-          name: Genesis-v0.11.2-OTA
+          name: Genesis-v0.11.3-OTA
           path: ota/
       - name: Collect public release files
         if: hashFiles('ota/genesis.meta') != ''
         run: |
           mkdir publish
-          cp ota/genesis.meta ota/genesis-ota.bin dist/catalog.json dist/Genesis-v0.11.2-factory.bin publish/
+          cp ota/genesis.meta ota/genesis-ota.bin dist/catalog.json dist/Genesis-v0.11.3-factory.bin publish/
       - uses: actions/upload-artifact@v6
         if: hashFiles('ota/genesis.meta') != ''
         with:
-          name: Genesis-v0.11.2-Publish
+          name: Genesis-v0.11.3-Publish
           path: publish/
           if-no-files-found: error

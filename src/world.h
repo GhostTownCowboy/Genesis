@@ -4,6 +4,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "workspace.h"
+#include "places.h"
 #include "personality.h"
 #include "catalog.h"
 namespace sim {
@@ -29,6 +30,13 @@ struct World {
  struct Sample {uint16_t food,wood;uint8_t pop;} series[24];
  uint32_t samples,peers[24],peak;
  uint8_t met,ideas;
+ // Reuse two formerly zero alignment bytes. Old saves retain the classic names.
+ uint16_t nameMark;
+ bool named()const{return nameMark==places::edition;}
+ bool namedPeer(unsigned i)const{return i<met&&i<24&&(age.nameBits[i/8]&(1u<<(i%8)));}
+ void markPeer(uint32_t id){
+  for(unsigned i=0;i<met&&i<24;i++)if(peers[i]==id)age.nameBits[i/8]|=1u<<(i%8);
+ }
  #include "age.inc"
  // Indexed by peers[]. One story and one gift per world, even across reboots.
  uint8_t story[24],gift[24];

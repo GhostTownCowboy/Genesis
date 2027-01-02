@@ -62,6 +62,14 @@ int main(){
  host.fail=true;now=nextScan;poll();assert(scanFailed&&!advertising&&nextScan-now<8000);
  assert(radioSummary()=="TX FAIL  Scan FAIL  RX 3");
  host.fail=false;now=nextScan;poll();assert(!scanFailed&&advertising&&scansStarted==2);
+ World town={};town.start(0x12345678);town.nameMark=places::edition;
+ World visitor={};visitor.start(0xabcdef01);
+ for(int i=0;i<3;i++){
+  w=town;advertise();auto frame=host.packet;
+  w=visitor;receive(frame);visitor=w;
+ }
+ assert(visitor.met==1&&visitor.namedPeer(0)&&visitor.story[0]);
+ assert(!oak.namedPeer(0));
 }
 '''
   with tempfile.TemporaryDirectory() as tmp:

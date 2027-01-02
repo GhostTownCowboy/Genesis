@@ -1,4 +1,4 @@
-# Genesis v0.11.2 · Room to Grow
+# Genesis v0.11.3 · Beyond Westmere
 
 For a flash-only board, read [FLASH-TO-SD.md](FLASH-TO-SD.md) first. The OTA steps below require an SD town.
 
@@ -6,16 +6,16 @@ For a flash-only board, read [FLASH-TO-SD.md](FLASH-TO-SD.md) first. The OTA ste
 
 1. Back up each board. Hold BOOT for two seconds, release and check SD OK, then power off and copy the entire card. Record the world ID and day. Leave the original card in its board during OTA. No reset is required.
 2. Merge the archive contents at the repository root, including .github and .dockerignore. Retain the existing .env. Commit and push in GitHub Desktop. Use the summary in RELEASE.txt.
-3. Rebuild the Observatory before publishing firmware. It accepts previous reports. The v0.10.1 reporting format is unchanged. The gallery update is independent of the firmware. The original database volume, GA4 and Amazon settings stay in place.
+3. Rebuild the Observatory before publishing firmware. It accepts previous reports. New worlds send the optional naming edition. Deploy the server first. The gallery update is independent of the firmware. The original database volume, GA4 and Amazon settings stay in place.
 
     cd /opt/stacks/genesis
-    docker compose exec -T observatory python -c 'import os,sqlite3; src=sqlite3.connect(os.getenv("GENESIS_DB","/data/worlds.sqlite")); dst=sqlite3.connect("/data/before-0112.sqlite"); src.backup(dst); print(dst.execute("PRAGMA quick_check").fetchone())'
+    docker compose exec -T observatory python -c 'import os,sqlite3; src=sqlite3.connect(os.getenv("GENESIS_DB","/data/worlds.sqlite")); dst=sqlite3.connect("/data/before-0113.sqlite"); src.backup(dst); print(dst.execute("PRAGMA quick_check").fetchone())'
     git pull --ff-only
     docker compose up -d --build observatory
     docker compose logs --tail=20 observatory
 
 4. Check /stats.json, /museum, /guide, /genesis-card.png, /robots.txt and /sitemap.xml through your public hostname. No new port or .env entry is required for observatory.idchq.com. Other operators should set GENESIS_PUBLIC_URL to their own HTTPS origin without a path. Ensure Cloudflare and HAProxy allow the new public routes. Purge cached HTML if necessary. The firmware installation page remains free of Analytics.
-5. After the Actions build passes, use Genesis-v0.11.2-Publish from that commit. Extract the ZIP. Create a stable GitHub release tagged v0.11.2 using RELEASE.txt. Attach genesis.meta, genesis-ota.bin, catalog.json and Genesis-v0.11.2-factory.bin individually. Keep the same signing key. Do not publish the source ZIP as a flash image.
+5. After the Actions build passes, use Genesis-v0.11.3-Publish from that commit. Extract the ZIP. Create a stable GitHub release tagged v0.11.3 using RELEASE.txt. Attach genesis.meta, genesis-ota.bin, catalog.json and Genesis-v0.11.3-factory.bin individually. Keep the same signing key. Do not publish the source ZIP as a flash image.
 6. Use System → Updates → Check → Install on Greywater first. Check the world ID, simulation date, SD, clock, network, free heap and Observatory report. Let two checkpoints pass and power cycle. Repeat on Oakhollow. The public release makes the update available to other keepers too. For a private trial use a spare board before publishing.
 
 ## Clock

@@ -50,7 +50,7 @@ int main(){
  for(int i=0;i<720;i++)old.world.step();
  old.check=checksum(old);assert(valid(old));
  sd["/GEN07A.SAV"]=String((char*)&old,sizeof old);sd["/other"]="keep";
- boot();assert(saveOK&&active==0&&w.seed==old.world.seed&&!memcmp(&w,&old.world,sizeof w));
+ boot();assert(!w.named()&&worldName=="Oakhollow");assert(saveOK&&active==0&&w.seed==old.world.seed&&!memcmp(&w,&old.world,sizeof w));
  // Emulate v0.9's exact 60-byte prefix plus its 4-byte checksum.
  journey.remember(19,11);journey.visits=1;
  auto oldRecord=[](){
@@ -79,7 +79,7 @@ int main(){
 
  // Flash-only boot, a real time advance, then a full partition on replacement.
  sd.clear();nvs.clear();inserted=false;boot();assert(newWorld&&saveOK);
- seed=w.seed;w.tech.era=4;w.tech.since[3]=1;
+ assert(w.named());auto bornName=worldName;seed=w.seed;w.tech.era=4;w.tech.since[3]=1;
  for(unsigned j=0;j<5000;j++)w.step();
  journey.visits=42;checkpoint();assert(saveOK&&w.capacity()==50);
  full=true;w.step();checkpoint();assert(saveOK);full=false;
@@ -97,7 +97,7 @@ int main(){
  sd.clear();fail=true;boot();assert(storageStop&&!saveOK&&flash==nvs);fail=false;
  inserted=false;boot();assert(saveOK&&w.seed==seed&&w.tick==savedTick);
  inserted=true;renameFail=true;boot();assert(storageStop&&!saveOK&&sd.count("/GENMOVE.TMP"));
- renameFail=false;boot();assert(promoted&&saveOK&&!w.tech.compact&&w.capacity()==200);
+ renameFail=false;boot();assert(w.named()&&worldName==bornName);assert(promoted&&saveOK&&!w.tech.compact&&w.capacity()==200);
  assert(w.seed==seed&&w.tick==savedTick&&journey.visits==42&&nvs["net"]==flash["net"]);
  assert(nvs["v7A"]==flash["v7A"]&&nvs["v7B"]==flash["v7B"]);
  w.step();checkpoint();boot();assert(!promoted&&w.tick==savedTick+1&&w.seed==seed);

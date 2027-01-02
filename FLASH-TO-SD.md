@@ -1,6 +1,6 @@
-# Genesis v0.11.2 • Moving a flash town to SD
+# Genesis v0.11.3 • Moving a flash town to SD
 
-## Already on v0.11.2
+## Already on v0.11.3
 
 1. Hold BOOT for two seconds and release. Record the world ID, date and population under System. Look for FLASH OK. If you see FLASH FAIL, photograph Diagnostics before rebooting. The transfer can only recover a verified checkpoint. Unsaved changes in RAM disappear on power loss.
 2. Turn the board off. Insert a blank FAT32 microSD card. A known working 32 GB card is a good choice. Never hot-swap storage.
@@ -17,13 +17,13 @@ After a successful move, the internal copy remains a frozen backup. Missing or u
 
 The following optional Windows USB procedure is for experienced users of the original Genesis dual-slot layout. It has been tested on synthetic files only. Try it on a spare board first. It requires Python and esptool 5. Use a trusted matching release and the original board. Use a private folder outside Git and replace COM7 with the correct port. Close serial apps. Leave the card out. **Do not post the backup. It can contain Wi-Fi credentials and device keys.**
 
-1. Copy tools/prepare_flash_upgrade.py, catalog.json and Genesis-v0.11.2-factory.bin from the trusted project and release to the private folder. Save the town first. If FLASH FAIL persists, the backup will only capture data already on flash.
+1. Copy tools/prepare_flash_upgrade.py, catalog.json and Genesis-v0.11.3-factory.bin from the trusted project and release to the private folder. Save the town first. If FLASH FAIL persists, the backup will only capture data already on flash.
 2. In PowerShell, read the entire flash. Choose a fresh backup filename for every board. Keep a second copy of the backup.
 
 ```powershell
 py -m pip install "esptool>=5,<6"
 py -m esptool --chip esp32 --port COM7 read-flash 0x0 0x400000 backup.bin
-py prepare_flash_upgrade.py backup.bin Genesis-v0.11.2-factory.bin catalog.json
+py prepare_flash_upgrade.py backup.bin Genesis-v0.11.3-factory.bin catalog.json
 ```
 
 3. Stop if any check fails. The helper only prepares a file. It compares partition layouts, checks Genesis identifiers and validates the image against the supplied catalog. The catalog does not authenticate an untrusted download. Proceed only after a successful check, with the same board connected and a protected backup. The following writes the boot selection and application slot 0 starting at 0xE000, leaving the internal NVS partition at 0x9000–0xDFFF untouched. Never use offset zero, erase-all, or the factory file here. Do not interrupt power.

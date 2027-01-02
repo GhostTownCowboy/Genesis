@@ -20,6 +20,6 @@ jobs:
       - run: python package_wide.py
       - uses: actions/upload-artifact@v6
         with:
-          name: Genesis-v0.11.2-wide.1-Publish
+          name: Genesis-v0.11.3-wide.1-Publish
           path: wide-release/
           if-no-files-found: error

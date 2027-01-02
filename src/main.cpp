@@ -285,9 +285,9 @@ void loadWorld(){
   if(mounted?disk.exists(pathFor(i)):(havePrefs&&prefs.isKey(pathFor(i))))existing=true;
   if(readSlot(i)&&scratch.serial>live.serial){live=scratch;journey=candidateRecord;active=i;}
  }
- const char* names[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
+
  if(havePrefs&&prefs.isKey("renew")){
-  worldName=names[w.seed%8];archived=w.events;
+  worldName=places::Name(w.seed,w.named()).text;archived=w.events;
   saveOK=active>=0;canWrite=saveOK;
   return; // resume verifies the original medium and seed before any writes
  }
@@ -325,11 +325,11 @@ void loadWorld(){
   if(mounted&&(disk.exists("/GEN01A.SAV")||disk.exists("/GEN01B.SAV")))existing=true;
   if(existing){canWrite=false;device="RAM LOCK";}
   newWorld=!existing&&havePrefs;
-  live.magic=0x474e0700;w.start(esp_random());beyond::geography(w,journey);w.tech.compact=!mounted;checkpoint();
+  live.magic=0x474e0700;w.start(esp_random());w.nameMark=places::edition;beyond::geography(w,journey);w.tech.compact=!mounted;checkpoint();
  }else {saveOK=true;archived=w.events;saveRegistry();}
  archiveLog();
- worldName=names[w.seed%8];
- Serial.printf("Genesis 0.11.2 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
+ worldName=places::Name(w.seed,w.named()).text;
+ Serial.printf("Genesis 0.11.3 seed %08X tick %u store %s\n",w.seed,w.tick,device.c_str());
 }
 String personById(uint32_t id){
  uint32_t h=id*2654435761u+w.seed;
@@ -496,7 +496,7 @@ void render(){
   bool skipBody=!dirty&&!refresh::invalid&&screen==2&&(bookPage==indexPage||bookPage==indexPage+1);
   refresh::begin();
   refresh::rect(0,0,320,24,bg);
-  label(5,4,worldName,mint);
+  label(5,worldName.length()>10?8:4,worldName,mint,worldName.length()>10?1:2);
   label(134,8,"Y"+String(w.day()/360+1)+" D"+String(w.day()%360+1)+" "+seasons[(w.day()/90)%4],white,1);
   label(236,8,saveText(),saveOK?mint:0xfba6,1);
   if(screen==0){

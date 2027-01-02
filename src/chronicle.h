@@ -182,8 +182,7 @@ void drawBook(){
   label(10,134,radioSummary(),mint,1);
   if(w.met){
    int i=visitorIndex%w.met;
-   const char* village[]={"Alderbay","Rillhaven","Westmere","Oakhollow","Foxreach","Greywater","Highfern","Dawnmarsh"};
-   label(10,55,village[w.peers[i]%8],white);
+   label(10,55,places::Name(w.peers[i],w.namedPeer(i)).text,white);
    label(10,78,"#"+String(w.peers[i],HEX)+"   "+String(i+1)+" / "+String(w.met),grey,1);
    label(10,97,visitorTales[w.story[i]],0xff92,1);
    label(10,117,w.gift[i]?"Taught us: "+String(advances[w.gift[i]-1]):String("No invention shared yet"),mint,1);

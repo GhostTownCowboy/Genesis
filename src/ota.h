@@ -1,7 +1,7 @@
 #pragma once
 #ifdef GEN_WIDE
-#define GEN_VERSION "0.11.2"
-#define GEN_BUILD 1102u
+#define GEN_VERSION "0.11.3"
+#define GEN_BUILD 1103u
 #define GEN_FEED ""
 static const char updateKey[]="";
 #else
