@@ -1,3 +1,4 @@
+import secrets
 import os,sqlite3,re,json,time,hmac,hashlib
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
@@ -256,6 +257,39 @@ def metadata(body,route):
     tags.append('<script type="application/ld+json">'+json.dumps(data)+'</script>')
     return re.sub(b'<title>.*?</title>',lambda _:chr(10).join(tags).encode(),body,count=1)
     
+def publisher():
+    value=os.getenv('ADSENSE_PUBLISHER_ID','').strip()
+    return value if re.fullmatch(r'ca-pub-[0-9]{16}',value) else ''
+
+def advertising(body,route):
+    client=publisher()
+    if not client:return body,None
+    if route in ('/','/index.html'):
+        tag=f'<meta name="google-adsense-account" content="{client}">'.encode()
+        body=body.replace(b'<title>',tag+b'<title>',1)
+        name,anchor='LEADERBOARD',b'<dialog id=profile>'
+    elif route in ('/guide','/guide/','/guide.html'):
+        name,anchor='GUIDE',b'<footer>'
+    elif route in ('/screenshots','/screenshots/','/screenshots.html'):
+        name,anchor='SCREENSHOTS',b'<footer>'
+    else:return body,None
+    slot=os.getenv('ADSENSE_SLOT_'+name,'').strip()
+    if (os.getenv('ADSENSE_ENABLED','').lower()!='true' or
+        not re.fullmatch(r'[0-9]{1,12}',slot) or anchor not in body):
+        return body,None
+    path=Path(__file__).with_name('adsense.html')
+    if not path.exists():path=path.resolve().parents[1]/'docs/adsense.html'
+    fragment=path.read_bytes().replace(b'__CLIENT__',client.encode()).replace(b'__SLOT__',slot.encode())
+    body=body.replace(anchor,fragment+anchor,1)
+    # Templates are trusted. World data is fetched separately as JSON.
+    nonce=secrets.token_urlsafe(18)
+    body=body.replace(b'<script',f'<script nonce="{nonce}"'.encode())
+    policy=("default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+            f"script-src 'nonce-{nonce}' 'strict-dynamic' https:; "
+            "frame-src 'self' https:; connect-src 'self' https:; img-src 'self' https: data:; "
+            "style-src 'self' 'unsafe-inline' https:; font-src 'self' https: data:")
+    return body,policy
+
 class Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
@@ -267,8 +301,14 @@ class Handler(BaseHTTPRequestHandler):
         route=self.path.partition('?')[0]
         if status==200 and mime.startswith('text/html'):body=metadata(body,route)
         measurement=analytics_id() if status==200 and mime.startswith('text/html') and route!='/install' else ''
-        if measurement:
-            body=analytics_page(body,measurement)
+        if measurement:body=analytics_page(body,measurement)
+        ad_policy=None
+        if status==200 and mime.startswith('text/html'):
+            body,ad_policy=advertising(body,route)
+        if ad_policy:
+            self.send_header('Referrer-Policy','strict-origin')
+            self.send_header('Content-Security-Policy',ad_policy)
+        elif measurement:
             self.send_header('Referrer-Policy','strict-origin')
             self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'unsafe-inline' https://www.googletagmanager.com; style-src 'unsafe-inline'; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; img-src 'self' https://*.google-analytics.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'none'")
         elif route=='/install':
@@ -280,6 +320,11 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
     def do_GET(self):
         route=self.path.partition('?')[0]
+        if route=='/ads.txt':
+            client=publisher()
+            if not client:return self.reply(404,b'','text/plain')
+            line=f'google.com, {client[3:]}, DIRECT, f08c47fec0942fa0\n'
+            return self.reply(200,line.encode(),'text/plain; charset=utf-8')
         if route=='/robots.txt':
             return self.reply(200,('User-agent: *\nAllow: /\nSitemap: '+origin()+'/sitemap.xml\n').encode(),'text/plain; charset=utf-8')
         if route=='/sitemap.xml':

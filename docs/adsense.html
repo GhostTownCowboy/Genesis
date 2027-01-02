@@ -1,0 +1,58 @@
+<div id="genesisAds" hidden>
+<style>
+#genesisAds{margin:36px auto;max-width:1050px;text-align:center;font:14px/1.5 system-ui;color:#bfd7da}
+#genesisAds details{margin:12px auto;max-width:560px}
+#genesisAds summary{cursor:pointer;color:#9cebd4}
+#genesisAds button{display:inline-block;width:auto;margin:4px;padding:9px 14px;border:1px solid #548580;border-radius:8px;background:#143740;color:#aaf5df;font:inherit;cursor:pointer}
+#genesisAds button:hover{background:#24535d}
+#genesisAds [hidden],#genesisBanner:has(ins[data-ad-status="unfilled"]){display:none}
+#genesisBanner{padding:18px 0;border-block:1px solid #294951}
+#genesisBanner small{display:block;margin-bottom:10px;text-transform:uppercase;letter-spacing:.15em}
+</style>
+<div id="genesisBanner" hidden>
+<small>Advertisement</small>
+<ins class="adsbygoogle" style="display:block" data-ad-client="__CLIENT__" data-ad-slot="__SLOT__" data-ad-format="horizontal" data-full-width-responsive="false"></ins>
+</div>
+<details><summary>Advertising preferences</summary>
+<p>With your permission, this site loads Google AdSense. Google and its partners may use your IP address, cookies, web beacons and device identifiers to deliver, personalize and measure ads.
+<a href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">How Google uses data</a>.</p>
+<p>We store this choice in this browser separately from analytics. You can change it here at any time. Declining stops future ad loads. Clear existing cookies in your browser settings.</p>
+<button type="button" id="declineAds">No thanks</button>
+<button type="button" id="allowAds">Allow ads</button>
+</details>
+<script>
+(()=>{
+ const root=document.getElementById('genesisAds'), panel=root.querySelector('details');
+ const key='genesis.ads.v1', banner=document.getElementById('genesisBanner');
+ let choice='',started=false;
+ try{choice=localStorage.getItem(key)}catch{}
+ root.hidden=false;
+ function show(){
+   panel.open=!choice;
+   panel.querySelector('summary').textContent=choice?'Advertising preferences · '+(choice==='yes'?'allowed':'off'):'Allow Google ads on Genesis?';
+   if(choice!=='yes'||started)return;
+   started=true;
+   banner.hidden=false;
+   const tag=document.createElement('script');
+   tag.async=true;
+   tag.crossOrigin='anonymous';
+   tag.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+banner.querySelector('ins').dataset.adClient;
+   tag.onerror=()=>{banner.hidden=true};
+   document.head.appendChild(tag);
+   (window.adsbygoogle=window.adsbygoogle||[]).push({});
+ }
+ function choose(value){
+   try{localStorage.setItem(key,value)}catch{}
+   choice=value;
+   if(started&&choice==='no'){location.reload();return}
+   show();
+ }
+ document.getElementById('allowAds').onclick=()=>choose('yes');
+ document.getElementById('declineAds').onclick=()=>choose('no');
+ window.addEventListener('storage',e=>{
+   if(started&&(!e.key||e.key===key)&&e.newValue!=='yes')location.reload();
+ });
+ show();
+})();
+</script>
+</div>
